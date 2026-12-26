@@ -18,9 +18,10 @@ from memo.ai.models import CATALOG, Model
 from memo.assistant import Assistant
 from memo.commands import instant, library, routines
 from memo.core.audit import AuditLog
+from memo.core.commands_log import CommandLog
 from memo.settings import config, permissions, preferences, settings_file
 from memo.settings.config import Settings, load_settings
-from memo.system import autostart
+from memo.system import autostart, resources
 from memo.tools import all_tools, control
 from memo.tools.memory import Memory
 from memo.tools.notes import note_tools
@@ -33,6 +34,7 @@ from memo.voice.speech import LocalTranscriber
 from memo.voice.wake import split_names
 
 HISTORY_SHOWN = 200
+RECENT_SHOWN = 6
 
 log = logging.getLogger(__name__)
 
@@ -102,6 +104,7 @@ class Controller:
         self._cancel = threading.Event()
         self._prefs = preferences.load()
         self._levels = permissions.load()
+        self._meter = resources.Meter()
         control.prefer(int(self._prefs["MONITOR"]))
 
     @property
@@ -329,6 +332,26 @@ class Controller:
 
     def clear_history(self) -> None:
         (load_settings().data_dir / "logs" / "audit.log").unlink(missing_ok=True)
+        self._commands().clear()
+
+    def command_history(self) -> list[dict[str, str]]:
+        """What was asked, newest first."""
+        return self._commands().latest()
+
+    def dashboard(self) -> dict[str, Any]:
+        """What the Home page shows beside the conversation."""
+        settings = load_settings()
+        if settings.local:
+            command, speech = (model.title for model in wanted_models(settings))
+        else:
+            command, speech = settings.llm_model, settings.transcribe_model
+        return {
+            "local": settings.local,
+            "model": command,
+            "speech": speech,
+            "resources": self._meter.read(settings.data_dir),
+            "recent": self.history()[:RECENT_SHOWN],
+        }
 
     def facts(self) -> list[str]:
         return self._memory().facts()
@@ -522,6 +545,9 @@ class Controller:
             for text in due:
                 self._emit("reminder", text=text)
 
+    def _commands(self) -> CommandLog:
+        return CommandLog(load_settings().data_dir / "logs" / "commands.log")
+
     def _memory(self) -> Memory:
         return Memory(load_settings().data_dir / "data" / "memory.json")
 
@@ -545,6 +571,11 @@ class Controller:
 
     def _emit(self, kind: str, **data: Any) -> None:
         self._events.append({"kind": kind, **data})
+        if kind == "transcript":
+            try:
+                self._commands().add(str(data.get("text", "")))
+            except OSError:
+                log.warning("Could not save the command", exc_info=True)
         if kind == "reminder" or (kind == "wake" and self._prefs["WAKE_SOUND"] == "on"):
             try:
                 chime()

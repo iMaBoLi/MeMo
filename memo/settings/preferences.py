@@ -6,9 +6,13 @@ ON_OFF = ("on", "off")
 # name -> (default, allowed values; None means any short text)
 PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "THEME": ("dark", ("dark", "light", "system")),
-    "ACCENT": ("violet", ("violet", "blue", "green", "rose", "amber")),
+    "ACCENT": ("violet", ("violet", "blue", "green", "rose", "amber", "cyan", "custom")),
     "TEXT_SIZE": ("normal", ("small", "normal", "large")),
-    "ANIMATIONS": ("on", ON_OFF),
+    "ACCENT_COLOR": ("#7c6cff", None),  # used when ACCENT is "custom"
+    "GLASS": ("medium", ("off", "low", "medium", "high")),  # how see-through panels are
+    "ANIMATIONS": ("on", ("on", "reduced", "off")),
+    "SIDEBAR": ("open", ("open", "collapsed")),
+    "UI_LANGUAGE": ("en", ("en", "fa")),  # the language of the window
     "WAKE_WORD": ("on", ON_OFF),
     "WAKE_NAME": (config.DEFAULT_NAMES, None),
     "WAKE_SOUND": ("on", ON_OFF),
