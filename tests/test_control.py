@@ -48,7 +48,11 @@ def test_the_model_sees_only_the_latest_picture(tmp_path):
     seen = []
 
     class Model:
-        replies = [tool_call("look_at_screen", {}), tool_call("look_at_screen", {}), {"content": "ok"}]
+        replies = [
+            tool_call("look_at_screen", {}),
+            tool_call("look_at_screen", {}),
+            {"content": "ok"},
+        ]
 
         async def complete(self, messages, tools):
             seen.append(sum(isinstance(m.get("content"), list) for m in messages))
@@ -139,7 +143,11 @@ def test_an_unchanged_screen_is_not_sent_again(tmp_path):
     sent = []
 
     class Model:
-        replies = [tool_call("look_at_screen", {}), tool_call("look_at_screen", {}), {"content": "ok"}]
+        replies = [
+            tool_call("look_at_screen", {}),
+            tool_call("look_at_screen", {}),
+            {"content": "ok"},
+        ]
 
         async def complete(self, messages, tools):
             sent.append(messages[-1]["content"])

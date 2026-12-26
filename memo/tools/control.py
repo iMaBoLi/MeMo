@@ -14,7 +14,7 @@ from dataclasses import replace
 
 from memo.tools import risk
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
-from memo.tools.process import current_os, run_process
+from memo.tools.process import current_os
 
 GRID = 1000
 MAX_SIDE = 1280  # larger pictures only make the model slower

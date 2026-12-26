@@ -172,7 +172,7 @@ def test_a_stopped_task_can_be_continued(tmp_path):
 
     async def scenario():
         task = asyncio.create_task(agent.handle("big job"))
-        while not started:
+        while not started:  # noqa: ASYNC110
             await asyncio.sleep(0.001)
         task.cancel()
         await asyncio.wait([task])

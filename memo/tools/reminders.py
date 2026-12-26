@@ -77,7 +77,14 @@ class Reminders:
                 Risk.LOW,
                 set_reminder,
             ),
-            Tool("list_reminders", "List waiting reminders.", obj(), Risk.LOW, list_reminders, parallel=True),
+            Tool(
+                "list_reminders",
+                "List waiting reminders.",
+                obj(),
+                Risk.LOW,
+                list_reminders,
+                parallel=True,
+            ),
             Tool(
                 "cancel_reminder",
                 "Cancel a reminder by its number in the list.",

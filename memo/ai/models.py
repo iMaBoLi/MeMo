@@ -156,7 +156,7 @@ CATALOG = {
             "Ministral 3 3B",
             "unsloth/Ministral-3-3B-Instruct-2512-GGUF",
             "7564922f37fa5bbb62b87f09a55c12f1f91d7a6a",
-            (("Ministral-3-3B-Instruct-2512-Q4_K_M.gguf", 2146497824), ("mmproj-F16.gguf", 840296608)),
+            (("Ministral-3-3B-Instruct-2512-Q4_K_M.gguf", 2146497824), ("mmproj-F16.gguf", 840296608)),  # noqa: E501
             8,
             "Light, with reliable tool use",
         ),
@@ -166,7 +166,7 @@ CATALOG = {
             "Ministral 3 8B",
             "unsloth/Ministral-3-8B-Instruct-2512-GGUF",
             "3731507ec3e867db16d620f73e14d689125758f4",
-            (("Ministral-3-8B-Instruct-2512-Q4_K_M.gguf", 5198386720), ("mmproj-F16.gguf", 857077920)),
+            (("Ministral-3-8B-Instruct-2512-Q4_K_M.gguf", 5198386720), ("mmproj-F16.gguf", 857077920)),  # noqa: E501
             16,
             "Balanced, with reliable tool use",
         ),
@@ -176,7 +176,7 @@ CATALOG = {
             "Ministral 3 14B",
             "unsloth/Ministral-3-14B-Instruct-2512-GGUF",
             "9b948841b705cc11285ff274b84ba6c885908b19",
-            (("Ministral-3-14B-Instruct-2512-Q4_K_M.gguf", 8239067840), ("mmproj-F16.gguf", 878053536)),
+            (("Ministral-3-14B-Instruct-2512-Q4_K_M.gguf", 8239067840), ("mmproj-F16.gguf", 878053536)),  # noqa: E501
             16,
             "Accurate mid-size model",
         ),
@@ -186,7 +186,7 @@ CATALOG = {
             "Mistral Small 3.2 24B",
             "unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF",
             "b750ec2299225e492f1bd27cab88a0a595fa848f",
-            (("Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf", 14333922848), ("mmproj-F16.gguf", 878053568)),
+            (("Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf", 14333922848), ("mmproj-F16.gguf", 878053568)),  # noqa: E501
             32,
             "Accurate and dependable",
         ),
