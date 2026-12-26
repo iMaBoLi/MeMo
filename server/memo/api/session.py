@@ -19,6 +19,8 @@ log = logging.getLogger(__name__)
 
 MAX_QUEUED = 5
 MAX_TEXT = 2000
+MAX_AUDIO = 2_000_000  # base64 characters, about 45 seconds of 16 kHz mono
+LANGUAGES = {"fa-IR": "Persian", "en-US": "English"}
 CONFIRM_SECONDS = 60
 
 
@@ -36,7 +38,9 @@ class Session:
         self._socket = socket
         self._token = token
         self._store = store
-        self._queue: asyncio.Queue[str] = asyncio.Queue(MAX_QUEUED)
+        # Each item is (text, None) for a typed command or (recording, language) for audio.
+        self._queue: asyncio.Queue[tuple[str, str | None]] = asyncio.Queue(MAX_QUEUED)
+        self._llm = llm
         self._pending: dict[str, asyncio.Future[bool]] = {}
         self._current: asyncio.Task[None] | None = None
         device = store.verify(token) or "unknown"
@@ -66,13 +70,18 @@ class Session:
 
     async def _work(self) -> None:
         while True:
-            text = await self._queue.get()
-            self._current = asyncio.create_task(self._handle(text))
+            item = await self._queue.get()
+            self._current = asyncio.create_task(self._handle(*item))
             # wait() does not raise if the command is cancelled by Stop.
             await asyncio.wait([self._current])
 
-    async def _handle(self, text: str) -> None:
+    async def _handle(self, text: str, language: str | None) -> None:
         try:
+            if language:
+                text = (await self._llm.transcribe(text, language))[:MAX_TEXT]
+                if not text:
+                    return
+                await self._send("transcript", text=text)
             await self._send("reply", text=await self._agent.handle(text))
         except LLMError as error:
             await self._send("error", text=str(error))
@@ -105,16 +114,25 @@ class Session:
             self._stop()
             worker.cancel()
 
+    async def _enqueue(self, text: str, language: str | None) -> None:
+        try:
+            self._queue.put_nowait((text, language))
+        except asyncio.QueueFull:
+            await self._send("error", text="Too many commands are waiting.")
+
     async def _receive(self, message: dict[str, Any]) -> None:
         kind = message.get("type")
         if kind == "command":
             text = str(message.get("text", "")).strip()[:MAX_TEXT]
-            if not text:
-                return
-            try:
-                self._queue.put_nowait(text)
-            except asyncio.QueueFull:
-                await self._send("error", text="Too many commands are waiting.")
+            if text:
+                await self._enqueue(text, None)
+        elif kind == "audio":
+            data = str(message.get("data", ""))
+            # "UklGR" is "RIFF", the start of every WAV file, in base64.
+            if len(data) > MAX_AUDIO or not data.startswith("UklGR"):
+                await self._send("error", text="The recording was not accepted.")
+            else:
+                await self._enqueue(data, LANGUAGES.get(str(message.get("language")), "Persian"))
         elif kind == "confirm_reply":
             answer = self._pending.get(str(message.get("id")))
             if answer and not answer.done():

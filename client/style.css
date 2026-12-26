@@ -15,10 +15,11 @@ header { display: flex; justify-content: space-between; align-items: center; }
 #log li.error { background: #7f1d1d; }
 #interim { color: #9ca3af; min-height: 1.5em; margin: .25rem 0; }
 footer { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
-.row { display: flex; gap: .5rem; align-items: center; margin-top: .5rem; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .5rem; }
 input, select, button { font: inherit; padding: .6rem .8rem; border-radius: .6rem;
   border: 1px solid #374151; background: #1f2937; color: inherit; }
 input[type="checkbox"] { width: auto; }
+#text { min-width: 0; }
 #text, #live, #stop, #approve, #deny { flex: 1; }
 button { cursor: pointer; }
 #live.on { background: #15803d; }

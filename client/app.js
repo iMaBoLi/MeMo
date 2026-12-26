@@ -17,6 +17,7 @@ let recognition = null;
 let speaking = false;
 let confirmId = null;
 let wakeLock = null;
+let recorder = null;
 
 function addLine(text, kind) {
   const item = document.createElement("li");
@@ -68,6 +69,8 @@ function receive(message) {
   if (message.type === "ready") {
     ready = true;
     $("status").textContent = "Connected";
+  } else if (message.type === "transcript") {
+    addLine(message.text, "you");
   } else if (message.type === "reply") {
     addLine(message.text, "reply");
     speak(message.text);
@@ -114,7 +117,7 @@ function speak(text) {
 }
 
 function listen() {
-  if (!live || speaking || recognition) return;
+  if (!live || speaking || recognition || $("engine").value !== "browser") return;
   recognition = new Recognition();
   recognition.lang = $("language").value;
   recognition.continuous = true;
@@ -142,15 +145,34 @@ function listen() {
   recognition.start();
 }
 
+function sendRecording(data) {
+  if (!send({ type: "audio", data, language: $("language").value })) {
+    addLine("Not connected, so the recording was not sent.", "error");
+  }
+}
+
 async function startListening() {
-  if (!Recognition) {
-    addLine("This browser has no speech recognition. Try Chrome, or type the command.", "error");
+  const useBrowser = $("engine").value === "browser";
+  if (useBrowser && !Recognition) {
+    addLine("This browser has no speech recognition. Choose Gemini voice.", "error");
     return;
   }
   live = true;
   $("live").textContent = "Listening… tap to pause";
   $("live").classList.add("on");
-  listen();
+  if (useBrowser) {
+    listen();
+  } else {
+    const mine = new VoiceRecorder(sendRecording, () => speaking);
+    recorder = mine;
+    try {
+      await mine.start();
+    } catch (error) {
+      addLine(`The microphone is unavailable: ${error.message}`, "error");
+      stopListening();
+      return;
+    }
+  }
   wakeLock = await navigator.wakeLock?.request("screen").catch(() => null);
 }
 
@@ -160,6 +182,8 @@ function stopListening() {
   $("live").classList.remove("on");
   $("interim").textContent = "";
   recognition?.abort();
+  recorder?.stop();
+  recorder = null;
   wakeLock?.release();
   wakeLock = null;
 }
@@ -180,6 +204,11 @@ $("language").value = localStorage.getItem("language") || "fa-IR";
 $("language").onchange = () => {
   localStorage.setItem("language", $("language").value);
   recognition?.abort();
+};
+$("engine").value = localStorage.getItem("engine") || "gemini";
+$("engine").onchange = () => {
+  localStorage.setItem("engine", $("engine").value);
+  stopListening();
 };
 $("compose").onsubmit = (event) => {
   event.preventDefault();

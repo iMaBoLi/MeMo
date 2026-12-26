@@ -35,6 +35,10 @@
 
   <footer>
     <div class="row">
+      <select id="engine" aria-label="Speech recognition">
+        <option value="gemini">Gemini voice</option>
+        <option value="browser">Browser voice</option>
+      </select>
       <select id="language" aria-label="Speech language">
         <option value="fa-IR">Persian</option>
         <option value="en-US">English</option>
@@ -50,6 +54,7 @@
       <button id="stop" class="danger">Stop</button>
     </div>
   </footer>
+  <script src="voice.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

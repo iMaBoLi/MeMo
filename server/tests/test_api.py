@@ -18,6 +18,9 @@ CALL = {
 
 
 class FakeLLM:
+    async def transcribe(self, data, language):
+        return "" if data.endswith("quiet") else f"heard {language}"
+
     async def complete(self, messages, tools):
         return {"content": "done"} if messages[-1]["role"] == "tool" else CALL
 
@@ -85,3 +88,21 @@ def test_revoke(setup):
         with pytest.raises(WebSocketDisconnect):
             socket.receive_json()
     assert not ran
+
+
+def test_voice_command(setup):
+    client, store, _ = setup
+    with client.websocket_connect("/ws") as socket:
+        login(socket, store.pair("phone"))
+        socket.send_json({"type": "audio", "data": "UklGRquiet", "language": "fa-IR"})
+        socket.send_json({"type": "audio", "data": "UklGRxx", "language": "fa-IR"})
+        assert socket.receive_json() == {"type": "transcript", "text": "heard Persian"}
+        assert socket.receive_json()["type"] == "confirm"
+
+
+def test_rejects_non_wav(setup):
+    client, store, _ = setup
+    with client.websocket_connect("/ws") as socket:
+        login(socket, store.pair("phone"))
+        socket.send_json({"type": "audio", "data": "AAAA"})
+        assert socket.receive_json()["type"] == "error"
