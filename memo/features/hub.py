@@ -1,0 +1,69 @@
+"""What the features share with each other and with the program."""
+
+import asyncio
+import logging
+from pathlib import Path
+from typing import Any
+
+from memo.features import FEATURES
+from memo.features.base import Feature, FeatureError
+from memo.settings.config import load_settings
+
+log = logging.getLogger(__name__)
+
+
+class Hub:
+    def __init__(self, controller) -> None:
+        self.controller = controller
+        self.features: dict[str, Feature] = {one.id: one(self) for one in FEATURES}
+
+    @property
+    def data_dir(self) -> Path:
+        return load_settings().data_dir
+
+    def emit(self, kind: str, **data: Any) -> None:
+        self.controller._emit(kind, **data)
+
+    def command(self, text: str) -> None:
+        self.controller.command(text)
+
+    async def complete(self, system: str, text: str) -> str:
+        """Ask the model for text only: it gets no tools, so what it reads cannot act."""
+        llm = self.controller._llm
+        if not llm:
+            raise FeatureError("MeMo is not ready yet.")
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": text}]
+        reply = await llm.complete(messages, [])
+        return str(reply.get("content") or "").strip()
+
+    def ask(self, system: str, text: str) -> str:
+        """complete() for the window's threads."""
+        assistant = self.controller._assistant
+        if not assistant:
+            raise FeatureError("MeMo is not ready yet.")
+        work = asyncio.run_coroutine_threadsafe(self.complete(system, text), assistant.loop)
+        try:
+            return work.result(timeout=300)
+        except TimeoutError as error:
+            work.cancel()
+            raise FeatureError("The model took too long.") from error
+
+    def run_tool(self, tool, args: dict[str, Any]) -> str:
+        """Run a tool for something the user clicked in the window."""
+        return asyncio.run(tool.run(args))
+
+    def tools(self) -> list:
+        return [tool for feature in self.features.values() for tool in feature.tools()]
+
+    def tick(self) -> None:
+        for feature in self.features.values():
+            try:
+                feature.tick()
+            except Exception:  # one feature must not stop the others
+                log.warning("%s failed", feature.id, exc_info=True)
+
+    def list(self) -> list[dict[str, str]]:
+        return [
+            {"id": one.id, "title": one.title, "summary": one.summary, "group": one.group}
+            for one in self.features.values()
+        ]

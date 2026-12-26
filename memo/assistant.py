@@ -127,6 +127,10 @@ class Assistant:
 
     # Called from other threads.
 
+    @property
+    def loop(self) -> asyncio.AbstractEventLoop:
+        return self._loop
+
     def command(self, text: str) -> None:
         if text := text.strip()[:MAX_TEXT]:
             self._call(self._enqueue, text, False)

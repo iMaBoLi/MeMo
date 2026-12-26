@@ -1,0 +1,135 @@
+"""What every feature of the Toolbox is built from.
+
+A feature holds its own logic. The window draws its page from the plain data that
+page() returns, and calls the act_* methods; the model uses the tools.
+"""
+
+import json
+import logging
+import os
+import threading
+from pathlib import Path
+from typing import Any
+
+from memo.ai.client import LLMError
+from memo.tools.base import Tool, ToolError
+
+log = logging.getLogger(__name__)
+
+Block = dict[str, Any]
+
+
+class FeatureError(ToolError):
+    """A failure whose message is safe to show to the user and the model."""
+
+
+class Store:
+    """One JSON file. A damaged one is set aside, never silently overwritten."""
+
+    def __init__(self, path: Path, default: Any) -> None:
+        self.path, self._default = path, default
+        self.lock = threading.RLock()
+
+    def load(self) -> Any:
+        with self.lock:
+            try:
+                found = json.loads(self.path.read_text(encoding="utf-8"))
+            except FileNotFoundError:
+                return json.loads(json.dumps(self._default))
+            except (OSError, ValueError):
+                log.warning("%s is damaged; kept as .bad", self.path.name)
+                os.replace(self.path, self.path.with_suffix(".bad"))
+                return json.loads(json.dumps(self._default))
+            if type(found) is not type(self._default):
+                return json.loads(json.dumps(self._default))
+            return found
+
+    def save(self, value: Any) -> None:
+        with self.lock:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            temporary = self.path.with_suffix(".tmp")
+            temporary.write_text(json.dumps(value, ensure_ascii=False, indent=1), "utf-8")
+            os.replace(temporary, self.path)
+
+
+class Feature:
+    id = ""
+    title = ""
+    summary = ""
+    group = "Productivity"
+
+    def __init__(self, hub) -> None:
+        self.hub = hub
+
+    def store(self, default: Any, name: str = "") -> Store:
+        return Store(self.hub.data_dir / "data" / f"{name or self.id}.json", default)
+
+    def tools(self) -> list[Tool]:
+        return []
+
+    def page(self) -> list[Block]:
+        return []
+
+    def tick(self) -> None:
+        """Called once a second while MeMo runs."""
+
+    def run(self, action: str, args: dict[str, Any]) -> dict[str, Any]:
+        """An action of the page. Answers {"ok", "message", "output"}."""
+        method = getattr(self, f"act_{action}", None)
+        if not method:
+            return {"ok": False, "message": "That is not available."}
+        try:
+            result = method(args)
+        except (ToolError, LLMError) as error:
+            return {"ok": False, "message": str(error)}
+        except (OSError, ValueError, KeyError, TypeError):
+            log.warning("%s.%s failed", self.id, action, exc_info=True)
+            return {"ok": False, "message": "That did not work. Check the log."}
+        if isinstance(result, dict):
+            return {"ok": True, **result}
+        return {"ok": True, "message": result or ""}
+
+
+# The blocks a page is made of.
+
+
+def note(text: str) -> Block:
+    return {"type": "note", "text": text}
+
+
+def heading(text: str) -> Block:
+    return {"type": "heading", "text": text}
+
+
+def field(name: str, label: str, kind: str = "text", value: Any = "", options=None) -> Block:
+    found = {"name": name, "label": label, "kind": kind, "value": value}
+    if options:
+        found["options"] = [
+            list(one) if isinstance(one, (list, tuple)) else [one, one] for one in options
+        ]
+    return found
+
+
+def form(action: str, submit: str, *fields: Block, **args: Any) -> Block:
+    return {"type": "form", "action": action, "submit": submit, "fields": fields, "args": args}
+
+
+def button(label: str, action: str, confirm: str = "", **args: Any) -> Block:
+    return {"label": label, "action": action, "confirm": confirm, "args": args}
+
+
+def buttons(*found: Block) -> Block:
+    return {"type": "buttons", "buttons": found}
+
+
+def item(title: str, detail: str = "", *found: Block, badge: str = "") -> Block:
+    """title and detail are the user's data and are shown as they are."""
+    return {"title": title, "detail": detail, "buttons": found, "badge": badge}
+
+
+def items(found: list[Block], empty: str) -> Block:
+    return {"type": "list", "items": found, "empty": empty}
+
+
+def chart(title: str, points: list, kind: str = "bar") -> Block:
+    return {"type": "chart", "title": title, "points": points, "kind": kind}

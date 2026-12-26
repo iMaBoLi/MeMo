@@ -67,6 +67,12 @@ GROUPS = (
         "Read and change the to-do list",
         ("add_task", "list_tasks", "finish_task"),
     ),
+    Group(
+        "clipboard",
+        "Clipboard",
+        "Read and write copied text",
+        ("read_clipboard", "write_clipboard"),
+    ),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )

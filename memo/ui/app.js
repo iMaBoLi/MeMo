@@ -817,6 +817,7 @@ function show(name) {
   dashboardDue = true;
   const load = { settings: fillSettings, models: showModels, history: showHistory, memory: showFacts,
     tasks: showTasks,
+    toolbox: showToolbox,
     permissions: showPermissions };
   load[name]?.();
 }

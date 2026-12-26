@@ -23,6 +23,7 @@ from memo.core.commands_log import CommandLog
 from memo.core.local_api import PORT, LocalApi, read_token
 from memo.core.schedules import ScheduleProblem, Schedules
 from memo.core.undo import UndoProblem
+from memo.features.hub import Hub
 from memo.settings import config, permissions, preferences, settings_file
 from memo.settings.config import Settings, load_settings
 from memo.system import autostart, resources
@@ -93,6 +94,8 @@ class Controller:
         self._total = 0
         self._assistant: Assistant | None = None
         self._api: LocalApi | None = None
+        self._llm: LLMClient | None = None
+        self._hub = Hub(self)
         self._engine: engine.Engine | None = None
         self._microphone: Microphone | None = None
         self._listening = True
@@ -298,6 +301,20 @@ class Controller:
     def new_api_token(self) -> None:
         """Programs using the old token are refused from now on."""
         self._api_token(new=True)
+
+    def features(self) -> list[dict[str, str]]:
+        return self._hub.list()
+
+    def feature_page(self, name: str) -> list[dict[str, Any]]:
+        found = self._hub.features.get(str(name))
+        return found.page() if found else []
+
+    def feature(self, name: str, action: str, args: dict[str, Any] | None = None) -> dict:
+        """A button or form on a Toolbox page."""
+        found = self._hub.features.get(str(name))
+        if not found:
+            return {"ok": False, "message": "That is not available."}
+        return found.run(str(action), args if isinstance(args, dict) else {})
 
     def permissions(self) -> list[dict[str, Any]]:
         return [
@@ -538,6 +555,7 @@ class Controller:
         if self._engine:
             self._engine.stop()
             self._engine = None
+        self._llm = None
 
     # Internal.
 
@@ -650,6 +668,7 @@ class Controller:
                 self._emit("reminder", text=title)
             for command in self._schedules().due():
                 self.command(command)
+            self._hub.tick()
         except (OSError, ValueError, KeyError, TypeError):
             log.warning("Could not read the tasks or schedules", exc_info=True)
 
@@ -771,9 +790,11 @@ class Controller:
         routines.create(commands)
         extra = (screen_tool(llm), screenshot_tool(data / "screenshots"), *memory.tools())
         listed = (*reminders.tools(), *note_tools(data / "notes.txt"), *self._tasks().tools())
+        listed += tuple(self._hub.tools())
         for tool in (*extra, *listed):
             tools[tool.name] = tool
         audit = AuditLog(settings.data_dir / "logs" / "audit.log")
+        self._llm = llm
         self._assistant = Assistant(
             llm,
             tools,
