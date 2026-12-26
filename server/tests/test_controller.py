@@ -75,3 +75,21 @@ def test_interrupted_download_resumes(tmp_path, monkeypatch):
 def test_catalog_urls_are_pinned():
     for model in CATALOG.values():
         assert model.revision in model.url(model.files[0][0])
+
+
+def test_the_model_list_marks_the_choice_and_a_suggestion():
+    found = controller.Controller().models()
+    assert {model["kind"] for model in found["models"]} == {"llm", "stt"}
+    assert sum(model["recommended"] for model in found["models"]) == 2
+    assert [m["id"] for m in found["models"] if m["selected"]] == ["qwen3.5-4b", "persian-turbo"]
+    assert found["hardware"]["ram"] > 0
+
+
+def test_choosing_a_model_saves_it_and_starts_the_download(monkeypatch):
+    app = controller.Controller()
+    started = []
+    monkeypatch.setattr(app, "install", lambda: started.append(True))
+    app.use("whisper-medium")
+    assert config.load_settings().stt_model == "whisper-medium" and started
+    app.use("nope")
+    assert len(started) == 1

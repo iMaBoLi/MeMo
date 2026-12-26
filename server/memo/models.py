@@ -14,6 +14,8 @@ class Model:
     repo: str
     revision: str
     files: tuple[tuple[str, int], ...]  # (name, bytes)
+    ram_gb: int  # memory of a computer that runs it comfortably
+    note: str  # one line for the model picker
 
     @property
     def size(self) -> int:
@@ -30,7 +32,9 @@ class Model:
         return [(name, size) for name, size in self.files if not (folder / name).is_file()]
 
 
-def _llm(id: str, size: str, revision: str, weights: int, vision: int) -> Model:
+def _llm(
+    id: str, size: str, revision: str, weights: int, vision: int, ram_gb: int, note: str
+) -> Model:
     return Model(
         id,
         "llm",
@@ -38,16 +42,22 @@ def _llm(id: str, size: str, revision: str, weights: int, vision: int) -> Model:
         f"unsloth/Qwen3.5-{size}-GGUF",
         revision,
         ((f"Qwen3.5-{size}-Q4_K_M.gguf", weights), ("mmproj-F16.gguf", vision)),
+        ram_gb,
+        note,
     )
 
 
 CATALOG = {
     model.id: model
     for model in (
+        _llm("qwen3.5-0.8b", "0.8B", "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
+             532517120, 204987232, 4, "Smallest and fastest; often picks the wrong action"),
         _llm("qwen3.5-2b", "2B", "f6d5376be1edb4d416d56da11e5397a961aca8ae",
-             1280835840, 668227264),
+             1280835840, 668227264, 6, "Light; fine for simple commands"),
         _llm("qwen3.5-4b", "4B", "e87f176479d0855a907a41277aca2f8ee7a09523",
-             2740937888, 672423616),
+             2740937888, 672423616, 8, "Balanced accuracy and speed"),
+        _llm("qwen3.5-9b", "9B", "3885219b6810b007914f3a7950a8d1b469d598a5",
+             5680522464, 918166080, 16, "Most accurate; wants a graphics card"),
         Model(
             "persian-turbo",
             "stt",
@@ -61,6 +71,8 @@ CATALOG = {
                 ("tokenizer.json", 3931381),
                 ("vocabulary.json", 1068114),
             ),
+            6,
+            "Tuned for Persian",
         ),
         Model(
             "whisper-small",
@@ -74,6 +86,39 @@ CATALOG = {
                 ("tokenizer.json", 2203239),
                 ("vocabulary.txt", 459861),
             ),
+            4,
+            "Light and fast; weaker in Persian",
+        ),
+        Model(
+            "whisper-medium",
+            "stt",
+            "Whisper medium",
+            "Systran/faster-whisper-medium",
+            "08e178d48790749d25932bbc082711ddcfdfbc4f",
+            (
+                ("config.json", 2257),
+                ("model.bin", 1527906378),
+                ("tokenizer.json", 2203239),
+                ("vocabulary.txt", 459861),
+            ),
+            8,
+            "General model, many languages",
+        ),
+        Model(
+            "whisper-large-v3",
+            "stt",
+            "Whisper large-v3",
+            "Systran/faster-whisper-large-v3",
+            "edaa852ec7e145841d8ffdb056a99866b5f0a478",
+            (
+                ("config.json", 2394),
+                ("model.bin", 3087284237),
+                ("preprocessor_config.json", 340),
+                ("tokenizer.json", 2480617),
+                ("vocabulary.json", 1068114),
+            ),
+            16,
+            "Large general model; slow without an NVIDIA card",
         ),
     )
 }  # fmt: skip

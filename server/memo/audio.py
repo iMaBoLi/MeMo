@@ -11,7 +11,7 @@ import numpy as np
 RATE = 16000
 BLOCK = 480  # 30 ms
 SILENCE_SECONDS = 0.65
-MIN_SPEECH_SECONDS = 0.3
+MIN_SPEECH_SECONDS = 0.25
 MAX_SECONDS = 20
 PRE_ROLL_BLOCKS = 10  # keeps the start of the first word
 MIN_LEVEL = 0.012

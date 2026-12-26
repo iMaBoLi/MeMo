@@ -74,6 +74,7 @@ function render() {
   const busy = phase === "downloading" || phase === "loading";
   $("install").hidden = busy;
   $("install").textContent = state.needs.length ? "Download and start" : "Start";
+  $("choose").hidden = busy || state.settings.ai !== "local";
   $("needs").replaceChildren();
   for (const need of state.needs) item($("needs"), `${need.name}: ${gigabytes(need.size)}`);
   $("progress").hidden = !busy;
@@ -100,12 +101,51 @@ async function poll() {
 function fillSettings() {
   const form = $("settings-form").elements;
   form.MEMO_AI.value = state.settings.ai;
-  form.LOCAL_MODEL.value = state.settings.model;
   form.MEMO_LANGUAGE.value = state.settings.language;
   form.WAKE_WORD.value = state.settings.wake ? "on" : "off";
   form.WAKE_NAME.value = state.settings.name;
   form.LLM_API_KEY.value = "";
   form.LLM_API_KEY.placeholder = state.settings.keys ? `${state.settings.keys} saved` : "";
+}
+
+function element(tag, text, className = "") {
+  const made = document.createElement(tag);
+  made.textContent = text;
+  made.className = className;
+  return made;
+}
+
+function modelCard(model, busy) {
+  const card = element("article", "", `card model${model.selected ? " selected" : ""}`);
+  const tags = element("div", "", "tags");
+  if (model.recommended) tags.append(element("span", "Recommended", "chip good"));
+  if (model.selected) tags.append(element("span", "In use", "chip"));
+  if (!model.fits) tags.append(element("span", "Too heavy for this computer", "chip bad"));
+  const facts = `${gigabytes(model.size)} download · ${model.ram} GB memory or more`;
+  let label = model.installed ? "Use" : "Download and use";
+  if (model.selected && model.installed) label = "Selected";
+  const button = element("button", label, model.recommended && !model.selected ? "primary" : "");
+  button.disabled = busy || (model.selected && model.installed);
+  button.onclick = async () => {
+    await api.use(model.id);
+    show("home");
+  };
+  card.append(element("h3", model.title), tags, element("p", model.note),
+    element("p", facts, "muted"), button);
+  return card;
+}
+
+async function showModels() {
+  const found = await api.models();
+  if (!found) return;
+  const { ram, cores, gpu, vram, disk } = found.hardware;
+  $("hardware").textContent = `This computer: ${ram} GB memory · ${cores} processor cores · ` +
+    `${gpu ? `${gpu} (${vram} GB)` : "no supported graphics card detected"} · ${disk} GB free disk`;
+  const busy = state.phase === "downloading" || state.phase === "loading";
+  for (const kind of ["llm", "stt"]) {
+    const cards = found.models.filter((model) => model.kind === kind).map((m) => modelCard(m, busy));
+    $(`models-${kind}`).replaceChildren(...cards);
+  }
 }
 
 function show(name) {
@@ -118,6 +158,7 @@ function show(name) {
     section.hidden = section.id !== `view-${name}`;
   }
   if (name === "settings" && state) fillSettings();
+  if (name === "models" && state) showModels();
 }
 
 function answer(approved) {
@@ -131,6 +172,7 @@ for (const button of document.querySelectorAll("nav button")) {
 for (const button of document.querySelectorAll("[data-quick]")) {
   button.onclick = () => api.quick(button.dataset.quick);
 }
+$("choose").onclick = () => show("models");
 $("install").onclick = () => api.install();
 $("approve").onclick = () => answer(true);
 $("deny").onclick = () => answer(false);

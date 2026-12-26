@@ -8,7 +8,9 @@ A personal AI assistant: speak into your computer's **microphone** and MeMo carr
 
 ## Features
 
-- Live voice in Persian or English, with both AI models running on your computer (no key, no limits)
+- Call it by name and speak, in Persian or English; both AI models run on your computer (no key, no limits)
+- Keeps listening from the tray on Windows
+- Pick local models that suit your hardware
 - Open apps and web pages, control volume and media, lock, shut down
 - Find, read, write, and trash files
 - Type text and press keyboard shortcuts

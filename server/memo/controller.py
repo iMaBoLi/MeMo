@@ -6,10 +6,10 @@ from collections import deque
 from pathlib import Path
 from typing import Any
 
-from memo import config
+from memo import config, hardware
 from memo.assistant import Assistant
 from memo.audio import Microphone, chime
-from memo.config import STT_MODEL_EN, Settings, load_settings
+from memo.config import STT_MODEL, STT_MODEL_EN, Settings, load_settings
 from memo.core.audit import AuditLog
 from memo.download import DownloadError, download
 from memo.llm import engine
@@ -29,7 +29,9 @@ ENGINE_SIZE = 40_000_000  # roughly; only used for the progress bar
 def wanted_models(settings: Settings) -> list[Model]:
     if not settings.local:
         return []
-    speech = STT_MODEL_EN if settings.language == "English" else settings.stt_model
+    speech = settings.stt_model
+    if settings.language == "English" and speech == STT_MODEL:  # tuned for Persian only
+        speech = STT_MODEL_EN
     return [CATALOG[settings.local_model], CATALOG[speech]]
 
 
@@ -101,6 +103,46 @@ class Controller:
             "events": events,
         }
 
+    def models(self) -> dict[str, Any]:
+        """The local models, and which of them suit this computer."""
+        settings = load_settings()
+        computer = hardware.detect()
+        best = hardware.recommend(computer)
+        chosen = (settings.local_model, settings.stt_model) if settings.local else ()
+        return {
+            "hardware": {
+                "ram": computer.ram_gb,
+                "cores": computer.cores,
+                "gpu": computer.gpu,
+                "vram": computer.vram_gb,
+                "disk": hardware.free_disk_gb(settings.data_dir),
+            },
+            "models": [
+                {
+                    "id": model.id,
+                    "kind": model.kind,
+                    "title": model.title,
+                    "note": model.note,
+                    "size": model.size,
+                    "ram": model.ram_gb,
+                    "installed": not model.missing(settings.data_dir),
+                    "selected": model.id in chosen,
+                    "recommended": model.id in best,
+                    "fits": hardware.fits(computer, model.ram_gb),
+                }
+                for model in CATALOG.values()
+            ],
+        }
+
+    def use(self, model_id: str) -> None:
+        """Switch to a local model, downloading it first when needed."""
+        model = CATALOG.get(str(model_id))
+        if not model or self._phase in ("downloading", "loading"):
+            return
+        key = "LOCAL_MODEL" if model.kind == "llm" else "STT_MODEL"
+        self._restart({"MEMO_AI": "local", key: model.id})
+        self.install()
+
     def install(self) -> None:
         self._begin("downloading")
 
@@ -138,10 +180,13 @@ class Controller:
         values = {key: str(value).strip() for key, value in values.items()}
         if not values.get("LLM_API_KEY"):
             values.pop("LLM_API_KEY", None)  # empty means "keep the saved keys"
+        self._restart(values)
+        self.open()
+
+    def _restart(self, values: dict[str, str]) -> None:
         config.save(values)
         self.close()
         self._phase, self._error = "setup", ""
-        self.open()
 
     def close(self) -> None:
         if self._microphone:
