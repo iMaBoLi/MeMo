@@ -2,29 +2,73 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
   <title>MeMo</title>
+  <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
   <header>
-    <h1>MeMo</h1>
-    <span id="status">Connecting…</span>
+    <img src="icon.svg" alt="" width="40" height="40">
+    <div class="title">
+      <h1>MeMo</h1>
+      <span id="status">Connecting…</span>
+    </div>
+    <button id="open-settings" class="icon" aria-label="Settings">
+      <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+    </button>
   </header>
 
-  <form id="pair" hidden>
-    <label for="token">Device token (from <code>memo pair</code>)</label>
-    <input id="token" type="password" autocomplete="off" required>
-    <button>Connect</button>
-  </form>
+  <main>
+    <form id="pair" class="card" hidden>
+      <label for="token">Device token (from <code>memo pair</code>)</label>
+      <input id="token" type="password" autocomplete="off" required>
+      <button class="primary">Connect</button>
+    </form>
 
-  <ul id="log" aria-live="polite"></ul>
+    <section id="welcome">
+      <h2>What should your computer do?</h2>
+      <p>Tap the microphone and speak, or try:</p>
+      <button class="chip" data-command="Open the browser and search today's news">Search today's news</button>
+      <button class="chip" data-command="What is on my screen right now?">What is on my screen?</button>
+      <button class="chip" data-command="List the files on my Desktop">List my Desktop</button>
+    </section>
+
+    <ul id="log" aria-live="polite"></ul>
+    <div id="busy" hidden aria-label="Working"><i></i><i></i><i></i></div>
+  </main>
+
   <p id="interim" dir="auto"></p>
 
-  <dialog id="confirm">
+  <footer>
+    <nav id="quick" aria-label="Quick actions">
+      <button data-quick="mute" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M5 9h3l4-4v14l-4-4H5zM16 9l5 6M21 9l-5 6"/></svg></button>
+      <button data-quick="volume_30" aria-label="Volume 30 percent"><svg viewBox="0 0 24 24"><path d="M5 9h3l4-4v14l-4-4H5zM16 10a3 3 0 010 4"/></svg></button>
+      <button data-quick="volume_70" aria-label="Volume 70 percent"><svg viewBox="0 0 24 24"><path d="M5 9h3l4-4v14l-4-4H5zM16 9a4 4 0 010 6M19 7a7 7 0 010 10"/></svg></button>
+      <button data-quick="previous" aria-label="Previous track"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5l-9 7 9 7z"/></svg></button>
+      <button data-quick="play_pause" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M4 5l9 7-9 7zM17 5v14M21 5v14"/></svg></button>
+      <button data-quick="next" aria-label="Next track"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM18 5v14"/></svg></button>
+      <button data-quick="lock" aria-label="Lock screen"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button>
+    </nav>
+    <form id="compose">
+      <input id="text" dir="auto" placeholder="Type a command" autocomplete="off">
+      <button class="icon primary" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-6z"/></svg></button>
+    </form>
+    <div class="controls">
+      <span class="spacer"></span>
+      <button id="live" aria-label="Start live voice" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
+      </button>
+      <button id="stop" class="spacer">Stop</button>
+    </div>
+    <p id="hint">Tap to start live voice</p>
+  </footer>
+
+  <dialog id="confirm" class="sheet">
+    <span id="confirm-risk" class="badge"></span>
     <h2 id="confirm-title"></h2>
     <pre id="confirm-args" dir="ltr"></pre>
     <div class="row">
@@ -33,27 +77,27 @@
     </div>
   </dialog>
 
-  <footer>
-    <div class="row">
-      <select id="engine" aria-label="Speech recognition">
+  <dialog id="settings" class="sheet">
+    <h2>Settings</h2>
+    <label>Speech recognition
+      <select id="engine">
         <option value="gemini">Gemini voice</option>
         <option value="browser">Browser voice</option>
       </select>
-      <select id="language" aria-label="Speech language">
+    </label>
+    <label>Spoken language
+      <select id="language">
         <option value="fa-IR">Persian</option>
         <option value="en-US">English</option>
       </select>
-      <label><input id="speak" type="checkbox"> Read replies aloud</label>
-    </div>
-    <form id="compose" class="row">
-      <input id="text" dir="auto" placeholder="Type a command" autocomplete="off">
-      <button>Send</button>
-    </form>
+    </label>
+    <label class="check"><input id="speak" type="checkbox"> Read replies aloud</label>
     <div class="row">
-      <button id="live">Start live voice</button>
-      <button id="stop" class="danger">Stop</button>
+      <button id="forget">Unpair this phone</button>
+      <button id="close-settings" class="primary">Done</button>
     </div>
-  </footer>
+  </dialog>
+
   <script src="voice.js"></script>
   <script src="app.js"></script>
 </body>

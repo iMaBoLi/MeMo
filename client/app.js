@@ -19,13 +19,47 @@ let confirmId = null;
 let wakeLock = null;
 let recorder = null;
 
+const TITLES = {
+  open_app: "Open app",
+  open_url: "Open page",
+  set_volume: "Set volume",
+  media_control: "Media",
+  lock_screen: "Lock screen",
+  power: "Power",
+  system_info: "System info",
+  search_files: "Search files",
+  list_folder: "List folder",
+  read_file: "Read file",
+  write_file: "Write file",
+  trash_file: "Move to trash",
+  type_text: "Type text",
+  press_keys: "Press keys",
+  see_screen: "Look at screen",
+  run_command: "Run command",
+  remember: "Remember",
+  forget: "Forget",
+};
+const title = (tool) => TITLES[tool] ?? tool;
+
+function busy(on) {
+  $("busy").hidden = !on;
+  if (on) $("busy").scrollIntoView();
+}
+
+function status(text) {
+  $("status").textContent = text;
+  $("status").classList.toggle("online", ready);
+}
+
 function addLine(text, kind) {
+  $("welcome").hidden = true;
   const item = document.createElement("li");
   item.textContent = text;
   item.className = kind;
   item.dir = "auto";
   $("log").append(item);
   item.scrollIntoView();
+  if (!$("busy").hidden) $("busy").scrollIntoView();
 }
 
 function send(message) {
@@ -36,15 +70,17 @@ function send(message) {
 
 // Commands are never queued while offline: running them later could surprise the user.
 function command(text) {
-  if (send({ type: "command", text })) addLine(text, "you");
-  else addLine(`Not connected, so this was not sent: ${text}`, "error");
+  if (send({ type: "command", text })) {
+    addLine(text, "you");
+    busy(true);
+  } else addLine(`Not connected, so this was not sent: ${text}`, "error");
 }
 
 function connect() {
   const token = localStorage.getItem("token");
   $("pair").hidden = Boolean(token);
   if (!token) {
-    $("status").textContent = "Not paired";
+    status("Not paired");
     return;
   }
   socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
@@ -52,6 +88,7 @@ function connect() {
   socket.onmessage = (event) => receive(JSON.parse(event.data));
   socket.onclose = (event) => {
     ready = false;
+    busy(false);
     closeConfirm();
     if (event.code === 4401) {
       localStorage.removeItem("token");
@@ -59,7 +96,7 @@ function connect() {
       stopListening();
       connect();
     } else {
-      $("status").textContent = "Reconnecting…";
+      status("Reconnecting…");
       setTimeout(connect, 2000);
     }
   };
@@ -68,21 +105,32 @@ function connect() {
 function receive(message) {
   if (message.type === "ready") {
     ready = true;
-    $("status").textContent = "Connected";
+    status("Connected");
   } else if (message.type === "transcript") {
     addLine(message.text, "you");
+    busy(true);
+  } else if (message.type === "idle") {
+    busy(false);
+  } else if (message.type === "done") {
+    addLine(message.text, "action");
   } else if (message.type === "reply") {
+    busy(false);
     addLine(message.text, "reply");
     speak(message.text);
   } else if (message.type === "action") {
-    addLine(`Running ${message.tool} ${JSON.stringify(message.args)}`, "action");
+    const detail = Object.values(message.args).flat().join(" ").slice(0, 80);
+    addLine(`${title(message.tool)}${detail ? ` · ${detail}` : ""}`, "action");
   } else if (message.type === "error") {
+    busy(false);
     addLine(message.text, "error");
   } else if (message.type === "stopped") {
+    busy(false);
     addLine("Stopped.", "action");
   } else if (message.type === "confirm") {
     confirmId = message.id;
-    $("confirm-title").textContent = `Allow ${message.tool}? (${message.risk} risk)`;
+    $("confirm-title").textContent = `${title(message.tool)}?`;
+    $("confirm-risk").textContent = `${message.risk} risk`;
+    $("confirm-risk").className = `badge ${message.risk}`;
     $("confirm-args").textContent = JSON.stringify(message.args, null, 2);
     $("confirm").showModal();
     navigator.vibrate?.(200);
@@ -146,9 +194,19 @@ function listen() {
 }
 
 function sendRecording(data) {
-  if (!send({ type: "audio", data, language: $("language").value })) {
+  if (send({ type: "audio", data, language: $("language").value })) {
+    busy(true);
+  } else {
     addLine("Not connected, so the recording was not sent.", "error");
   }
+}
+
+function showLive(on) {
+  $("live").classList.toggle("on", on);
+  $("live").setAttribute("aria-pressed", on);
+  $("live").setAttribute("aria-label", on ? "Pause live voice" : "Start live voice");
+  $("hint").textContent = on ? "Listening… tap to pause" : "Tap to start live voice";
+  if (!on) $("live").style.setProperty("--level", 0);
 }
 
 async function startListening() {
@@ -158,12 +216,13 @@ async function startListening() {
     return;
   }
   live = true;
-  $("live").textContent = "Listening… tap to pause";
-  $("live").classList.add("on");
+  showLive(true);
   if (useBrowser) {
     listen();
   } else {
-    const mine = new VoiceRecorder(sendRecording, () => speaking);
+    const mine = new VoiceRecorder(sendRecording, () => speaking, (level) =>
+      $("live").style.setProperty("--level", Math.min(1, level * 6)),
+    );
     recorder = mine;
     try {
       await mine.start();
@@ -178,8 +237,7 @@ async function startListening() {
 
 function stopListening() {
   live = false;
-  $("live").textContent = "Start live voice";
-  $("live").classList.remove("on");
+  showLive(false);
   $("interim").textContent = "";
   recognition?.abort();
   recorder?.stop();
@@ -204,6 +262,23 @@ $("language").value = localStorage.getItem("language") || "fa-IR";
 $("language").onchange = () => {
   localStorage.setItem("language", $("language").value);
   recognition?.abort();
+};
+for (const button of document.querySelectorAll("[data-quick]")) {
+  button.onclick = () => {
+    navigator.vibrate?.(30);
+    if (!send({ type: "quick", name: button.dataset.quick })) addLine("Not connected.", "error");
+  };
+}
+for (const chip of document.querySelectorAll("[data-command]")) {
+  chip.onclick = () => command(chip.dataset.command);
+}
+$("open-settings").onclick = () => $("settings").showModal();
+$("close-settings").onclick = () => $("settings").close();
+$("speak").checked = localStorage.getItem("speak") === "yes";
+$("speak").onchange = () => localStorage.setItem("speak", $("speak").checked ? "yes" : "no");
+$("forget").onclick = () => {
+  localStorage.removeItem("token");
+  location.reload();
 };
 $("engine").value = localStorage.getItem("engine") || "gemini";
 $("engine").onchange = () => {

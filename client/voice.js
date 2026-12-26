@@ -1,15 +1,16 @@
 "use strict";
 
 // Records the microphone and hands over one WAV (base64) per spoken sentence.
-const SILENCE_SECONDS = 0.9;
+const SILENCE_SECONDS = 0.65;
 const MIN_SPEECH_SECONDS = 0.3;
 const MAX_SECONDS = 20;
 const PRE_ROLL_BLOCKS = 8; // keeps the start of the first word
 const WAV_RATE = 16000;
 
 class VoiceRecorder {
-  constructor(onSentence, isMuted) {
+  constructor(onSentence, isMuted, onLevel) {
     this.onSentence = onSentence;
+    this.onLevel = onLevel;
     this.isMuted = isMuted;
     this.stopped = false;
     this.noise = 0.005;
@@ -48,6 +49,7 @@ class VoiceRecorder {
     if (this.isMuted()) return this.reset();
     const seconds = block.length / this.context.sampleRate;
     const level = Math.sqrt(block.reduce((sum, x) => sum + x * x, 0) / block.length);
+    this.onLevel(level);
     const loud = level > Math.max(0.015, this.noise * 3);
     this.blocks.push(block);
     if (loud) {
