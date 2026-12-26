@@ -9,6 +9,7 @@ from memo.features import (
     archive,
     backup,
     browser,
+    cleanup,
     clipboard,
     coding,
     conversion,
@@ -27,6 +28,7 @@ from memo.features import (
     mediastudio,
     meeting,
     mission,
+    network,
     notices,
     performance,
     plugins,
@@ -39,6 +41,7 @@ from memo.features import (
     search,
     sessions,
     smartfiles,
+    software,
     spreadsheet,
     suggestions,
     templates,
@@ -75,4 +78,7 @@ FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, s
             graph.KnowledgeGraph,
             timeline.Timeline,
             insights.Insights,
-            suggestions.Suggestions)
+            suggestions.Suggestions,
+            software.Software,
+            network.Network,
+            cleanup.Cleanup)

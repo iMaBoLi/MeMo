@@ -519,3 +519,81 @@ def test_suggestions_wait_for_the_user_and_learn(home, features):
     assert shortcut["id"] not in {s["id"] for s in suggest.found()}
     use(suggest, "switch", on=False)
     assert suggest.found() == []
+
+
+def test_packages_are_named_exactly_and_changes_are_high_risk(home, features, monkeypatch):
+    from memo.features import software
+
+    ran = []
+    monkeypatch.setattr(software, "manager", lambda: "apt-get")
+    monkeypatch.setattr(software.os, "geteuid", lambda: 1000, raising=False)
+    monkeypatch.setattr(software.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(software, "run", lambda argv, *a, **k: ran.append(argv) or (
+        0, "Package: htop\nVersion: 3.0\nInstalled-Size: 300\nDepends: libc6\n"))
+    manager = features["software"]
+    use(manager, "info", name="htop")
+    assert manager.chosen["Version"] == "3.0" and manager.page()
+    use(manager, "install")
+    assert ran[-1] == ["pkexec", "apt-get", "install", "-y", "htop"]
+    for bad in ("htop-", "-o", "a b", "x;rm"):
+        assert not manager.run("info", {"name": bad})["ok"]
+    tools = {t.name: t for t in manager.tools()}
+    assert tools["install_software"].risk_for({"name": "x"}) == software.Risk.HIGH
+
+
+def test_startup_entries_can_be_disabled_and_enabled(home, features):
+    from memo.features import software
+
+    folder = software.autostart_folder()
+    folder.mkdir(parents=True)
+    (folder / "a.desktop").write_text("[Desktop Entry]\nType=Application\nExec=a\n")
+    use(features["software"], "startup", name="a.desktop", on=False)
+    assert software.startup()[0]["on"] is False
+    use(features["software"], "startup", name="a.desktop", on=True)
+    assert software.startup()[0]["on"] is True
+
+
+def test_the_network_is_measured_and_logs_are_explained(home, features):
+    import socket
+
+    from memo.features import network
+
+    server = socket.create_server(("127.0.0.1", 0))
+    port = server.getsockname()[1]
+    feature = features["network"]
+    use(feature, "test", host=f"127.0.0.1:{port}")
+    assert "Packet loss: 0%" in feature.result
+    server.close()
+    assert network.probe("127.0.0.1", port, 2)["loss"] == 100
+    (home / "net.log").write_text("x: Connection timed out\ny: Connection timed out\nDNS fail\n")
+    use(feature, "log", path="net.log")
+    assert feature.result.startswith("2× Connections time out.")
+    assert feature.page() and feature.page()
+    assert not feature.run("test", {"host": "a b"})["ok"]
+
+
+def test_cleanup_offers_only_own_old_files_and_removes_on_request(home, features, monkeypatch):
+    import os
+    import time
+
+    from memo.features import cleanup
+
+    downloads = home / "Downloads"
+    downloads.mkdir()
+    (downloads / "old.bin").write_bytes(b"1" * 100)
+    (downloads / "new.bin").write_bytes(b"1")
+    (home / "secret.txt").write_text("keep")
+    (downloads / "link").symlink_to(home / "secret.txt")
+    past = time.time() - 200 * 86400
+    os.utime(downloads / "old.bin", (past, past))
+    monkeypatch.setattr(cleanup, "places", lambda: {
+        "downloads": (downloads, "Downloads not used for 90 days", 90 * 86400)})
+    removed = []
+    monkeypatch.setattr(cleanup, "send2trash", lambda p: removed.append(p) or p.unlink())
+    feature = features["cleanup"]
+    use(feature, "scan")
+    assert [p.name for p, _ in feature.found["downloads"]] == ["old.bin"] and not removed
+    use(feature, "details", key="downloads")
+    assert feature.page()
+    use(feature, "clean", key="downloads")
+    assert [p.name for p in removed] == ["old.bin"] and (home / "secret.txt").exists()

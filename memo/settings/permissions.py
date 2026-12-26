@@ -120,6 +120,10 @@ GROUPS = (
           ("connections", "search_timeline")),
     Group("activity", "Activity insights", "Sum up how MeMo was used",
           ("activity_report",)),
+    Group("software", "Software", "See, install and remove programs",
+          ("software_info", "install_software", "remove_software")),
+    Group("network", "Network and cleanup", "Check the connection and measure what takes space",
+          ("network_check", "cleanup_report")),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )
