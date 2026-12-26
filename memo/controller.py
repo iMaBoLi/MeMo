@@ -160,6 +160,7 @@ class Controller:
                 "keys": 0 if settings.local else len(split_keys(settings.llm_api_key)),
             },
             "prefs": self._prefs,
+            "look": self._hub.features["appearance"].look(),
             "events": events,
             "visible": self.visible,
         }

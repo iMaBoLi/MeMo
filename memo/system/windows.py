@@ -172,3 +172,14 @@ def open_path(path: str) -> None:
         stderr=subprocess.DEVNULL,
         start_new_session=True,
     )
+
+
+def activate(window_id) -> None:
+    """Bring a window to the front."""
+    if sys.platform == "win32":
+        import ctypes
+
+        ctypes.windll.user32.ShowWindow(int(window_id), 9)  # restore
+        ctypes.windll.user32.SetForegroundWindow(int(window_id))
+    else:
+        subprocess.run(["wmctrl", "-i", "-a", str(window_id)], capture_output=True, timeout=5)

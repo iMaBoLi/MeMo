@@ -2,10 +2,13 @@
 
 from memo.features import (
     agents,
+    appearance,
     appsense,
     browser,
     clipboard,
     developer,
+    diagnostics,
+    doctor,
     flows,
     focus,
     knowledge,
@@ -13,8 +16,11 @@ from memo.features import (
     meeting,
     mission,
     notices,
+    performance,
+    plugins,
     profiles,
     projects,
+    reports,
     rules,
     search,
     sessions,
@@ -32,4 +38,6 @@ FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, s
             focus.Focus, workspaces.Workspaces, sessions.Sessions,
             browser.Browser, websearch.WebSearch, agents.Agents, projects.Projects,
             appsense.AppSense, smartfiles.SmartFiles, meeting.Meetings, translate.Translate,
-            notices.Notices)
+            notices.Notices,
+            plugins.Plugins, performance.Performance, diagnostics.Diagnostics, doctor.Doctor,
+            appearance.Appearance, reports.Reports)

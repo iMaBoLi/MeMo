@@ -9,6 +9,7 @@ from memo.features.base import (
     button,
     field,
     form,
+    heading,
     item,
     items,
 )
@@ -99,7 +100,18 @@ class Launcher(Feature):
 
     def page(self):
         data = self._data().load()
+        names = {app["name"] for app in self.apps()}
+        used = [(name, one) for name, one in data["used"].items() if name in names]
+        recent = sorted(used, key=lambda one: -one[1][1])[:5]
+        often = sorted(used, key=lambda one: -one[1][0])[:5]
+        shelves = []
+        for title, found in (("Recently used", recent), ("Used most", often)):
+            if found:
+                shelves += [heading(title), items(
+                    [item(name, f"×{one[0]}", button("Open", "open", name=name))
+                     for name, one in found], "")]
         return [
+            *shelves,
             form("search", "Search", field("query", "Name or purpose", value=self.query)),
             items(
                 [

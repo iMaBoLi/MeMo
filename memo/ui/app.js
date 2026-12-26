@@ -378,7 +378,7 @@ function applyLook() {
     state.prefs;
   const theme = THEME === "system" ? (darkSystem.matches ? "dark" : "light") : THEME;
   const look = [theme, ACCENT, ACCENT_COLOR, TEXT_SIZE, ANIMATIONS, GLASS, SIDEBAR,
-    UI_LANGUAGE].join();
+    UI_LANGUAGE, JSON.stringify(state.look)].join();
   if (look === shownLook) return;
   shownLook = look;
   Object.assign(document.body.dataset, {
@@ -387,8 +387,28 @@ function applyLook() {
   const own = ACCENT === "custom" && /^#[0-9a-f]{6}$/i.test(ACCENT_COLOR);
   if (own) document.body.style.setProperty("--accent", ACCENT_COLOR);
   else document.body.style.removeProperty("--accent");
+  applyTheme(state.look || {});
   $("theme-toggle").querySelector("use").setAttribute("href", theme === "dark" ? "#i-sun" : "#i-moon");
   setLanguage(UI_LANGUAGE);
+}
+
+// What the Themes page chose, on top of the settings; an empty look changes nothing.
+function applyTheme(look) {
+  const style = document.body.style;
+  const set = (name, value) => (value === undefined ? style.removeProperty(name)
+    : style.setProperty(name, value));
+  if (look.accent && look.theme !== "default") set("--accent", look.accent);
+  set("--accent-2", look.second);
+  set("--radius", look.radius === undefined ? undefined : `${look.radius}px`);
+  set("--blur", look.blur === undefined ? undefined : `${look.blur}px`);
+  set("--solid", look.solid === undefined ? undefined : `${look.solid}%`);
+  set("--shadow", look.shadow === undefined ? undefined
+    : `0 12px 32px -18px rgb(0 0 0 / ${look.shadow}%)`);
+  set("--glow", look.glow ? `${look.glow}px` : undefined);
+  set("zoom", look.scale && look.scale !== 100 ? look.scale / 100 : undefined);
+  document.body.dataset.background = look.background || "none";
+  document.body.dataset.glow = look.glow ? "on" : "off";
+  document.body.dataset.contrast = look.contrast ? "high" : "normal";
 }
 
 function showPreferences() {

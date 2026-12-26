@@ -8,7 +8,7 @@ from urllib.parse import quote_plus
 
 from memo.features.base import Feature, FeatureError, button, field, form, heading, item, items
 from memo.features.knowledge import normalize
-from memo.system import clipboard
+from memo.system import clipboard, windows
 from memo.tools import files
 from memo.tools.base import Args, Risk, Tool, obj
 
@@ -58,7 +58,16 @@ class Search(Feature):
         controller, features = self.hub.controller, self.hub.features
         notes = self.hub.data_dir / "data" / "notes.txt"
         lines = notes.read_text(encoding="utf-8").splitlines() if notes.is_file() else []
+        opened = windows.listed() if windows.available() else []
         found = {
+            "Windows": [
+                (one["title"], one["program"]) for one in opened
+                if matches(words, f"{one['title']} {one['program']}")
+            ],
+            "Sessions": [
+                (one["name"], one["goal"]) for one in features["sessions"].data().load()["sessions"]
+                if matches(words, f"{one['name']} {one['goal']}")
+            ],
             "Programs": [
                 (app["name"], app["path"])
                 for app in features["apps"].find(query)
@@ -113,6 +122,8 @@ class Search(Feature):
             for title, detail in rows:
                 if kind == "Programs":
                     action = button("Open", "program", name=title)
+                elif kind == "Windows":
+                    action = button("Show", "window", title=title)
                 elif kind == "History":
                     action = button("Run again", "run", text=title)
                 elif kind in ("Files", "Documents"):
@@ -139,6 +150,13 @@ class Search(Feature):
     def act_run(self, args):
         self.hub.command(str(args.get("text", "")))
         return "Sent."
+
+    def act_window(self, args):
+        for one in windows.listed():
+            if one["title"] == args.get("title"):
+                windows.activate(one["id"])
+                return
+        raise FeatureError("It is no longer there.")
 
     def act_copy(self, args):
         try:

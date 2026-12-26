@@ -96,6 +96,9 @@ GROUPS = (
           ("list_windows", "window_elements", "press_element", "fill_element")),
     Group("meaning", "Find by meaning", "Search inside your files by subject",
           ("find_by_meaning",)),
+    Group("plugins", "Plugins", "Use the abilities of installed plugins",
+          ("list_plugins", "use_plugin")),
+    Group("reports", "Reports", "Write chart reports", ("make_report",)),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )

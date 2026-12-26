@@ -495,3 +495,25 @@ body[data-sidebar="collapsed"] nav button:hover::after { content: attr(data-tip)
 .focus-bar progress { flex: 1; accent-color: var(--accent); }
 body.focused .toast { display: none; }
 body.focused *, body.focused *::before, body.focused *::after { animation: none !important; }
+
+/* Themes and accessibility */
+body[data-glow="on"] .card:hover, body[data-glow="on"] .primary {
+  box-shadow: 0 0 var(--glow) color-mix(in srgb, var(--accent) 55%, transparent); }
+body[data-background="aurora"]::before, body[data-background="dots"]::before {
+  content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none; opacity: .35;
+  animation: drift 40s linear infinite alternate; }
+body[data-background="aurora"]::before { background:
+  radial-gradient(closest-side at 30% 40%, var(--accent), transparent),
+  radial-gradient(closest-side at 70% 60%, var(--accent-2), transparent); }
+body[data-background="dots"]::before { background:
+  radial-gradient(var(--muted) 1px, transparent 2px) 0 0 / 28px 28px; }
+body { isolation: isolate; }
+@keyframes drift { to { transform: translate(6%, 4%); } }
+@media (prefers-reduced-motion: reduce) { body::before { animation: none !important; } }
+body[data-contrast="high"] { --bg: #000; --panel: #000; --raised: #111; --line: #fff;
+  --text: #fff; --muted: #e5e5e5; --accent: #ffd400; --accent-2: #00e5ff; --solid: 100%; }
+body[data-contrast="high"][data-theme="light"] { --bg: #fff; --panel: #fff; --raised: #eee;
+  --line: #000; --text: #000; --muted: #222; --accent: #0033cc; }
+body[data-contrast="high"] button.primary { color: var(--bg); background: var(--accent); }
+body[data-contrast="high"] :focus-visible { outline-width: 4px; }
+@media (forced-colors: active) { .card, button, input, select { border: 1px solid CanvasText; } }
