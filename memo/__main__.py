@@ -122,6 +122,7 @@ def main() -> None:
     window.events.minimized += minimized
     window.events.restored += restored
     instance.on_show = controller.on_attention = reveal
+    controller.on_control = window.minimize
 
     def pick_paths(folder: bool) -> list[str]:
         kind = webview.FileDialog.FOLDER if folder else webview.FileDialog.OPEN

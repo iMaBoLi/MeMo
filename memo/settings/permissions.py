@@ -30,6 +30,12 @@ GROUPS = (
     Group("find", "Find files", "See file and folder names", ("search_files", "list_folder")),
     Group("read", "Read files", "Open the contents of text files", ("read_file",)),
     Group("write", "Change files", "Create, replace, trash", ("write_file", "trash_file")),
+    Group(
+        "control",
+        "Mouse and screen control",
+        "Watch the screen and operate it",
+        ("look_at_screen", "click", "drag", "scroll", "wait"),
+    ),
     Group("keyboard", "Keyboard", "Type text and press shortcuts", ("type_text", "press_keys")),
     Group(
         "screen",

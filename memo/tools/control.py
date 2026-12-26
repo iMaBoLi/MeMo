@@ -1,0 +1,291 @@
+"""Operate the computer like a person: look at the screen, then use the mouse and keyboard.
+
+Positions are given on a 0 to 1000 grid over the main screen, whatever its size.
+Pushing the mouse into the top left corner stops MeMo.
+"""
+
+import asyncio
+import base64
+import io
+import subprocess
+import sys
+from dataclasses import replace
+
+from memo.tools.base import Args, Risk, Tool, ToolError, obj
+from memo.tools.process import current_os, run_process
+
+GRID = 1000
+MAX_SIDE = 1280  # larger pictures only make the model slower
+CORNER = 5  # pixels
+# After one of these the model is shown the screen again.
+SEEING = frozenset(
+    {"look_at_screen", "click", "scroll", "drag", "wait", "type_text", "press_keys",
+     "open_app", "open_url"}
+)
+# Windows that run whatever is typed into them.
+SHELLS = ("cmd", "powershell", "pwsh", "windowsterminal", "conhost", "terminal", "konsole",
+          "xterm", "kitty", "alacritty", "command prompt", "terminator", "tilix")
+RUN_DIALOGS = ("run", "اجرا")
+# Words on a button that may lose data, spend money or send something.
+CRITICAL_WORDS = (
+    "delete", "remove", "erase", "format", "uninstall", "discard", "shut down", "restart",
+    "buy", "pay", "purchase", "order", "checkout", "transfer", "send", "submit", "publish",
+    "post", "install", "allow", "accept", "password",
+    "حذف", "پاک", "خرید", "پرداخت", "انتقال", "ارسال", "انتشار", "نصب", "خاموش", "رمز",
+)
+CRITICAL_KEYS = ({"delete"}, {"cmd", "r"}, {"cmd", "x"}, {"ctrl", "alt", "t"}, {"enter", "shift"})
+
+
+class Stopped(ToolError):
+    """The user took over."""
+
+
+def _monitor() -> dict[str, int]:
+    import mss
+
+    with mss.MSS() as screen:
+        return screen.monitors[1]
+
+
+def pixel(x: int, y: int, monitor: dict[str, int]) -> tuple[int, int]:
+    """Where a point of the grid is on the screen."""
+    return (
+        monitor["left"] + round(x * (monitor["width"] - 1) / GRID),
+        monitor["top"] + round(y * (monitor["height"] - 1) / GRID),
+    )
+
+
+def capture_url() -> str:
+    """The screen now, shrunk, as a data URL."""
+    import mss
+    from PIL import Image
+
+    with mss.MSS() as screen:
+        shot = screen.grab(screen.monitors[1])
+    image = Image.frombytes("RGB", shot.size, shot.rgb)
+    image.thumbnail((MAX_SIDE, MAX_SIDE))
+    data = io.BytesIO()
+    image.save(data, "JPEG", quality=80)
+    return "data:image/jpeg;base64," + base64.b64encode(data.getvalue()).decode()
+
+
+def _xdotool(*args: str) -> str:
+    return subprocess.run(
+        ["xdotool", *args], capture_output=True, text=True, check=True, timeout=10
+    ).stdout
+
+
+def _pointer() -> tuple[int, int]:
+    if current_os() == "linux":
+        values = dict(line.split("=") for line in _xdotool("getmouselocation", "--shell").split())
+        return int(values["X"]), int(values["Y"])
+    from pynput.mouse import Controller
+
+    return tuple(map(int, Controller().position))
+
+
+def check_takeover() -> None:
+    try:
+        x, y = _pointer()
+    except Exception:  # no pointer to read: nothing to go by
+        return
+    if x <= CORNER and y <= CORNER:
+        raise Stopped("The user moved the mouse to the corner to stop.")
+
+
+def active_window() -> str:
+    """The program and title of the window that gets the typing, or "" if unknown."""
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            from ctypes import wintypes
+
+            user, kernel = ctypes.windll.user32, ctypes.windll.kernel32
+            window = user.GetForegroundWindow()
+            title = ctypes.create_unicode_buffer(256)
+            user.GetWindowTextW(window, title, 256)
+            process = wintypes.DWORD()
+            user.GetWindowThreadProcessId(window, ctypes.byref(process))
+            handle = kernel.OpenProcess(0x1000, False, process)  # may only read its name
+            path = ctypes.create_unicode_buffer(512)
+            length = wintypes.DWORD(512)
+            kernel.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(length))
+            kernel.CloseHandle(handle)
+            program = path.value.rsplit("\\", 1)[-1].removesuffix(".exe")
+            return f"{program}\n{title.value}".lower() if program else ""
+        if current_os() == "linux":
+            window = _xdotool("getactivewindow").strip()
+            program = _xdotool("getwindowclassname", window).strip()
+            return f"{program}\n{_xdotool('getwindowname', window).strip()}".lower()
+    except Exception:  # an unknown window counts as a risky one
+        return ""
+    return ""
+
+
+def is_shell(window: str) -> bool:
+    if not window:
+        return True
+    program, _, title = window.partition("\n")
+    return any(name in program for name in SHELLS) or title in RUN_DIALOGS
+
+
+def typing_risk(args: Args) -> Risk:
+    if is_shell(active_window()):
+        return Risk.HIGH
+    keys = {key.lower() for key in args.get("keys", [])}
+    if any(combo <= keys for combo in CRITICAL_KEYS):
+        return Risk.HIGH
+    return Risk.LOW
+
+
+def click_risk(args: Args) -> Risk:
+    target = str(args.get("target", "")).lower()
+    return Risk.HIGH if any(word in target for word in CRITICAL_WORDS) else Risk.LOW
+
+
+def hands_free(tools: dict[str, Tool], on: bool) -> dict[str, Tool]:
+    """With autopilot on, only the critical steps of operating the screen still ask."""
+    if not on:
+        return tools
+    risks = {
+        "look_at_screen": lambda args: Risk.LOW,
+        "see_screen": lambda args: Risk.LOW,
+        "click": click_risk,
+        "scroll": lambda args: Risk.LOW,
+        "drag": click_risk,
+        "type_text": typing_risk,
+        "press_keys": typing_risk,
+    }
+    return {
+        name: replace(tool, risk=risks[name]) if name in risks else tool
+        for name, tool in tools.items()
+    }
+
+
+def _mouse(action: str, points: list[tuple[int, int]], button: str, count: int) -> None:
+    if current_os() == "linux":
+        number = {"left": "1", "middle": "2", "right": "3"}[button]
+        _xdotool("mousemove", *map(str, points[0]))
+        if action == "click":
+            _xdotool("click", "--repeat", str(count), number)
+        else:
+            _xdotool("mousedown", number)
+            _xdotool("mousemove", *map(str, points[1]))
+            _xdotool("mouseup", number)
+        return
+    from pynput.mouse import Button, Controller
+
+    mouse = Controller()
+    mouse.position = points[0]
+    if action == "click":
+        mouse.click(getattr(Button, button), count)
+    else:
+        mouse.press(Button.left)
+        mouse.position = points[1]
+        mouse.release(Button.left)
+
+
+def _wheel(point: tuple[int, int], notches: int) -> None:
+    if current_os() == "linux":
+        _xdotool("mousemove", *map(str, point))
+        _xdotool("click", "--repeat", str(abs(notches)), "5" if notches > 0 else "4")
+        return
+    from pynput.mouse import Controller
+
+    mouse = Controller()
+    mouse.position = point
+    mouse.scroll(0, -notches)
+
+
+async def _act(function, *args) -> None:
+    try:
+        await asyncio.to_thread(function, *args)
+    except Exception as error:  # every system has its own errors
+        raise ToolError("Could not use the mouse.") from error
+
+
+async def look_at_screen(args: Args) -> str:
+    return "The screen is shown to you next."
+
+
+async def click(args: Args) -> str:
+    check_takeover()
+    point = pixel(args["x"], args["y"], await asyncio.to_thread(_monitor))
+    button = args.get("button", "left")
+    await _act(_mouse, "click", [point], button, 2 if args.get("double") else 1)
+    return f"Clicked {args['target']}."
+
+
+async def drag(args: Args) -> str:
+    check_takeover()
+    monitor = await asyncio.to_thread(_monitor)
+    points = [
+        pixel(args["x"], args["y"], monitor),
+        pixel(args["to_x"], args["to_y"], monitor),
+    ]
+    await _act(_mouse, "drag", points, "left", 1)
+    return f"Dragged {args['target']}."
+
+
+async def scroll(args: Args) -> str:
+    check_takeover()
+    point = pixel(args["x"], args["y"], await asyncio.to_thread(_monitor))
+    await _act(_wheel, point, args["notches"])
+    return "Scrolled."
+
+
+async def wait(args: Args) -> str:
+    check_takeover()
+    await asyncio.sleep(args["seconds"])
+    return "Waited."
+
+
+_AT = {"type": "integer", "minimum": 0, "maximum": GRID}
+_TARGET = {"type": "string"}
+TOOLS = [
+    Tool(
+        "look_at_screen",
+        "See the screen as it is now. Do this before operating anything on it.",
+        obj(),
+        Risk.MEDIUM,
+        look_at_screen,
+    ),
+    Tool(
+        "click",
+        "Click on the screen. x and y go from 0 (left, top) to 1000 (right, bottom). "
+        "target says what is there, such as the text of the button.",
+        obj(
+            ["x", "y", "target"],
+            x=_AT,
+            y=_AT,
+            target=_TARGET,
+            button={"type": "string", "enum": ["left", "right", "middle"]},
+            double={"type": "boolean"},
+        ),
+        Risk.MEDIUM,
+        click,
+    ),
+    Tool(
+        "drag",
+        "Hold the left button at x, y and release it at to_x, to_y (0 to 1000).",
+        obj(["x", "y", "to_x", "to_y", "target"], x=_AT, y=_AT, to_x=_AT, to_y=_AT,
+            target=_TARGET),
+        Risk.MEDIUM,
+        drag,
+    ),
+    Tool(
+        "scroll",
+        "Turn the mouse wheel at x, y (0 to 1000). Positive notches go down.",
+        obj(["x", "y", "notches"], x=_AT, y=_AT,
+            notches={"type": "integer", "minimum": -30, "maximum": 30}),
+        Risk.MEDIUM,
+        scroll,
+    ),
+    Tool(
+        "wait",
+        "Wait for something on the screen to finish loading.",
+        obj(["seconds"], seconds={"type": "integer", "minimum": 1, "maximum": 30}),
+        Risk.LOW,
+        wait,
+    ),
+]

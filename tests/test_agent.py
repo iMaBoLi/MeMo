@@ -5,7 +5,7 @@ import httpx
 import pytest
 
 from memo.ai.client import LLMClient, LLMError
-from memo.core.agent import Agent
+from memo.core.agent import MAX_STEPS, Agent
 from memo.core.audit import AuditLog, redact
 from memo.tools.base import Risk, Tool, obj
 
@@ -57,7 +57,7 @@ def test_permissions(tmp_path, risk, approve, runs, asks):
 
 
 def test_unknown_tool_and_step_limit(tmp_path):
-    llm = FakeLLM(*[tool_call("nope", {}) for _ in range(15)])
+    llm = FakeLLM(*[tool_call("nope", {}) for _ in range(MAX_STEPS)])
     reply, ran, _ = run_agent(tmp_path, Risk.LOW, True, llm)
     assert "too many steps" in reply and not ran
 

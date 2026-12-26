@@ -21,7 +21,7 @@ from memo.core.audit import AuditLog
 from memo.settings import config, permissions, preferences, settings_file
 from memo.settings.config import Settings, load_settings
 from memo.system import autostart
-from memo.tools import all_tools
+from memo.tools import all_tools, control
 from memo.tools.memory import Memory
 from memo.tools.notes import note_tools
 from memo.tools.process import current_os
@@ -91,6 +91,7 @@ class Controller:
         self._timers = threading.Event()  # set to end the reminder thread
         self.visible = True  # whether the window is on screen; it updates less when not
         self.on_attention = lambda: None  # set by the window, to come to the front
+        self.on_control = lambda: None  # set by the window, to get out of the way
         # Set by the window: show a file picker and return the chosen paths.
         self.pick_paths: Callable[[bool], list[str]] = lambda folder: []
         # Set by the window: ask where to save a file ("" when cancelled).
@@ -538,6 +539,9 @@ class Controller:
                 log.warning("Could not play the wake sound", exc_info=True)
         if kind in ("wake", "confirm", "reminder"):
             self.on_attention()
+        # MeMo's own window would hide what it is about to look at.
+        if kind == "action" and data.get("tool") in ("look_at_screen", "click"):
+            self.on_control()
 
     def _begin(self, phase: str) -> None:
         with self._lock:
@@ -626,7 +630,9 @@ class Controller:
             lambda kind, data: self._emit(kind, **data),
             memory,
             settings.language,
-            allowed=lambda tools: permissions.apply(tools, self._levels),
+            allowed=lambda tools: permissions.apply(
+                control.hands_free(tools, self._prefs["AUTOPILOT"] == "on"), self._levels
+            ),
             routines=lambda text: routines.steps(commands, text),
         )
         self._timers = threading.Event()

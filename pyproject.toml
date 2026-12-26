@@ -17,7 +17,7 @@ dependencies = [
     "pystray>=0.19 ; sys_platform == 'win32'",
     # The Visual C++ runtime, so a fresh Windows needs no separate installer.
     "msvc-runtime>=14.44 ; sys_platform == 'win32'",
-    "pillow>=10 ; sys_platform == 'win32'",
+    "pillow>=10",
 ]
 
 [project.scripts]

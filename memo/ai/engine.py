@@ -151,7 +151,7 @@ class Engine:
         if vision:
             command += ["--mmproj", str(vision)]
         command += ["--host", "127.0.0.1", "--port", str(port), "--alias", ASSISTANT_MODEL]
-        command += ["--ctx-size", "8192", "--parallel", "1", "--temp", "0.2", "--jinja"]
+        command += ["--ctx-size", "16384", "--parallel", "1", "--temp", "0.2", "--jinja"]
         command += ["--reasoning", "off"]  # thinking first would slow every command
         # The default keeps up to 8 GB of old prompts; a few are enough here.
         command += ["--cache-ram", "512", "--no-ui"]
