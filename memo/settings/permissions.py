@@ -28,7 +28,12 @@ GROUPS = (
     Group("lock", "Lock the screen", "Lock this computer", ("lock_screen",)),
     Group("power", "Shut down and restart", "Turn the computer off", ("power",)),
     Group("find", "Find files", "See file and folder names", ("search_files", "list_folder")),
-    Group("read", "Read files", "Open the contents of text files", ("read_file",)),
+    Group(
+        "read",
+        "Read files",
+        "Open the contents of text files",
+        ("read_file", "search_contents"),
+    ),
     Group("write", "Change files", "Create, replace, trash", ("write_file", "trash_file")),
     Group(
         "control",

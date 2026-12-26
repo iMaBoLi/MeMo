@@ -1,8 +1,11 @@
 """Find, read, write, and trash files inside the user's home folder."""
 
 import asyncio
+import html
 import os
+import re
 import time
+import zipfile
 from pathlib import Path
 
 from send2trash import send2trash
@@ -14,31 +17,108 @@ MAX_RESULTS = 30
 MAX_ENTRIES = 100
 MAX_READ = 20_000
 SEARCH_SECONDS = 15
+MAX_SEARCHED_BYTES = 1_000_000  # per file, when looking inside
+MAX_DOCUMENT_BYTES = 10_000_000  # a Word document holds pictures too
 SKIPPED_FOLDERS = {"node_modules", "AppData", "Library", "__pycache__"}
 
 
-def _search(root: Path, query: str) -> list[str]:
-    found: list[str] = []
+def _walk(root: Path):
+    """Every visible file under a folder, until the time for searching is up."""
     deadline = time.monotonic() + SEARCH_SECONDS
     for folder, folders, files in os.walk(root):
         # Hidden folders hold credentials and caches; do not expose them to the model.
         folders[:] = [f for f in folders if not f.startswith(".") and f not in SKIPPED_FOLDERS]
         for name in files:
-            if query in name.lower() and not name.startswith("."):
-                found.append(os.path.join(folder, name))
-                if len(found) >= MAX_RESULTS:
-                    return found
+            if not name.startswith("."):
+                yield Path(folder) / name
         if time.monotonic() > deadline:
+            return
+
+
+def _wanted(args: Args):
+    """A test for the type and age filters."""
+    kind = args.get("type", "").strip().lower().lstrip(".")
+    oldest = time.time() - args["days"] * 86400 if "days" in args else 0
+
+    def test(path: Path) -> bool:
+        if kind and path.suffix.lower() != f".{kind}":
+            return False
+        try:
+            return not oldest or path.stat().st_mtime >= oldest
+        except OSError:
+            return False
+
+    return test
+
+
+def _root(args: Args) -> Path:
+    if not args.get("folder"):
+        return Path.home()
+    folder = resolve(args["folder"])
+    if not folder.is_dir():
+        raise ToolError("That folder does not exist.")
+    return folder
+
+
+def _search(root: Path, query: str, wanted) -> list[str]:
+    found: list[str] = []
+    for path in _walk(root):
+        if query in path.name.lower() and wanted(path):
+            found.append(str(path))
+            if len(found) >= MAX_RESULTS:
+                break
+    return found
+
+
+def document_text(path: Path) -> str:
+    """The words of a text file or a Word document; "" when it has none to read."""
+    try:
+        if path.suffix.lower() == ".docx":
+            if path.stat().st_size > MAX_DOCUMENT_BYTES:
+                return ""
+            with zipfile.ZipFile(path) as document:
+                if document.getinfo("word/document.xml").file_size > MAX_DOCUMENT_BYTES:
+                    return ""
+                xml = document.read("word/document.xml").decode("utf-8", errors="replace")
+            text = re.sub(r"<[^>]+>", "", xml.replace("</w:p>", "\n"))
+            return html.unescape(text)
+        with path.open("rb") as file:
+            data = file.read(MAX_SEARCHED_BYTES)
+    except (OSError, KeyError, zipfile.BadZipFile):
+        return ""
+    return "" if b"\0" in data else data.decode("utf-8", errors="replace")
+
+
+def _search_inside(root: Path, query: str, wanted) -> list[str]:
+    found: list[str] = []
+    for path in _walk(root):
+        # A link could lead out of the home folder.
+        if not wanted(path) or path.is_symlink() or not path.is_file():
+            continue
+        for number, line in enumerate(document_text(path).splitlines(), 1):
+            if (at := line.lower().find(query)) >= 0:
+                excerpt = line[max(0, at - 60) : at + 100].strip()
+                found.append(f"{path} (line {number}): {excerpt}")
+                break
+        if len(found) >= MAX_RESULTS:
             break
     return found
 
 
 async def search_files(args: Args) -> str:
+    query = args.get("query", "").strip().lower()
+    if not query and not (args.get("type") or "days" in args):
+        raise ToolError("The search text is empty.")
+    found = await asyncio.to_thread(_search, _root(args), query, _wanted(args))
+    return "\n".join(found) if found else "No matching files."
+
+
+async def search_contents(args: Args) -> str:
     query = args["query"].strip().lower()
     if not query:
         raise ToolError("The search text is empty.")
-    found = await asyncio.to_thread(_search, Path.home(), query)
-    return "\n".join(found) if found else "No matching files."
+    found = await asyncio.to_thread(_search_inside, _root(args), query, _wanted(args))
+    return "\n".join(found) if found else "No file contains that."
 
 
 def resolve(text: str) -> Path:
@@ -80,6 +160,10 @@ async def read_file(args: Args) -> str:
     path = resolve(args["path"])
     if not path.is_file():
         raise ToolError("That file does not exist.")
+    if path.suffix.lower() == ".docx":
+        if not (text := document_text(path)):
+            raise ToolError("Could not read that Word document.")
+        return text[:MAX_READ]
     with path.open("rb") as file:
         data = file.read(MAX_READ)
     if b"\0" in data:
@@ -117,6 +201,11 @@ async def trash_file(args: Args) -> str:
 
 
 _PATH = {"type": "string"}
+_FILTERS = {
+    "type": {"type": "string"},
+    "days": {"type": "integer", "minimum": 1},
+    "folder": _PATH,
+}
 
 TOOLS = [
     Tool(
@@ -144,10 +233,18 @@ TOOLS = [
     ),
     Tool(
         "search_files",
-        "Find files in the user's home folder whose name contains the given text.",
-        obj(["query"], query={"type": "string"}),
+        "Find files in the home folder by part of the name. Optional: only one type such as "
+        "'pdf', only those changed in the last given days, only under one folder.",
+        obj([], query={"type": "string"}, **_FILTERS),
         Risk.LOW,
         search_files,
         parallel=True,
+    ),
+    Tool(
+        "search_contents",
+        "Find text files and Word documents that contain the given words, with the line found.",
+        obj(["query"], query={"type": "string"}, **_FILTERS),
+        Risk.MEDIUM,
+        search_contents,
     ),
 ]

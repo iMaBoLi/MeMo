@@ -367,6 +367,7 @@ const PERSIAN = {
   "Step {number}: {tool}": "قدم {number}: {tool}",
   "Thinking…": "در حال فکر کردن…",
   "Permission: {name}": "مجوز: {name}",
+  "search contents": "جست‌وجو درون فایل‌ها",
   "Accurate English": "انگلیسی دقیق",
   "Accurate and dependable": "دقیق و قابل اعتماد",
   "Accurate in many languages and fairly fast": "دقیق در زبان‌های زیاد و نسبتاً سریع",
