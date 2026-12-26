@@ -2,6 +2,7 @@ import asyncio
 
 import pytest
 
+from memo.config import load_settings
 from memo.llm import engine
 from memo.llm.client import LLMClient
 
@@ -51,3 +52,12 @@ def test_damaged_engine_download_is_rejected(tmp_path, monkeypatch):
     monkeypatch.setattr(engine.httpx, "stream", lambda *a, **k: Response())
     with pytest.raises(engine.EngineError, match="damaged"):
         engine.ensure_engine(tmp_path, gpu=False)
+
+
+def test_local_models_are_the_default(monkeypatch):
+    monkeypatch.delenv("MEMO_AI", raising=False)
+    monkeypatch.setenv("LLM_MODEL", "gemini-helium")  # left over from the online setup
+    settings = load_settings()
+    assert settings.local
+    assert not settings.llm_base_url  # set when the local engine starts
+    assert settings.llm_model == "memo-assistant"

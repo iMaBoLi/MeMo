@@ -1,0 +1,98 @@
+"""The computer's microphone, cut into one WAV recording per spoken sentence."""
+
+import base64
+import io
+import wave
+from collections import deque
+from collections.abc import Callable
+
+import numpy as np
+
+RATE = 16000
+BLOCK = 480  # 30 ms
+SILENCE_SECONDS = 0.65
+MIN_SPEECH_SECONDS = 0.3
+MAX_SECONDS = 20
+PRE_ROLL_BLOCKS = 10  # keeps the start of the first word
+MIN_LEVEL = 0.012
+
+
+class Segmenter:
+    """Energy-based sentence detection that adapts to the room's noise."""
+
+    def __init__(self) -> None:
+        self.level = 0.0
+        self._noise = 0.004
+        self.reset()
+
+    def reset(self) -> None:
+        self._blocks: deque[np.ndarray] = deque()
+        self._speech = 0.0
+        self._silence = 0.0
+
+    def add(self, block: np.ndarray) -> np.ndarray | None:
+        """Take one block of samples; return a whole sentence when it has ended."""
+        seconds = len(block) / RATE
+        self.level = float(np.sqrt(np.mean(np.square(block))))
+        self._blocks.append(block)
+        if self.level > max(MIN_LEVEL, self._noise * 3):
+            self._speech += seconds
+            self._silence = 0.0
+        elif self._speech:
+            self._silence += seconds
+        else:
+            self._noise = 0.95 * self._noise + 0.05 * self.level
+            while len(self._blocks) > PRE_ROLL_BLOCKS:
+                self._blocks.popleft()
+            return None
+        total = sum(len(item) for item in self._blocks) / RATE
+        if self._silence < SILENCE_SECONDS and total < MAX_SECONDS:
+            return None
+        sentence = np.concatenate(self._blocks) if self._speech >= MIN_SPEECH_SECONDS else None
+        self.reset()
+        return sentence
+
+
+def to_wav(samples: np.ndarray) -> str:
+    """Encode samples in -1..1 as a base64 16-bit mono WAV."""
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(RATE)
+        file.writeframes((np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes())
+    return base64.b64encode(buffer.getvalue()).decode()
+
+
+class Microphone:
+    """Listen on the default input device and report each sentence as a WAV."""
+
+    def __init__(self, on_sentence: Callable[[str], None]) -> None:
+        self._on_sentence = on_sentence
+        self._segmenter = Segmenter()
+        self._stream = None
+
+    @property
+    def level(self) -> float:
+        return self._segmenter.level if self._stream else 0.0
+
+    def start(self) -> None:
+        if self._stream:
+            return
+        import sounddevice  # loads PortAudio, so only when the microphone is used
+
+        def callback(data: np.ndarray, *_: object) -> None:
+            if (sentence := self._segmenter.add(data[:, 0].copy())) is not None:
+                self._on_sentence(to_wav(sentence))
+
+        stream = sounddevice.InputStream(
+            samplerate=RATE, channels=1, dtype="float32", blocksize=BLOCK, callback=callback
+        )
+        stream.start()
+        self._stream = stream
+
+    def stop(self) -> None:
+        if self._stream:
+            self._stream.close()
+            self._stream = None
+        self._segmenter.reset()

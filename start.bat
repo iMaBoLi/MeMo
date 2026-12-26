@@ -11,5 +11,5 @@ if errorlevel 1 (
 )
 rem A MeMo that is still running locks its files, so close it first (this folder only).
 powershell -NoProfile -Command "Get-Process memo -ErrorAction SilentlyContinue | Where-Object { $_.Path -like (Join-Path (Get-Location) '.venv\*') } | ForEach-Object { taskkill /F /T /PID $_.Id }"
-uv run --no-dev memo start
+uv run --no-dev memo
 pause

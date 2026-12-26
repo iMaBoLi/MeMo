@@ -33,8 +33,6 @@ class Settings:
     llm_model: str
     transcribe_model: str
     thinking: str
-    host: str
-    port: int
     data_dir: Path
     local: bool
     local_model: str
@@ -66,8 +64,6 @@ def load_settings() -> Settings:
         llm_model=model,
         transcribe_model=transcribe_model,
         thinking=thinking,
-        host=env.get("MEMO_BIND") or "0.0.0.0",
-        port=int(env.get("MEMO_PORT") or 8000),
         data_dir=Path(env.get("MEMO_DATA_DIR") or Path.home() / ".memo"),
         local=local,
         local_model=env.get("LOCAL_MODEL") or LOCAL_MODEL,

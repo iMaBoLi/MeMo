@@ -7,4 +7,4 @@ if ! command -v uv >/dev/null 2>&1; then
     curl -LsSf https://astral.sh/uv/install.sh | sh
     PATH="$HOME/.local/bin:$PATH"
 fi
-exec uv run --no-dev memo start
+exec uv run --no-dev memo
