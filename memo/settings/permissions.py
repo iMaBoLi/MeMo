@@ -92,6 +92,10 @@ GROUPS = (
     Group("agents", "Agents team", "Let specialist agents work together", ("delegate",)),
     Group("projects", "Projects", "Read and change projects",
           ("project_report", "update_project")),
+    Group("elements", "Window elements", "Read open windows and press their buttons",
+          ("list_windows", "window_elements", "press_element", "fill_element")),
+    Group("meaning", "Find by meaning", "Search inside your files by subject",
+          ("find_by_meaning",)),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )

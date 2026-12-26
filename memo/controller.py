@@ -306,6 +306,10 @@ class Controller:
         """Programs using the old token are refused from now on."""
         self._api_token(new=True)
 
+    def poll_language(self) -> str:
+        """The language the user speaks."""
+        return load_settings().language
+
     def features(self) -> list[dict[str, str]]:
         return self._hub.list()
 

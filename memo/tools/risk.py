@@ -18,7 +18,8 @@ RUN_DIALOGS = ("run", "اجرا")
 SENSITIVE = (
     "regedit", "registry editor", "diskpart", "disk management", "gparted", "partition",
     "group policy", "task scheduler", "uninstall", "installer", "setup wizard",
-    "user account control", "keepass", "bitwarden", "1password", "password manager",
+    "user account control", "firewall", "device manager", "services.msc", "فایروال",
+    "keepass", "bitwarden", "1password", "password manager",
     "bank", "paypal", "checkout", "payment", "wallet", "metamask",
     "بانک", "پرداخت", "درگاه", "کیف پول",
 )
@@ -54,6 +55,8 @@ CRITICAL_KEYS = (
 COMMANDS = re.compile(
     r"\brm\s+-\w*[rf]|\brmdir\s+/s|\bdel\s+/\w|\bformat\s+[a-z]:|\bmkfs|\bdd\s+if=|\bdiskpart\b"
     r"|\bshutdown\b.*(?:/[sr]\b|-[hr]\b|\bnow\b)|\breg\s+delete\b|\bremove-item\b"
+    r"|\bgit\s+(?:push\s+(?:-f\b|--force)|reset\s+--hard|clean\s+-\w*f)|\bvssadmin\s+delete"
+    r"|\bbcdedit\b|\bcipher\s+/w|\bchmod\s+-R\s+777|\bnet\s+user\b|\bsc\s+delete\b|:\(\)\s*\{"
     r"|(?:curl|wget|iwr|irm)\b[^\n]*\|\s*(?:sh|bash|iex)\b|\bdrop\s+(?:table|database)\b",
     re.IGNORECASE,
 )

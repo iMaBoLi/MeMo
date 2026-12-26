@@ -2,6 +2,7 @@
 
 from memo.features import (
     agents,
+    appsense,
     browser,
     clipboard,
     developer,
@@ -9,14 +10,18 @@ from memo.features import (
     focus,
     knowledge,
     launcher,
+    meeting,
     mission,
+    notices,
     profiles,
     projects,
     rules,
     search,
     sessions,
+    smartfiles,
     templates,
     textactions,
+    translate,
     websearch,
     workspaces,
 )
@@ -25,4 +30,6 @@ FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, s
             launcher.Launcher, mission.Mission, developer.Developer, flows.Workflows,
             rules.Rules, templates.Templates, profiles.Profiles,
             focus.Focus, workspaces.Workspaces, sessions.Sessions,
-            browser.Browser, websearch.WebSearch, agents.Agents, projects.Projects)
+            browser.Browser, websearch.WebSearch, agents.Agents, projects.Projects,
+            appsense.AppSense, smartfiles.SmartFiles, meeting.Meetings, translate.Translate,
+            notices.Notices)

@@ -15,6 +15,16 @@ log = logging.getLogger(__name__)
 # Worker threads sleep between sentences instead of spinning on the processor.
 os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
 
+PERSIAN_PROMPT = "مرورگر کروم را باز کن و صدا را کم کن. لطفاً فایل گزارش را برایم پیدا کن."
+_ARABIC_LETTERS = str.maketrans("يكىة", "یکیه")
+
+
+def tidy(text: str) -> str:
+    """Persian text with the Persian forms of letters the model sometimes writes in Arabic."""
+    if any(letter in text for letter in "پچژگی"):  # Persian, not Arabic
+        return text.translate(_ARABIC_LETTERS)
+    return text
+
 
 class LocalTranscriber:
     """One faster-whisper model, given as a folder on this computer."""
@@ -35,10 +45,21 @@ class LocalTranscriber:
 
                 compute = "int8" if self._device == "cpu" else "int8_float16"
                 # The library uses 4 threads; one per physical core is faster on big processors.
-                threads = max(4, (os.cpu_count() or 8) // 2)
-                self._model = WhisperModel(
-                    self._folder, device=self._device, compute_type=compute, cpu_threads=threads
-                )
+                cores = os.cpu_count() or 8
+                threads = min(cores, max(4, cores // 2))
+                try:
+                    self._model = WhisperModel(
+                        self._folder, device=self._device, compute_type=compute,
+                        cpu_threads=threads,
+                    )
+                except (RuntimeError, ValueError):
+                    if self._device == "cpu":
+                        raise
+                    log.warning("The GPU could not be used for speech", exc_info=True)
+                    self._device = "cpu"
+                    self._model = WhisperModel(
+                        self._folder, device="cpu", compute_type="int8", cpu_threads=threads
+                    )
             return self._model
 
     def _run(self, wav: bytes, language: str) -> str:
@@ -49,8 +70,10 @@ class LocalTranscriber:
             vad_filter=True,
             condition_on_previous_text=False,
             hotwords=self.hotwords,
+            # An example of everyday Persian helps with spelling and with names of programs.
+            initial_prompt=PERSIAN_PROMPT if language == "Persian" else None,
         )
-        return " ".join(segment.text.strip() for segment in segments).strip()
+        return tidy(" ".join(segment.text.strip() for segment in segments).strip())
 
     async def transcribe(self, wav_base64: str, language: str) -> str:
         try:
