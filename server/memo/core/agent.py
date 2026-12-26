@@ -12,7 +12,7 @@ from memo.tools.process import current_os
 
 log = logging.getLogger(__name__)
 
-MAX_STEPS = 8
+MAX_STEPS = 15
 HISTORY_TURNS = 10
 
 SYSTEM_PROMPT = (

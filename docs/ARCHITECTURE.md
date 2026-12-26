@@ -9,7 +9,7 @@
 | Phone client | Capture voice, show replies, collect confirmations | PWA (no app store needed) |
 | Computer server | Authentication, receiving commands, running the agent loop | Python, FastAPI, WebSocket |
 | Speech to text | Turn Persian speech into text | Browser speech recognition first; Whisper later if needed |
-| Assistant brain | Understand the request and choose a tool | Any OpenAI-compatible model with tool calling |
+| Assistant brain | Understand the request and choose a tool | Gemini (`gemini-helium`) through its OpenAI-compatible API |
 | Tools | Do the work on the computer | One independent module per capability |
 | Text to speech | Read replies aloud | Browser speech synthesis |
 
@@ -50,6 +50,7 @@ docs/
 
 - [ ] Computer operating system: Windows, Linux, or macOS?
 - [ ] Phone: Android or iPhone?
-- [ ] AI model, provider, and monthly budget
+- [x] AI provider: Gemini
+- [ ] Monthly budget
 - [ ] Speech to text: is browser recognition good enough, or is Whisper needed?
 - [ ] Home network only, or from anywhere?

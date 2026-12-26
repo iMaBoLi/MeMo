@@ -57,7 +57,7 @@ def test_permissions(tmp_path, risk, approve, runs, asks):
 
 
 def test_unknown_tool_and_step_limit(tmp_path):
-    llm = FakeLLM(*[tool_call("nope", {}) for _ in range(8)])
+    llm = FakeLLM(*[tool_call("nope", {}) for _ in range(15)])
     reply, ran, _ = run_agent(tmp_path, Risk.LOW, True, llm)
     assert "too many steps" in reply and not ran
 
@@ -82,3 +82,25 @@ def test_llm_client():
     bad = LLMClient("https://x.example/v1", "wrong", "m", transport)
     with pytest.raises(LLMError, match="401"):
         asyncio.run(bad.complete([], []))
+
+
+def test_provider_fields_are_sent_back(tmp_path):
+    # Gemini rejects a tool result unless the call's thought signature is returned unchanged.
+    reply = tool_call("act", {})
+    reply["tool_calls"][0]["extra_content"] = {"google": {"thought_signature": "abc"}}
+    llm = FakeLLM(reply, {"content": "ok"})
+    run_agent(tmp_path, Risk.LOW, True, llm)
+    assert (
+        llm.seen[-1][-2]["tool_calls"][0]["extra_content"]["google"]["thought_signature"] == "abc"
+    )
+
+
+def test_llm_retries_when_busy(monkeypatch):
+    monkeypatch.setattr("memo.llm.client.RETRY_DELAYS", (0, 0))
+    statuses = [429, 503, 200]
+
+    def handler(request):
+        return httpx.Response(statuses.pop(0), json={"choices": [{"message": {"content": "hi"}}]})
+
+    llm = LLMClient("https://x.example", "k", "m", httpx.MockTransport(handler))
+    assert asyncio.run(llm.complete([], []))["content"] == "hi" and not statuses

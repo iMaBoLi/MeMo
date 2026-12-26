@@ -46,8 +46,8 @@ def main() -> None:
     else:
         if is_admin():
             sys.exit("Do not run MeMo as administrator/root.")
-        if not settings.llm_model:
-            sys.exit("Set LLM_MODEL (and LLM_API_KEY) in the .env file.")
+        if not settings.llm_api_key:
+            sys.exit("Set LLM_API_KEY (your Gemini API key) in the .env file.")
         logging.basicConfig(level=logging.INFO)
         llm = LLMClient(settings.llm_base_url, settings.llm_api_key, settings.llm_model)
         app = create_app(store, llm, all_tools(), AuditLog(settings.data_dir / "audit.log"))
