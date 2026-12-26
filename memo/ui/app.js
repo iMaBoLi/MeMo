@@ -264,6 +264,10 @@ async function fillSettings() {
   if (about) {
     $("microphones").replaceChildren(new Option("System default", ""),
       ...about.microphones.map((name) => new Option(name, name)));
+    if (about.monitors.length) {
+      $("monitors").replaceChildren(...about.monitors.map((size, index) =>
+        new Option(`Monitor ${index + 1} (${size})`, String(index + 1))));
+    }
     for (const row of document.querySelectorAll(".windows-only")) row.hidden = !about.autostart;
     $("version").textContent = about.version;
     $("data-path").textContent = about.data;

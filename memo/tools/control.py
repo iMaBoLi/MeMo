@@ -1,7 +1,8 @@
 """Operate the computer like a person: look at the screen, then use the mouse and keyboard.
 
-Positions are given on a 0 to 1000 grid over the main screen, whatever its size.
-Pushing the mouse into the top left corner stops MeMo.
+Positions are given on a 0 to 1000 grid over one monitor, whatever its size. The user
+picks that monitor in Settings, and the model can move to another during a request.
+Pushing the mouse into the top left corner of a monitor stops MeMo.
 """
 
 import asyncio
@@ -19,8 +20,8 @@ MAX_SIDE = 1280  # larger pictures only make the model slower
 CORNER = 5  # pixels
 # After one of these the model is shown the screen again.
 SEEING = frozenset(
-    {"look_at_screen", "click", "scroll", "drag", "wait", "type_text", "press_keys",
-     "open_app", "open_url"}
+    {"look_at_screen", "switch_monitor", "click", "scroll", "drag", "wait", "type_text",
+     "press_keys", "open_app", "open_url"}
 )
 # Windows that run whatever is typed into them.
 SHELLS = ("cmd", "powershell", "pwsh", "windowsterminal", "conhost", "terminal", "konsole",
@@ -40,11 +41,47 @@ class Stopped(ToolError):
     """The user took over."""
 
 
-def _monitor() -> dict[str, int]:
+def monitors() -> list[dict[str, int]]:
+    """Every monitor, numbered from 1 in the system's order."""
     import mss
 
     with mss.MSS() as screen:
-        return screen.monitors[1]
+        return [dict(found) for found in screen.monitors[1:]]  # 0 is all of them joined
+
+
+_preferred = 1  # the user's choice
+_switched: int | None = None  # where the current request has moved to
+
+
+def prefer(number: int) -> None:
+    global _preferred
+    _preferred = number
+
+
+def reset_monitor() -> None:
+    """Each request starts on the monitor the user chose."""
+    global _switched
+    _switched = None
+
+
+def chosen(count: int) -> int:
+    """The monitor in use; the first one if the choice has been unplugged."""
+    number = _switched or _preferred
+    return number if 1 <= number <= count else 1
+
+
+def current_monitor() -> dict[str, int]:
+    found = monitors()
+    return found[chosen(len(found)) - 1]
+
+
+def screen_label() -> str:
+    """Which monitor a picture shows, worth saying only when there are several."""
+    try:
+        count = len(monitors())
+    except Exception:  # mss raises platform-specific errors
+        return ""
+    return f" (monitor {chosen(count)} of {count})" if count > 1 else ""
 
 
 def pixel(x: int, y: int, monitor: dict[str, int]) -> tuple[int, int]:
@@ -60,8 +97,9 @@ def capture_url() -> str:
     import mss
     from PIL import Image
 
+    area = current_monitor()
     with mss.MSS() as screen:
-        shot = screen.grab(screen.monitors[1])
+        shot = screen.grab(area)
     image = Image.frombytes("RGB", shot.size, shot.rgb)
     image.thumbnail((MAX_SIDE, MAX_SIDE))
     data = io.BytesIO()
@@ -87,9 +125,10 @@ def _pointer() -> tuple[int, int]:
 def check_takeover() -> None:
     try:
         x, y = _pointer()
+        corners = [(found["left"], found["top"]) for found in monitors()]
     except Exception:  # no pointer to read: nothing to go by
         return
-    if x <= CORNER and y <= CORNER:
+    if any(0 <= x - left <= CORNER and 0 <= y - top <= CORNER for left, top in corners):
         raise Stopped("The user moved the mouse to the corner to stop.")
 
 
@@ -208,9 +247,18 @@ async def look_at_screen(args: Args) -> str:
     return "The screen is shown to you next."
 
 
+async def switch_monitor(args: Args) -> str:
+    global _switched
+    count = len(await asyncio.to_thread(monitors))
+    if args["number"] > count:
+        raise ToolError(f"There are only {count} monitors.")
+    _switched = args["number"]
+    return f"Now using monitor {_switched} of {count}."
+
+
 async def click(args: Args) -> str:
     check_takeover()
-    point = pixel(args["x"], args["y"], await asyncio.to_thread(_monitor))
+    point = pixel(args["x"], args["y"], await asyncio.to_thread(current_monitor))
     button = args.get("button", "left")
     await _act(_mouse, "click", [point], button, 2 if args.get("double") else 1)
     return f"Clicked {args['target']}."
@@ -218,7 +266,7 @@ async def click(args: Args) -> str:
 
 async def drag(args: Args) -> str:
     check_takeover()
-    monitor = await asyncio.to_thread(_monitor)
+    monitor = await asyncio.to_thread(current_monitor)
     points = [
         pixel(args["x"], args["y"], monitor),
         pixel(args["to_x"], args["to_y"], monitor),
@@ -229,7 +277,7 @@ async def drag(args: Args) -> str:
 
 async def scroll(args: Args) -> str:
     check_takeover()
-    point = pixel(args["x"], args["y"], await asyncio.to_thread(_monitor))
+    point = pixel(args["x"], args["y"], await asyncio.to_thread(current_monitor))
     await _act(_wheel, point, args["notches"])
     return "Scrolled."
 
@@ -249,6 +297,13 @@ TOOLS = [
         obj(),
         Risk.MEDIUM,
         look_at_screen,
+    ),
+    Tool(
+        "switch_monitor",
+        "Move to another monitor (1, 2, …) when what you need is not on the one shown.",
+        obj(["number"], number={"type": "integer", "minimum": 1, "maximum": 8}),
+        Risk.LOW,
+        switch_monitor,
     ),
     Tool(
         "click",

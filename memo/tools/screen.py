@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 from memo.ai.client import LLMClient, LLMError
+from memo.tools import control
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
 
 
@@ -13,8 +14,9 @@ def capture_png() -> bytes:
     import mss
     import mss.tools
 
+    area = control.current_monitor()
     with mss.MSS() as screen:
-        image = screen.grab(screen.monitors[1])
+        image = screen.grab(area)
         return mss.tools.to_png(image.rgb, image.size)
 
 

@@ -34,7 +34,7 @@ GROUPS = (
         "control",
         "Mouse and screen control",
         "Watch the screen and operate it",
-        ("look_at_screen", "click", "drag", "scroll", "wait"),
+        ("look_at_screen", "switch_monitor", "click", "drag", "scroll", "wait"),
     ),
     Group("keyboard", "Keyboard", "Type text and press shortcuts", ("type_text", "press_keys")),
     Group(

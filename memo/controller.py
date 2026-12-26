@@ -102,6 +102,7 @@ class Controller:
         self._cancel = threading.Event()
         self._prefs = preferences.load()
         self._levels = permissions.load()
+        control.prefer(int(self._prefs["MONITOR"]))
 
     @property
     def listening(self) -> bool:
@@ -299,7 +300,13 @@ class Controller:
         except Exception:  # PortAudio raises its own types
             log.warning("Could not list microphones", exc_info=True)
             microphones = []
+        try:
+            monitors = [f"{m['width']} × {m['height']}" for m in control.monitors()]
+        except Exception:  # mss raises platform-specific errors
+            log.warning("Could not list monitors", exc_info=True)
+            monitors = []
         return {
+            "monitors": monitors,
             "microphones": microphones,
             "autostart": autostart.AVAILABLE,
             "version": __version__,
@@ -515,6 +522,7 @@ class Controller:
 
     def _apply_preferences(self) -> None:
         prefs = self._prefs
+        control.prefer(int(prefs["MONITOR"]))
         names = split_names(prefs["WAKE_NAME"]) if prefs["WAKE_WORD"] == "on" else []
         if self._assistant:
             self._assistant.set_names(names)

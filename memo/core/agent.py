@@ -76,6 +76,7 @@ class Agent:
 
     async def handle(self, text: str) -> str:
         """Carry out one spoken request and return the reply."""
+        control.reset_monitor()
         if steps := self._routines(text):
             return await self._run_routine(text, steps)
         if (quick := instant.match(text, current_os())) and quick.tool in self._tools:
@@ -126,7 +127,7 @@ class Agent:
             return
         _forget_pictures(turn)
         content = [
-            {"type": "text", "text": "The screen now:"},
+            {"type": "text", "text": f"The screen now{control.screen_label()}:"},
             {"type": "image_url", "image_url": {"url": url}},
         ]
         turn.append({"role": "user", "content": content})

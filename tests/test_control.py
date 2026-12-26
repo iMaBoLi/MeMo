@@ -1,10 +1,12 @@
 import asyncio
 import json
 
+import pytest
+
 from memo.core.agent import Agent
 from memo.core.audit import AuditLog
 from memo.tools import all_tools, control
-from memo.tools.base import Risk
+from memo.tools.base import Risk, ToolError
 
 MONITOR = {"left": 0, "top": 0, "width": 1920, "height": 1080}
 
@@ -64,3 +66,45 @@ def test_the_model_sees_only_the_latest_picture(tmp_path):
     )
     assert asyncio.run(agent.handle("look at it")) == "ok"
     assert seen == [0, 1, 1]
+
+
+TWO = [MONITOR, {"left": -1280, "top": 0, "width": 1280, "height": 1024}]
+
+
+@pytest.fixture(autouse=True)
+def first_monitor():
+    yield
+    control.prefer(1)
+    control.reset_monitor()
+
+
+def test_the_chosen_monitor_is_used(monkeypatch):
+    monkeypatch.setattr(control, "monitors", lambda: TWO)
+    control.prefer(2)
+    assert control.pixel(0, 0, control.current_monitor()) == (-1280, 0)
+    control.prefer(7)  # unplugged since it was chosen
+    assert control.current_monitor() == MONITOR
+    assert control.screen_label() == " (monitor 1 of 2)"
+
+
+def test_the_model_can_move_to_another_monitor_for_one_request(monkeypatch):
+    monkeypatch.setattr(control, "monitors", lambda: TWO)
+    tool = all_tools()["switch_monitor"]
+    asyncio.run(tool.run({"number": 2}))
+    assert control.current_monitor() == TWO[1]
+    control.reset_monitor()
+    assert control.current_monitor() == MONITOR
+    with pytest.raises(ToolError):
+        asyncio.run(tool.run({"number": 3}))
+
+
+@pytest.mark.parametrize("pointer,stops", [((2, 3), True), ((-1278, 1), True),
+                                           ((-600, 2), False), ((900, 500), False)])
+def test_only_a_corner_stops(monkeypatch, pointer, stops):
+    monkeypatch.setattr(control, "monitors", lambda: TWO)
+    monkeypatch.setattr(control, "_pointer", lambda: pointer)
+    if stops:
+        with pytest.raises(control.Stopped):
+            control.check_takeover()
+    else:
+        control.check_takeover()
