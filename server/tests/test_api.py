@@ -97,6 +97,7 @@ def test_voice_command(setup):
         login(socket, store.pair("phone"))
         socket.send_json({"type": "audio", "data": "UklGRquiet", "language": "fa-IR"})
         socket.send_json({"type": "audio", "data": "UklGRxx", "language": "fa-IR"})
+        assert socket.receive_json() == {"type": "idle"}  # the silent recording
         assert socket.receive_json() == {"type": "transcript", "text": "heard Persian"}
         assert socket.receive_json()["type"] == "confirm"
 
@@ -116,3 +117,23 @@ def test_rejects_clients_outside_home_network(setup):
     with pytest.raises(WebSocketDisconnect):
         with outside.websocket_connect("/ws"):
             pass
+
+
+def test_quick_action_needs_no_ai(tmp_path):
+    ran = []
+
+    async def run(args):
+        ran.append(args)
+        return "Screen locked."
+
+    store = DeviceStore(tmp_path / "devices.json")
+    tools = {"lock_screen": Tool("lock_screen", "t", obj(), Risk.LOW, run)}
+    app = create_app(store, None, tools, AuditLog(tmp_path / "log"))
+    client = TestClient(app, client=("127.0.0.1", 1))
+    with client.websocket_connect("/ws") as socket:
+        login(socket, store.pair("phone"))
+        socket.send_json({"type": "quick", "name": "lock"})
+        assert socket.receive_json() == {"type": "done", "text": "Screen locked."}
+        socket.send_json({"type": "quick", "name": "power"})
+        assert socket.receive_json()["type"] == "error"
+    assert ran == [{}]

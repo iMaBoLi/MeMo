@@ -12,7 +12,7 @@ from memo.api.auth import DeviceStore
 from memo.core.agent import Agent
 from memo.core.audit import AuditLog
 from memo.llm.client import LLMClient, LLMError
-from memo.tools.base import Args, Risk, Tool
+from memo.tools.base import Args, Risk, Tool, ToolError
 from memo.tools.memory import Memory
 
 log = logging.getLogger(__name__)
@@ -22,6 +22,17 @@ MAX_TEXT = 2000
 MAX_AUDIO = 2_000_000  # base64 characters, about 45 seconds of 16 kHz mono
 LANGUAGES = {"fa-IR": "Persian", "en-US": "English"}
 CONFIRM_SECONDS = 60
+# Buttons on the phone that run a tool directly, with no AI request and so no delay.
+# Only harmless tools may appear here, because they are not confirmed.
+QUICK_ACTIONS: dict[str, tuple[str, Args]] = {
+    "mute": ("media_control", {"action": "mute"}),
+    "previous": ("media_control", {"action": "previous"}),
+    "play_pause": ("media_control", {"action": "play_pause"}),
+    "next": ("media_control", {"action": "next"}),
+    "volume_30": ("set_volume", {"percent": 30}),
+    "volume_70": ("set_volume", {"percent": 70}),
+    "lock": ("lock_screen", {}),
+}
 
 
 class Session:
@@ -41,9 +52,12 @@ class Session:
         # Each item is (text, None) for a typed command or (recording, language) for audio.
         self._queue: asyncio.Queue[tuple[str, str | None]] = asyncio.Queue(MAX_QUEUED)
         self._llm = llm
+        self._tools = tools
+        self._audit = audit
+        self._quick: set[asyncio.Task[None]] = set()
         self._pending: dict[str, asyncio.Future[bool]] = {}
         self._current: asyncio.Task[None] | None = None
-        device = store.verify(token) or "unknown"
+        self._device = device = store.verify(token) or "unknown"
         facts = memory.facts if memory else list
         self._agent = Agent(llm, tools, audit, device, self._confirm, self._notify, facts)
 
@@ -80,6 +94,7 @@ class Session:
             if language:
                 text = (await self._llm.transcribe(text, language))[:MAX_TEXT]
                 if not text:
+                    await self._send("idle")
                     return
                 await self._send("transcript", text=text)
             await self._send("reply", text=await self._agent.handle(text))
@@ -114,6 +129,24 @@ class Session:
             self._stop()
             worker.cancel()
 
+    async def _run_quick(self, name: str) -> None:
+        action = QUICK_ACTIONS.get(name)
+        tool = self._tools.get(action[0]) if action else None
+        if not action or not tool or tool.risk_for(action[1]) != Risk.LOW:
+            await self._send("error", text="That action is not available.")
+            return
+        try:
+            result = await tool.run(tool.validate(action[1]))
+        except ToolError as error:
+            self._audit.record(self._device, tool.name, action[1], "failed")
+            await self._send("error", text=str(error))
+        except Exception:
+            log.exception("Quick action %s failed", name)
+            await self._send("error", text="Something went wrong. Check the server log.")
+        else:
+            self._audit.record(self._device, tool.name, action[1], "ok")
+            await self._send("done", text=result)
+
     async def _enqueue(self, text: str, language: str | None) -> None:
         try:
             self._queue.put_nowait((text, language))
@@ -126,6 +159,10 @@ class Session:
             text = str(message.get("text", "")).strip()[:MAX_TEXT]
             if text:
                 await self._enqueue(text, None)
+        elif kind == "quick":
+            task = asyncio.create_task(self._run_quick(str(message.get("name"))))
+            self._quick.add(task)
+            task.add_done_callback(self._quick.discard)
         elif kind == "audio":
             data = str(message.get("data", ""))
             # "UklGR" is "RIFF", the start of every WAV file, in base64.
