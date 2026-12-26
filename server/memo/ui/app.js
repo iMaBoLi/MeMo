@@ -66,6 +66,13 @@ function handle(event) {
     $("import-result").textContent = event.text;
     $("import-result").className = event.ok ? "good" : "error";
     if (view === "models") showModels();
+  } else if (event.kind === "fetched") {
+    $("fetch-result").textContent = event.text;
+    $("fetch-result").className = event.ok ? "good" : "error";
+    if (view === "models") showModels();
+  } else if (event.kind === "models_changed") {
+    picksFor = "";
+    if (view === "models") showModels();
   } else if (event.kind === "confirm_closed" && event.id === confirmId) $("confirm").close();
 }
 
@@ -100,6 +107,44 @@ function renderImport() {
   $("import-result").className = "muted";
 }
 
+let listed = []; // every model, as last asked for
+let picksFor = ""; // what the first screen's lists were filled for
+
+async function showPicks() {
+  const found = await api.models();
+  if (!found) return;
+  listed = found.models;
+  for (const kind of ["llm", "stt"]) {
+    const options = listed.filter((model) => model.kind === kind).map((model) => {
+      const marks = [model.installed ? "downloaded" : gigabytes(model.size)];
+      if (model.recommended) marks.push("recommended");
+      if (!model.fits) marks.push("too heavy");
+      const chosen = model.id === state.settings[kind === "llm" ? "model" : "speech"];
+      return new Option(`${model.title} (${marks.join(", ")})`, model.id, chosen, chosen);
+    });
+    $(`pick-${kind}`).replaceChildren(...options);
+  }
+}
+
+function renderPicks(busy) {
+  const { ai, model, speech, language } = state.settings;
+  $("picks").hidden = busy || ai !== "local";
+  const wanted = [state.phase, model, speech, language].join();
+  if ($("picks").hidden || wanted === picksFor) return;
+  picksFor = wanted;
+  showPicks();
+}
+
+function renderFetch() {
+  const fetch = state.fetch;
+  $("fetching").hidden = !fetch;
+  if (!fetch) return;
+  const model = listed.find((entry) => entry.id === fetch.id);
+  $("fetch-title").textContent = `Downloading ${model ? model.title : "a model"}`;
+  $("fetch-progress").value = Math.min(1, fetch.done / fetch.total);
+  $("fetch-text").textContent = `${gigabytes(fetch.done)} of ${gigabytes(fetch.total)}`;
+}
+
 function render() {
   const { phase } = state;
   document.body.dataset.phase = phase;
@@ -113,6 +158,7 @@ function render() {
   $("install").hidden = busy;
   $("install").textContent = state.needs.length ? "Download and start" : "Start";
   $("choose").hidden = busy || state.settings.ai !== "local";
+  renderPicks(busy || phase === "ready");
   // Rebuilt only on a change, so the list animates in once, not on every update.
   const needs = JSON.stringify(state.needs);
   if (needs !== shownNeeds) {
@@ -130,6 +176,7 @@ function render() {
   }
   state.events.forEach(handle);
   renderImport();
+  renderFetch();
   renderOrb();
 }
 
@@ -284,18 +331,41 @@ function modelCard(model, busy) {
   const tags = element("div", "", "tags");
   if (model.recommended) tags.append(element("span", "Recommended", "chip good"));
   if (model.selected) tags.append(element("span", "In use", "chip"));
+  if (model.installed && !model.selected) tags.append(element("span", "Downloaded", "chip good"));
+  if (model.custom) tags.append(element("span", "Added by you", "chip"));
   if (!model.fits) tags.append(element("span", "Too heavy for this computer", "chip bad"));
   const facts = `${gigabytes(model.size)} download · ${model.ram} GB memory or more`;
-  let label = model.installed ? "Use" : "Download and use";
-  if (model.selected && model.installed) label = "Selected";
-  const button = element("button", label, model.recommended && !model.selected ? "primary" : "");
-  button.disabled = busy || (model.selected && model.installed);
-  button.onclick = async () => {
+  const fetching = state.fetch?.id === model.id;
+  const actions = element("div", "", "model-actions");
+  const action = (label, kind, disabled, run) => {
+    const button = element("button", label, kind);
+    button.disabled = disabled;
+    button.onclick = run;
+    actions.append(button);
+  };
+  const use = async () => {
     await api.use(model.id);
     show("home");
   };
+  if (!(model.selected && model.installed)) {
+    action(model.installed ? "Use" : "Download and use", model.recommended ? "primary" : "",
+      busy || fetching, use);
+  }
+  if (!model.installed) {
+    action(fetching ? "Downloading…" : "Download", "", busy || Boolean(state.fetch), async () => {
+      $("fetch-result").textContent = "";
+      await api.fetch(model.id);
+      setTimeout(showModels, 400);
+    });
+  }
+  const inUse = model.selected && state.phase !== "setup";
+  if ((model.installed || model.custom) && !inUse) {
+    action(model.installed ? "Delete" : "Remove", "danger", busy || fetching, async () => {
+      if (window.confirm(`Delete ${model.title} from this computer?`)) await api.delete_model(model.id);
+    });
+  }
   card.append(element("h3", model.title), tags, element("p", model.note),
-    element("p", facts, "muted"), button);
+    element("p", facts, "muted"), actions);
   return card;
 }
 
@@ -305,6 +375,7 @@ async function showModels() {
   const { ram, cores, gpu, vram, disk } = found.hardware;
   $("hardware").textContent = `This computer: ${ram} GB memory · ${cores} processor cores · ` +
     `${gpu ? `${gpu} (${vram} GB)` : "no supported graphics card detected"} · ${disk} GB free disk`;
+  listed = found.models;
   const busy = state.phase === "downloading" || state.phase === "loading";
   $("reason").textContent = found.reason;
   $("use-best").disabled = busy || found.best_in_use;
@@ -596,6 +667,20 @@ $("use-best").onclick = async () => {
   show("home");
 };
 $("choose").onclick = () => show("models");
+for (const list of [$("pick-llm"), $("pick-stt")]) {
+  list.onchange = () => api.choose($("pick-llm").value, $("pick-stt").value);
+}
+$("fetch-cancel").onclick = () => api.cancel_fetch();
+$("add-model").onsubmit = async (event) => {
+  event.preventDefault();
+  const repo = $("add-repo").value.trim();
+  if (!repo) return;
+  $("add-result").textContent = "Looking it up…";
+  $("add-result").textContent = await api.add_model(repo);
+  $("add-repo").value = "";
+  picksFor = "";
+  showModels();
+};
 $("install").onclick = () => api.install();
 $("approve").onclick = () => answer(true);
 $("deny").onclick = () => answer(false);

@@ -21,8 +21,14 @@ class Model:
     def size(self) -> int:
         return sum(size for _, size in self.files)
 
+    @property
+    def custom(self) -> bool:
+        return self.id.startswith("custom:")
+
     def folder(self, data_dir: Path) -> Path:
-        return data_dir / "models" / self.repo.split("/")[1]
+        # The user's own models keep the owner's name, so they never collide.
+        name = self.repo.replace("/", "--") if self.custom else self.repo.split("/")[1]
+        return data_dir / "models" / name
 
     def url(self, name: str) -> str:
         return f"{HUB}/{self.repo}/resolve/{self.revision}/{name}"
@@ -76,6 +82,10 @@ CATALOG = {
              2740937888, 672423616, 8, "Balanced accuracy and speed"),
         _llm("qwen3.5-9b", "9B", "3885219b6810b007914f3a7950a8d1b469d598a5",
              5680522464, 918166080, 16, "Most accurate; wants a graphics card"),
+        _llm("qwen3.5-27b", "27B", "3221f178a6b842d04f1fb42f1c413534adcc0a6a",
+             16740812704, 927607040, 32, "Very accurate; wants 24 GB of graphics memory"),
+        _llm("qwen3.5-35b", "35B-A3B", "bc014a17be43adabd7066b7a86075ff935c6a4e2",
+             22016023168, 899283648, 32, "Largest; for powerful computers"),
         _uncensored("2B", "7f5aee7d2dc4df18bd67eab85ea81e0bc2e98a2c", 1270809024, 668227200, 6),
         _uncensored("4B", "9d3aebb998fcf084086a3d1c60c31035fcfbf8e1", 2707514688, 672423552, 8),
         _uncensored("9B", "419ca34f424adbd9276c09e0271cb6b718e8da1d", 5627045248, 918166016, 16),
@@ -94,6 +104,36 @@ CATALOG = {
             ),
             6,
             "Tuned for Persian",
+        ),
+        Model(
+            "whisper-tiny",
+            "stt",
+            "Whisper tiny",
+            "Systran/faster-whisper-tiny",
+            "d90ca5fe260221311c53c58e660288d3deb8d356",
+            (
+                ("config.json", 2249),
+                ("model.bin", 75538270),
+                ("tokenizer.json", 2203239),
+                ("vocabulary.txt", 459861),
+            ),
+            4,
+            "Tiny and instant; makes many mistakes",
+        ),
+        Model(
+            "whisper-base",
+            "stt",
+            "Whisper base",
+            "Systran/faster-whisper-base",
+            "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
+            (
+                ("config.json", 2309),
+                ("model.bin", 145217532),
+                ("tokenizer.json", 2203239),
+                ("vocabulary.txt", 459861),
+            ),
+            4,
+            "Very light; fair in English",
         ),
         Model(
             "whisper-small",
@@ -141,5 +181,38 @@ CATALOG = {
             16,
             "Large general model; slow without an NVIDIA card",
         ),
+        Model(
+            "whisper-turbo",
+            "stt",
+            "Whisper large-v3-turbo",
+            "deepdml/faster-whisper-large-v3-turbo-ct2",
+            "4df90f75321148c3a29a9e2351b7ddf8f5b115a8",
+            (
+                ("config.json", 2263),
+                ("model.bin", 1617884929),
+                ("preprocessor_config.json", 340),
+                ("tokenizer.json", 2710337),
+                ("vocabulary.json", 1068114),
+            ),
+            8,
+            "Accurate in many languages and fairly fast",
+        ),
+        Model(
+            "distil-large-v3",
+            "stt",
+            "Distil-Whisper large-v3",
+            "Systran/faster-distil-whisper-large-v3",
+            "c3058b475261292e64a0412df1d2681c06260fab",
+            (
+                ("config.json", 2690),
+                ("model.bin", 1512927867),
+                ("preprocessor_config.json", 340),
+                ("tokenizer.json", 2480617),
+                ("vocabulary.json", 1068114),
+            ),
+            8,
+            "English only; near large-v3 accuracy, much faster",
+        ),
     )
 }  # fmt: skip
+BUILT_IN = frozenset(CATALOG)

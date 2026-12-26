@@ -58,12 +58,16 @@
         <div class="card">
           <h2>Welcome to MeMo</h2>
           <p class="muted">A few things are downloaded once. After that everything runs on this computer.</p>
+          <div id="picks">
+            <label>Command model<select id="pick-llm"></select></label>
+            <label>Speech model<select id="pick-stt"></select></label>
+          </div>
           <ul id="needs"></ul>
           <p id="error" class="error"></p>
           <progress id="progress" max="1" value="0" hidden></progress>
           <p id="progress-text" class="muted"></p>
           <button id="install" class="primary wide">Download and start</button>
-          <button id="choose" class="wide">Choose models for this computer</button>
+          <button id="choose" class="wide">Browse all models</button>
         </div>
       </div>
 
@@ -128,6 +132,24 @@
           <progress id="import-progress" max="1" hidden></progress>
           <p id="import-result" role="status"></p>
         </div>
+        <form id="add-model" class="card banner">
+          <div>
+            <h3>More models from Hugging Face</h3>
+            <p class="muted">Any GGUF model with tool calling, or any faster-whisper model.</p>
+          </div>
+          <input id="add-repo" placeholder="owner/name" autocomplete="off" spellcheck="false">
+          <button>Add to the list</button>
+          <p id="add-result" class="result muted" role="status"></p>
+        </form>
+        <div id="fetching" class="card banner" hidden>
+          <div>
+            <h3 id="fetch-title"></h3>
+            <progress id="fetch-progress" max="1"></progress>
+            <p id="fetch-text" class="muted"></p>
+          </div>
+          <button id="fetch-cancel" class="danger">Stop</button>
+        </div>
+        <p id="fetch-result" class="muted" role="status"></p>
         <h2>Commands</h2>
         <div id="models-llm" class="grid"></div>
         <h2>Speech to text</h2>

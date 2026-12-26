@@ -17,7 +17,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from memo import hardware
+from memo import custom_models, hardware
 from memo.llm.engine import ASSISTANT_MODEL
 from memo.models import CATALOG
 from memo.wake import DEFAULT_NAMES  # noqa: F401 - used by preferences
@@ -94,7 +94,9 @@ def write(merged: dict[str, str]) -> None:
 
 def _known(name: str | None, kind: str, default: str) -> str:
     """A catalog id; old spellings like qwen3.5:2b still work."""
-    name = (name or "").lower().replace(":", "-")
+    name = name or ""
+    if not name.startswith("custom:"):
+        name = name.lower().replace(":", "-")
     return name if name in CATALOG and CATALOG[name].kind == kind else default
 
 
@@ -143,6 +145,7 @@ def load_settings() -> Settings:
             ("minimal" if model == DEFAULT_MODEL else "low") if gemini else ""
         )
     data_dir = data_folder()
+    custom_models.load(data_dir / "config" / "custom_models.json")
     language = "English" if env.get("MEMO_LANGUAGE") == "English" else "Persian"
     best = hardware.recommend(hardware.detect(), language, hardware.free_disk_gb(data_dir))
     return Settings(

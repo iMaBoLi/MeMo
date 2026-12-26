@@ -39,6 +39,8 @@ The result is the folder `server/dist/MeMo`; run `MeMo.exe` (on Linux, `MeMo`) i
 | Qwen3.5 0.8B / 2B / 4B / 9B | 0.7 to 6.6 GB | 4 to 16 GB |
 | Qwen3.5 2B / 4B / 9B **Uncensored** | 1.9 to 6.5 GB | 6 to 16 GB |
 
+There are also Qwen3.5 27B and 35B-A3B for powerful computers. The first screen lets you pick the command and speech models. On **Models** you can download one without switching to it, delete it, or add any GGUF or faster-whisper model from Hugging Face by its `owner/name`.
+
 The uncensored ones are [abliterated by huihui-ai](https://huggingface.co/huihui-ai): they do not refuse requests. Choose them on the **Models** page. What MeMo may do, and what it asks about first, is the same with every model.
 
 ## Handy commands

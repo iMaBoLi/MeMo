@@ -133,7 +133,7 @@ class Engine:
         self,
         program: Path,
         weights: Path,
-        vision: Path,
+        vision: Path | None,  # lets the model look at pictures
         log: Path,
         gpu: bool,
         sleep_after: int = 0,  # idle seconds before the model leaves memory; 0: never
@@ -142,7 +142,9 @@ class Engine:
         self.url = f"http://127.0.0.1:{port}"
         self.api_key = secrets.token_urlsafe(24)  # keeps other local programs out
         self.log = log
-        command = [str(program), "-m", str(weights), "--mmproj", str(vision)]
+        command = [str(program), "-m", str(weights)]
+        if vision:
+            command += ["--mmproj", str(vision)]
         command += ["--host", "127.0.0.1", "--port", str(port), "--alias", ASSISTANT_MODEL]
         command += ["--ctx-size", "8192", "--parallel", "1", "--temp", "0.2", "--jinja"]
         command += ["--reasoning", "off"]  # thinking first would slow every command

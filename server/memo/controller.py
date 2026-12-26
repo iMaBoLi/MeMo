@@ -2,6 +2,7 @@
 
 import json
 import logging
+import shutil
 import threading
 import webbrowser
 from collections import deque
@@ -13,6 +14,7 @@ from memo import (
     __version__,
     autostart,
     config,
+    custom_models,
     hardware,
     importing,
     instant,
@@ -68,6 +70,10 @@ def missing(settings: Settings) -> list[dict[str, Any]]:
     return found
 
 
+class Cancelled(Exception):
+    """The user stopped a download; what arrived is kept and continued next time."""
+
+
 class Controller:
     """Public methods are called by the window, from its own threads."""
 
@@ -91,6 +97,8 @@ class Controller:
         self.pick_save: Callable[[str], str] = lambda name: ""
         self._import: tuple[int, int] | None = None  # (bytes done, bytes to do)
         self._transcriber: LocalTranscriber | None = None
+        self._fetch: dict[str, Any] | None = None  # a download beside the running models
+        self._cancel = threading.Event()
         self._prefs = preferences.load()
         self._levels = permissions.load()
 
@@ -116,6 +124,7 @@ class Controller:
             "error": self._error,
             "needs": missing(settings) if self._phase in ("setup", "error") else [],
             "importing": self._import,
+            "fetch": dict(self._fetch) if self._fetch else None,
             "done": self._done,
             "total": self._total,
             "listening": self._listening and self._microphone is not None,
@@ -164,6 +173,7 @@ class Controller:
                     "selected": model.id in chosen,
                     "recommended": model.id in (best.llm, best.speech),
                     "fits": hardware.fits(computer, model.ram_gb),
+                    "custom": model.custom,
                 }
                 for model in CATALOG.values()
             ],
@@ -172,15 +182,61 @@ class Controller:
     def use(self, model_id: str) -> None:
         """Switch to a local model, downloading it first when needed."""
         model = CATALOG.get(str(model_id))
-        if not model or self._phase in ("downloading", "loading"):
+        if not model or self._phase in ("downloading", "loading") or self._fetching(model.id):
             return
         key = "LOCAL_MODEL" if model.kind == "llm" else "STT_MODEL"
         self._restart({"MEMO_AI": "local", key: model.id})
         self.install()
 
+    def choose(self, llm: str, speech: str) -> None:
+        """The models picked on the first screen; "Download and start" fetches them."""
+        if self._phase in ("downloading", "loading"):
+            return
+        picked = {"LOCAL_MODEL": CATALOG.get(str(llm)), "STT_MODEL": CATALOG.get(str(speech))}
+        kinds = {"LOCAL_MODEL": "llm", "STT_MODEL": "stt"}
+        config.save({k: m.id for k, m in picked.items() if m and m.kind == kinds[k]})
+
+    def fetch(self, model_id: str) -> None:
+        """Download a model without switching to it; MeMo keeps working meanwhile."""
+        model = CATALOG.get(str(model_id))
+        if not model or self._phase in ("downloading", "loading"):
+            return
+        with self._lock:
+            if self._fetch or self._import:
+                return
+            self._cancel.clear()
+            self._fetch = {"id": model.id, "done": 0, "total": model.size}
+        threading.Thread(target=self._fetch_model, args=(model,), daemon=True).start()
+
+    def cancel_fetch(self) -> None:
+        self._cancel.set()
+
+    def delete_model(self, model_id: str) -> None:
+        """Remove a model's files; one the user added is also taken off the list."""
+        settings = load_settings()
+        model = CATALOG.get(str(model_id))
+        in_use = [m.id for m in wanted_models(settings)] if self._phase != "setup" else []
+        if not model or model.id in in_use or self._fetching(model.id) or self._import:
+            return
+        shutil.rmtree(model.folder(settings.data_dir), ignore_errors=True)
+        if model.custom:
+            custom_models.remove(self._custom_file(), model.id)
+        self._emit("models_changed")
+
+    def add_model(self, repo: str) -> str:
+        """Add a model from Hugging Face to the list; return what happened."""
+        try:
+            model = custom_models.add(self._custom_file(), str(repo))
+        except custom_models.ModelProblem as error:
+            return str(error)
+        except OSError as error:
+            return f"Could not save the model list: {error.strerror}"
+        kind = "command" if model.kind == "llm" else "speech"
+        return f"Added {model.title} to the {kind} models."
+
     def import_models(self, folder: bool) -> None:
         """Ask for files the user downloaded and bring in the supported models."""
-        if self._import or self._phase in ("downloading", "loading"):
+        if self._import or self._fetch or self._phase in ("downloading", "loading"):
             return
         if not (paths := self.pick_paths(folder is True)):
             return
@@ -189,7 +245,7 @@ class Controller:
 
     def use_recommended(self) -> None:
         """Switch to the models that suit this computer, downloading what is missing."""
-        if self._phase in ("downloading", "loading"):
+        if self._fetch or self._phase in ("downloading", "loading"):
             return
         settings = load_settings()
         best = hardware.recommend(
@@ -299,7 +355,8 @@ class Controller:
         return f"Loaded {count} settings."
 
     def install(self) -> None:
-        self._begin("downloading")
+        if not any(self._fetching(m.id) for m in wanted_models(load_settings())):
+            self._begin("downloading")
 
     def command(self, text: str) -> None:
         if self._assistant:
@@ -378,6 +435,34 @@ class Controller:
             self._engine = None
 
     # Internal.
+
+    def _fetching(self, model_id: str) -> bool:
+        return bool(self._fetch and self._fetch["id"] == model_id)
+
+    def _custom_file(self) -> Path:
+        return load_settings().data_dir / "config" / "custom_models.json"
+
+    def _fetch_model(self, model: Model) -> None:
+        data_dir = load_settings().data_dir
+        folder = model.folder(data_dir)
+
+        def progress(count: int) -> None:
+            if self._cancel.is_set():
+                raise Cancelled
+            self._fetch["done"] += count
+
+        try:
+            missing_files = model.missing(data_dir)
+            self._fetch["done"] = model.size - sum(size for _, size in missing_files)
+            for name, _ in missing_files:
+                download(model.url(name), folder / name, progress)
+            self._emit("fetched", ok=True, text=f"{model.title} is downloaded.")
+        except Cancelled:
+            self._emit("fetched", ok=True, text="Download stopped. It continues where it stopped.")
+        except (DownloadError, OSError) as error:
+            self._emit("fetched", ok=False, text=str(error))
+        finally:
+            self._fetch = None
 
     def _bring_in(self, paths: list[Path]) -> None:
         data_dir = load_settings().data_dir
@@ -496,12 +581,12 @@ class Controller:
             gpu = engine.use_gpu(settings.local_gpu)
             llm_model, speech = wanted_models(settings)
             folder = llm_model.folder(settings.data_dir)
-            weights, vision = (folder / name for name, _ in llm_model.files)
+            weights, *vision = (folder / name for name, _ in llm_model.files)
             program = engine.installed(settings.data_dir, gpu)
             self._engine = engine.Engine(
                 program,
                 weights,
-                vision,
+                vision[0] if vision else None,
                 settings.data_dir / "logs" / "engine.log",
                 gpu,
                 sleep_after=int(self._prefs["IDLE_UNLOAD"]) * 60,
