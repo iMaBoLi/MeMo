@@ -6,7 +6,7 @@
 
 ## Phase 1: Live commands
 - [x] Core tools with risk levels
-- [ ] AI model connection and agent loop with confirmations
+- [x] AI model connection and agent loop with confirmations
 - [ ] Server with device pairing
 - [ ] Phone web app: live voice and typed commands
 

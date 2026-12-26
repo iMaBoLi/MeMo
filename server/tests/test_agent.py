@@ -1,0 +1,84 @@
+import asyncio
+import json
+
+import httpx
+import pytest
+
+from memo.core.agent import Agent
+from memo.core.audit import AuditLog, redact
+from memo.llm.client import LLMClient, LLMError
+from memo.tools.base import Risk, Tool, obj
+
+
+def tool_call(name, args):
+    function = {"name": name, "arguments": json.dumps(args)}
+    return {"content": None, "tool_calls": [{"id": "1", "type": "function", "function": function}]}
+
+
+class FakeLLM:
+    def __init__(self, *replies):
+        self.replies = list(replies)
+        self.seen = []
+
+    async def complete(self, messages, tools):
+        self.seen.append(messages)
+        return self.replies.pop(0)
+
+
+def run_agent(tmp_path, risk, approve, llm):
+    ran, asked = [], []
+
+    async def run(args):
+        ran.append(args)
+        return "ok"
+
+    async def confirm(name, args, level):
+        asked.append(name)
+        return approve
+
+    async def notify(name, args):
+        pass
+
+    tools = {"act": Tool("act", "test", obj(), risk, run)}
+    agent = Agent(llm, tools, AuditLog(tmp_path / "log"), "phone", confirm, notify)
+    reply = asyncio.run(agent.handle("do it"))
+    return reply, ran, asked
+
+
+@pytest.mark.parametrize(
+    "risk,approve,runs,asks",
+    [(Risk.LOW, False, 1, 0), (Risk.HIGH, False, 0, 1), (Risk.MEDIUM, True, 1, 1)],
+)
+def test_permissions(tmp_path, risk, approve, runs, asks):
+    llm = FakeLLM(tool_call("act", {}), {"content": "finished"})
+    reply, ran, asked = run_agent(tmp_path, risk, approve, llm)
+    assert (reply, len(ran), len(asked)) == ("finished", runs, asks)
+    assert llm.seen[-1][-1]["role"] == "tool"
+
+
+def test_unknown_tool_and_step_limit(tmp_path):
+    llm = FakeLLM(*[tool_call("nope", {}) for _ in range(8)])
+    reply, ran, _ = run_agent(tmp_path, Risk.LOW, True, llm)
+    assert "too many steps" in reply and not ran
+
+
+def test_redaction():
+    assert redact({"argv": ["login", "--password", "hunter2"]}) == {
+        "argv": ["login", "--password", "***"]
+    }
+    assert "abc123" not in redact("token=abc123")
+    assert "ghp_abcdefghijk" not in redact("push ghp_abcdefghijk")
+
+
+def test_llm_client():
+    def handler(request):
+        if request.headers["authorization"] != "Bearer k":
+            return httpx.Response(401)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "hi"}}]})
+
+    transport = httpx.MockTransport(handler)
+    good = LLMClient("https://x.example/v1", "k", "m", transport)
+    assert asyncio.run(good.complete([], []))["content"] == "hi"
+    bad = LLMClient("https://x.example/v1", "wrong", "m", transport)
+    with pytest.raises(LLMError, match="401"):
+        asyncio.run(bad.complete([], []))
