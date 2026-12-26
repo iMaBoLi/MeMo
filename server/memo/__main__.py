@@ -12,6 +12,7 @@ from memo.api.auth import DeviceStore
 from memo.config import Settings, load_settings
 from memo.core.audit import AuditLog
 from memo.llm.client import LLMClient
+from memo.network import ensure_certificate, lan_addresses
 from memo.setup import pair, run_setup
 from memo.tools import all_tools
 from memo.tools.memory import Memory
@@ -66,7 +67,16 @@ def serve(settings: Settings, store: DeviceStore) -> None:
         tools[tool.name] = tool
     audit = AuditLog(settings.data_dir / "audit.log")
     app = create_app(store, llm, tools, audit, memory)
-    uvicorn.run(app, host=settings.host, port=settings.port)
+    certificate, key = ensure_certificate(settings.data_dir, lan_addresses())
+    print("\n  MeMo is running. Keep this window open. Press Ctrl+C to stop.\n")
+    uvicorn.run(
+        app,
+        host=settings.host,
+        port=settings.port,
+        ssl_certfile=str(certificate),
+        ssl_keyfile=str(key),
+        log_level="warning",
+    )
 
 
 if __name__ == "__main__":

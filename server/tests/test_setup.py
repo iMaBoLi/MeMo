@@ -10,12 +10,12 @@ def test_write_env_keeps_other_lines(tmp_path):
     assert env.read_text() == "# note\nLLM_API_KEY=k\nMEMO_PORT=9000\nLLM_MODEL=m\n"
 
 
-def test_pair_shows_tailnet_link(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(setup, "tailscale_address", lambda port: "https://pc.example.ts.net")
+def test_pair_shows_home_network_link(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(setup, "lan_addresses", lambda: ["192.168.1.10"])
     store = DeviceStore(tmp_path / "devices.json")
     setup.pair(load_settings(), store, "phone")
     output = capsys.readouterr().out
-    token = output.strip().rsplit("#token=", 1)[1]
+    token = output.split("https://192.168.1.10:8000/#token=")[1].split()[0]
     assert store.verify(token) == "phone"
 
 

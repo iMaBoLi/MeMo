@@ -36,7 +36,7 @@ def setup(tmp_path):
     store = DeviceStore(tmp_path / "devices.json")
     tools = {"act": Tool("act", "test", obj(), Risk.HIGH, run)}
     app = create_app(store, FakeLLM(), tools, AuditLog(tmp_path / "log"))
-    return TestClient(app), store, ran
+    return TestClient(app, client=("192.168.1.20", 5000)), store, ran
 
 
 def login(socket, token):
@@ -107,3 +107,12 @@ def test_rejects_non_wav(setup):
         login(socket, store.pair("phone"))
         socket.send_json({"type": "audio", "data": "AAAA"})
         assert socket.receive_json()["type"] == "error"
+
+
+def test_rejects_clients_outside_home_network(setup):
+    client, _, _ = setup
+    outside = TestClient(client.app, client=("8.8.8.8", 5000))
+    assert outside.get("/").status_code == 403
+    with pytest.raises(WebSocketDisconnect):
+        with outside.websocket_connect("/ws"):
+            pass

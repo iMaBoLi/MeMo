@@ -1,10 +1,7 @@
 """Interactive setup: API key, phone pairing, and secure remote access."""
 
 import getpass
-import json
 import os
-import shutil
-import subprocess
 from pathlib import Path
 
 import httpx
@@ -12,6 +9,7 @@ import segno
 
 from memo.api.auth import DeviceStore
 from memo.config import ROOT, Settings, load_settings
+from memo.network import lan_addresses
 
 
 def write_env(path: Path, values: dict[str, str]) -> None:
@@ -56,41 +54,23 @@ def ask_api_key(settings: Settings) -> None:
         print(problem)
 
 
-def tailscale_address(port: int) -> str | None:
-    """Publish the server inside the user's tailnet and return its HTTPS address."""
-    tailscale = shutil.which("tailscale")
-    if not tailscale:
-        # The Windows installer does not always add Tailscale to PATH.
-        windows = Path(os.environ.get("ProgramFiles", "")) / "Tailscale" / "tailscale.exe"
-        tailscale = str(windows) if windows.is_file() else None
-    if not tailscale:
-        return None
-    # Output is left visible: Tailscale may print a link to enable HTTPS.
-    if subprocess.run([tailscale, "serve", "--bg", str(port)]).returncode != 0:
-        return None
-    status = subprocess.run([tailscale, "status", "--json"], capture_output=True, encoding="utf-8")
-    try:
-        name = json.loads(status.stdout)["Self"]["DNSName"].rstrip(".")
-    except (ValueError, KeyError, TypeError):
-        return None
-    return f"https://{name}" if name else None
-
-
 def pair(settings: Settings, store: DeviceStore, name: str) -> None:
-    """Pair a phone and show the link to open, as text and as a QR code."""
-    address = tailscale_address(settings.port)
+    """Pair a phone and show the link to open, as a QR code and as text."""
+    addresses = lan_addresses()
     token = store.pair(name)
-    if address is None:
-        print(
-            "\nTailscale is not ready, so the phone cannot connect yet. Install it from "
-            "https://tailscale.com/download on both devices, then run this again."
-        )
-        print(f"On this computer only: http://127.0.0.1:{settings.port}/#token={token}")
+    if not addresses:
+        print("\nThis computer is not connected to a Wi-Fi or cable network.")
+        print(f"On this computer only: https://127.0.0.1:{settings.port}/#token={token}")
         return
-    link = f"{address}/#token={token}"
-    print("\nScan this with your phone's camera. It is secret: do not share it.\n")
+    link = f"https://{addresses[0]}:{settings.port}/#token={token}"
+    print("\n  Connect the phone to the same Wi-Fi, then scan this with its camera.")
+    print("  The code is secret: do not share it.\n")
     segno.make(link).terminal(compact=True, border=2)
-    print(f"\n{link}\n")
+    print(f"\n  {link}\n")
+    print("  The browser will warn about the certificate once, because MeMo made it itself.")
+    print("  Choose Advanced, then Proceed (on iPhone: Show Details, visit this website).\n")
+    for other in addresses[1:]:
+        print(f"  If that does not open, try the address {other} instead of {addresses[0]}.")
 
 
 def run_setup(store: DeviceStore) -> None:

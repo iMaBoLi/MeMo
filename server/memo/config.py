@@ -36,7 +36,7 @@ def load_settings() -> Settings:
         llm_base_url=env.get("LLM_BASE_URL") or GEMINI_URL,
         llm_api_key=env.get("LLM_API_KEY") or env.get("GEMINI_API_KEY", ""),
         llm_model=env.get("LLM_MODEL") or DEFAULT_MODEL,
-        host=env.get("MEMO_HOST") or "127.0.0.1",
+        host=env.get("MEMO_BIND") or "0.0.0.0",
         port=int(env.get("MEMO_PORT") or 8000),
         data_dir=Path(env.get("MEMO_DATA_DIR") or Path.home() / ".memo"),
     )
