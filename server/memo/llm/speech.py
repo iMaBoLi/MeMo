@@ -11,6 +11,9 @@ from memo.llm.client import LLMError
 
 log = logging.getLogger(__name__)
 
+# Worker threads sleep between sentences instead of spinning on the processor.
+os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
+
 
 class LocalTranscriber:
     """Persian uses a model fine-tuned for it; other languages use a small general one."""

@@ -19,6 +19,7 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "CONFIRM_SECONDS": ("60", ("15", "30", "60", "120")),
     "CLOSE_TO_TRAY": ("on", ON_OFF),
     "AUTOSTART": ("off", ON_OFF),
+    "IDLE_UNLOAD": ("0", ("0", "5", "15", "60")),  # minutes; used when the model starts
 }
 MAX_TEXT = 200
 SENSITIVITY = {"low": 0.025, "normal": 0.012, "high": 0.006}  # quietest speech level

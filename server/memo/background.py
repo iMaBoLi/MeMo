@@ -62,7 +62,9 @@ def show(window) -> None:
     window.restore()
 
 
-def add_tray(window, controller, close_to_tray: Callable[[], bool]) -> None:
+def add_tray(
+    window, controller, close_to_tray: Callable[[], bool], reveal: Callable[[], None]
+) -> None:
     """Close to the tray. Only Windows; elsewhere closing the window quits."""
     if sys.platform != "win32":
         return
@@ -85,7 +87,7 @@ def add_tray(window, controller, close_to_tray: Callable[[], bool]) -> None:
         image,
         "MeMo",
         pystray.Menu(
-            pystray.MenuItem("Open MeMo", lambda: show(window), default=True),
+            pystray.MenuItem("Open MeMo", lambda: reveal(), default=True),
             pystray.MenuItem(
                 "Microphone",
                 lambda: controller.listen(not controller.listening),
@@ -99,6 +101,7 @@ def add_tray(window, controller, close_to_tray: Callable[[], bool]) -> None:
         if quitting.is_set() or not close_to_tray():
             return True
         window.hide()
+        controller.visible = False
         return False  # cancel closing
 
     window.events.closing += closing

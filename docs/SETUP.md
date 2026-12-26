@@ -50,6 +50,7 @@ To use Gemini instead of the local models, choose **Gemini** in Settings and ent
 - Simple commands (open a common app or site, volume, media keys, lock, the time) run without the AI model, so they are immediate.
 - Risky actions ask first: say "yes" or "no" (بله / نه), or answer on screen.
 - Nearby voices or a TV can be picked up as commands.
+- To save memory, Settings → Free memory when idle unloads the command model after a while (the next such command waits for it to load again).
 - Executed actions are logged in `~/.memo/audit.log`; memories are in `~/.memo/memory.json`.
 
 ## The window

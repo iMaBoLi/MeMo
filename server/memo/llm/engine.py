@@ -129,7 +129,15 @@ def _free_port() -> int:
 class Engine:
     """The running llama.cpp server."""
 
-    def __init__(self, program: Path, weights: Path, vision: Path, log: Path, gpu: bool):
+    def __init__(
+        self,
+        program: Path,
+        weights: Path,
+        vision: Path,
+        log: Path,
+        gpu: bool,
+        sleep_after: int = 0,  # idle seconds before the model leaves memory; 0: never
+    ):
         port = _free_port()
         self.url = f"http://127.0.0.1:{port}"
         self.api_key = secrets.token_urlsafe(24)  # keeps other local programs out
@@ -138,6 +146,10 @@ class Engine:
         command += ["--host", "127.0.0.1", "--port", str(port), "--alias", ASSISTANT_MODEL]
         command += ["--ctx-size", "8192", "--parallel", "1", "--temp", "0.2", "--jinja"]
         command += ["--reasoning", "off"]  # thinking first would slow every command
+        # The default keeps up to 8 GB of old prompts; a few are enough here.
+        command += ["--cache-ram", "512", "--no-ui"]
+        if sleep_after:
+            command += ["--sleep-idle-seconds", str(sleep_after)]
         if not gpu and sys.platform != "darwin":
             command += ["--gpu-layers", "0"]
         environment = {**os.environ, "LLAMA_API_KEY": self.api_key}

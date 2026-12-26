@@ -67,6 +67,7 @@ class Controller:
         self._engine: engine.Engine | None = None
         self._microphone: Microphone | None = None
         self._listening = True
+        self.visible = True  # whether the window is on screen; it updates less when not
         self.on_attention = lambda: None  # set by the window, to come to the front
         # Set by the window: show a file picker and return the chosen paths.
         self.pick_paths: Callable[[bool], list[str]] = lambda folder: []
@@ -112,6 +113,7 @@ class Controller:
             },
             "prefs": self._prefs,
             "events": events,
+            "visible": self.visible,
         }
 
     def models(self) -> dict[str, Any]:
@@ -421,7 +423,12 @@ class Controller:
             weights, vision = (folder / name for name, _ in llm_model.files)
             program = engine.installed(settings.data_dir, gpu)
             self._engine = engine.Engine(
-                program, weights, vision, settings.data_dir / "engine.log", gpu
+                program,
+                weights,
+                vision,
+                settings.data_dir / "engine.log",
+                gpu,
+                sleep_after=int(self._prefs["IDLE_UNLOAD"]) * 60,
             )
             path = str(speech.folder(settings.data_dir))
             transcriber = LocalTranscriber(path, path, settings.stt_device)

@@ -117,11 +117,15 @@ function render() {
 }
 
 async function poll() {
+  let onScreen = true;
   try {
     state = await api.poll();
+    onScreen = state.visible && !document.hidden;
+    document.body.classList.toggle("hidden-window", !onScreen);
     render();
   } finally {
-    setTimeout(poll, 200);
+    // Out of sight there is nothing to animate, so ask much less often.
+    setTimeout(poll, onScreen ? 200 : 1000);
   }
 }
 
@@ -381,10 +385,6 @@ $("settings-form").onsubmit = async (event) => {
   await api.save(Object.fromEntries(new FormData($("settings-form"))));
   show("home");
 };
-
-document.addEventListener("visibilitychange", () => {
-  document.body.classList.toggle("hidden-window", document.hidden);
-});
 
 window.addEventListener("pywebviewready", () => {
   api = window.pywebview.api;

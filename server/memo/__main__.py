@@ -65,7 +65,21 @@ def main() -> None:
         min_size=(420, 560),
         hidden=hidden,
     )
-    instance.on_show = controller.on_attention = lambda: show(window)
+
+    def reveal() -> None:
+        controller.visible = True
+        show(window)
+
+    def minimized() -> None:
+        controller.visible = False
+
+    def restored() -> None:
+        controller.visible = True
+
+    controller.visible = not hidden
+    window.events.minimized += minimized
+    window.events.restored += restored
+    instance.on_show = controller.on_attention = reveal
 
     def pick_paths(folder: bool) -> list[str]:
         kind = webview.FileDialog.FOLDER if folder else webview.FileDialog.OPEN
@@ -73,7 +87,7 @@ def main() -> None:
 
     controller.pick_paths = pick_paths
     controller.open()
-    add_tray(window, controller, lambda: preferences.load()["CLOSE_TO_TRAY"] == "on")
+    add_tray(window, controller, lambda: preferences.load()["CLOSE_TO_TRAY"] == "on", reveal)
     try:
         webview.start()
     finally:
