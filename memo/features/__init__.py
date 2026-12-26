@@ -9,6 +9,7 @@ from memo.features import (
     developer,
     diagnostics,
     doctor,
+    documents,
     flows,
     focus,
     knowledge,
@@ -18,6 +19,7 @@ from memo.features import (
     notices,
     performance,
     plugins,
+    presentations,
     profiles,
     projects,
     reports,
@@ -40,4 +42,5 @@ FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, s
             appsense.AppSense, smartfiles.SmartFiles, meeting.Meetings, translate.Translate,
             notices.Notices,
             plugins.Plugins, performance.Performance, diagnostics.Diagnostics, doctor.Doctor,
-            appearance.Appearance, reports.Reports)
+            appearance.Appearance, reports.Reports,
+            documents.Documents, presentations.Presentations)

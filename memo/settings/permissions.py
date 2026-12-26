@@ -99,6 +99,8 @@ GROUPS = (
     Group("plugins", "Plugins", "Use the abilities of installed plugins",
           ("list_plugins", "use_plugin")),
     Group("reports", "Reports", "Write chart reports", ("make_report",)),
+    Group("documents", "Documents", "Write, convert and compare documents and slides",
+          ("create_document", "convert_document", "compare_documents", "create_presentation")),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )
