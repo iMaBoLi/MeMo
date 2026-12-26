@@ -118,6 +118,8 @@ GROUPS = (
           ("analyze_folder", "extract_archive", "compress_files")),
     Group("history", "Knowledge graph and timeline", "Look up connections and past events",
           ("connections", "search_timeline")),
+    Group("activity", "Activity insights", "Sum up how MeMo was used",
+          ("activity_report",)),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )

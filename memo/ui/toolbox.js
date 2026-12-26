@@ -37,6 +37,10 @@ async function featureAction(action, args) {
     $("feature-text").textContent = result.output;
     $("feature-output").scrollIntoView({ block: "nearest" });
   }
+  if (result.open) {
+    const found = ((await api.features()) || []).find((one) => one.id === result.open);
+    if (found) openFeature = found;
+  }
   await drawFeature();
 }
 

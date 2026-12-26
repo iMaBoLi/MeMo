@@ -21,6 +21,7 @@ from memo.features import (
     focus,
     gitmanager,
     graph,
+    insights,
     knowledge,
     launcher,
     mediastudio,
@@ -39,6 +40,7 @@ from memo.features import (
     sessions,
     smartfiles,
     spreadsheet,
+    suggestions,
     templates,
     terminal,
     textactions,
@@ -71,4 +73,6 @@ FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, s
             database.Database,
             archive.Archive,
             graph.KnowledgeGraph,
-            timeline.Timeline)
+            timeline.Timeline,
+            insights.Insights,
+            suggestions.Suggestions)

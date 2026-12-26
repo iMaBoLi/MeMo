@@ -104,6 +104,8 @@ class Mission(Feature):
             self.pictures[mission["id"]].append(self._picture())
         for old in list(self.pictures)[:-PICTURES]:
             del self.pictures[old]
+        if not self.hub.features["insights"].recording():
+            return
         store = self._data()
         data = store.load()
         data["missions"] = [mission, *data["missions"]][:KEPT]

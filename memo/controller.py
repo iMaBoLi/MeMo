@@ -371,13 +371,13 @@ class Controller:
         if self._assistant:
             self._assistant.new_conversation()
 
-    def history(self) -> list[dict[str, Any]]:
+    def history(self, count: int = HISTORY_SHOWN) -> list[dict[str, Any]]:
         """The latest executed actions, newest first."""
         path = load_settings().data_dir / "logs" / "audit.log"
         if not path.is_file():
             return []
         with path.open(encoding="utf-8") as file:
-            lines = deque(file, maxlen=HISTORY_SHOWN)
+            lines = deque(file, maxlen=count)
         return [json.loads(line) for line in reversed(lines) if line.startswith("{")]
 
     def clear_history(self) -> None:
@@ -743,7 +743,7 @@ class Controller:
     def _emit(self, kind: str, **data: Any) -> None:
         self._events.append({"kind": kind, **data})
         self._hub.observe(kind, data)
-        if kind == "transcript":
+        if kind == "transcript" and self._hub.features["insights"].recording():
             try:
                 self._commands().add(str(data.get("text", "")))
             except OSError:

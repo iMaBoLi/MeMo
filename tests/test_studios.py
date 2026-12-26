@@ -486,3 +486,36 @@ def test_the_timeline_gathers_and_filters_events(home, features):
     use(timeline, "remove", date="2026-03-01", text="kick off")
     assert not timeline.select(words="kick")
     assert not timeline.run("show", {"from": "soon"})["ok"]
+
+
+def test_activity_is_summed_up_and_recording_can_be_stopped(home, features):
+    insights = features["insights"]
+    controller = insights.hub.controller
+    controller._emit("transcript", text="open the browser")
+    controller._emit("transcript", text="open the browser")
+    assert "Commands: 2" in insights.report(1) and insights.page()
+    use(insights, "record", on=False)
+    controller._emit("transcript", text="secret thing")
+    assert len(controller.command_history()) == 2
+    use(insights, "clear")
+    assert not controller.command_history()
+    assert "Commands: 0" in call(features, "activity_report", period="week")
+
+
+def test_suggestions_wait_for_the_user_and_learn(home, features):
+    suggest = features["suggestions"]
+    controller = suggest.hub.controller
+    for _ in range(3):
+        controller._emit("transcript", text="summarize my inbox")
+    (home / "t.csv").write_text("a\n1\n")
+    use(suggest, "choose", path="t.csv")
+    found = suggest.found()
+    shortcut = next(s for s in found if s.get("do") == "shortcut")
+    opener = next(s for s in found if s.get("feature") == "analysis")
+    assert not features["workflows"].data().load() and suggest.page()
+    assert use(suggest, "accept", id=opener["id"])["open"] == "analysis"
+    use(suggest, "accept", id=shortcut["id"])
+    assert features["workflows"].data().load()[0]["steps"][0]["command"] == "summarize my inbox"
+    assert shortcut["id"] not in {s["id"] for s in suggest.found()}
+    use(suggest, "switch", on=False)
+    assert suggest.found() == []
