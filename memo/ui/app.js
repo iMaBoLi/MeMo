@@ -396,9 +396,31 @@ async function setPreference(name, value) {
   if (name === "UI_LANGUAGE") show(view); // lists and dates are written again
   showPreferences();
   await api.set_preference(name, value);
+  if (name === "LOCAL_API") showApi();
 }
 
+async function showApi() {
+  const info = await api.local_api();
+  $("api-details").hidden = !info?.running;
+  if (info?.running) $("api-address").textContent = `http://127.0.0.1:${info.port}`;
+}
+
+$("api-copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText((await api.local_api()).token);
+    toast(t("Copied."), "good");
+  } catch {
+    toast(t("Could not copy."), "error");
+  }
+};
+$("api-new").onclick = async () => {
+  if (!(await ask(t("Make a new token? Programs using the old one stop working.")))) return;
+  await api.new_api_token();
+  toast(t("A new token was made."), "good");
+};
+
 async function fillSettings() {
+  showApi();
   const about = await api.environment();
   if (about) {
     $("microphones").replaceChildren(new Option("System default", ""),

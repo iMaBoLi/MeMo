@@ -20,6 +20,7 @@ from memo.assistant import Assistant
 from memo.commands import instant, library, routines
 from memo.core.audit import AuditLog
 from memo.core.commands_log import CommandLog
+from memo.core.local_api import PORT, LocalApi, read_token
 from memo.core.schedules import ScheduleProblem, Schedules
 from memo.core.undo import UndoProblem
 from memo.settings import config, permissions, preferences, settings_file
@@ -91,6 +92,7 @@ class Controller:
         self._done = 0
         self._total = 0
         self._assistant: Assistant | None = None
+        self._api: LocalApi | None = None
         self._engine: engine.Engine | None = None
         self._microphone: Microphone | None = None
         self._listening = True
@@ -117,6 +119,7 @@ class Controller:
 
     def open(self) -> None:
         """Start right away when nothing is missing."""
+        self._sync_api()
         settings = load_settings()
         if not missing(settings) and (settings.local or settings.llm_api_key):
             self._begin("loading")
@@ -280,9 +283,21 @@ class Controller:
             except OSError as error:
                 self._emit("error", text=f"Could not change the start-up setting: {error}")
         self._apply_preferences()
+        if name == "LOCAL_API":
+            self._sync_api()
         if name == "MIC_DEVICE" and self._microphone:
             self._microphone.stop()
             self.listen(self._listening)
+
+    def local_api(self) -> dict[str, Any]:
+        """What Settings shows: where other programs reach MeMo, and with which token."""
+        if not self._api:
+            return {"running": False, "port": PORT, "token": ""}
+        return {"running": True, "port": self._api.port, "token": self._api_token()}
+
+    def new_api_token(self) -> None:
+        """Programs using the old token are refused from now on."""
+        self._api_token(new=True)
 
     def permissions(self) -> list[dict[str, Any]]:
         return [
@@ -501,6 +516,8 @@ class Controller:
         config.save(values)
         self.close()
         self._phase, self._error = "setup", ""
+        self._prefs = preferences.load()
+        self._sync_api()
 
     def open_commands_file(self) -> None:
         path = load_settings().data_dir / "config" / "commands.json"
@@ -509,6 +526,9 @@ class Controller:
 
     def close(self) -> None:
         self._timers.set()
+        if self._api:
+            self._api.close()
+            self._api = None
         if self._microphone:
             self._microphone.stop()
             self._microphone = None
@@ -520,6 +540,29 @@ class Controller:
             self._engine = None
 
     # Internal.
+
+    def _api_token(self, new: bool = False) -> str:
+        return read_token(load_settings().data_dir / "config" / "api_token", new)
+
+    def _api_command(self, text: str) -> bool:
+        if self._phase != "ready" or not self._assistant:
+            return False
+        self._assistant.command(text)
+        return True
+
+    def _sync_api(self) -> None:
+        """Start or stop the local API as the setting says."""
+        wanted = self._prefs["LOCAL_API"] == "on"
+        if wanted and not self._api:
+            try:
+                self._api_token()
+                self._api = LocalApi(self._api_token, self._api_command, lambda: self._phase)
+            except OSError as error:
+                log.warning("Could not start the local API", exc_info=True)
+                self._emit("error", text=f"Could not start the local API: {error}")
+        elif not wanted and self._api:
+            self._api.close()
+            self._api = None
 
     def _fetching(self, model_id: str) -> bool:
         return bool(self._fetch and self._fetch["id"] == model_id)
