@@ -53,6 +53,7 @@ To use Gemini instead of the local models, choose **Gemini** in Settings and ent
 - **Models:** what suits this computer, downloading, and importing.
 - **History:** every executed action, with search.
 - **Memory:** what MeMo remembers; add or forget facts.
+- **Access:** for each kind of action choose Normal (safe actions run at once), Ask or Off.
 - **Settings:** theme, accent color, text size, animations; wake word, name, microphone, sensitivity; approval time, tray and start with Windows; AI mode, language and graphics card.
 
 ## Operating system notes

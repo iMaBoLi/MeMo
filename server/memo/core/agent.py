@@ -39,6 +39,7 @@ class Agent:
         confirm: Confirm,
         notify: Notify,
         facts: Callable[[], list[str]] = list,
+        allowed: Callable[[dict[str, Tool]], dict[str, Tool]] = dict,
     ) -> None:
         self._llm = llm
         self._tools = tools
@@ -47,6 +48,7 @@ class Agent:
         self._confirm = confirm
         self._notify = notify
         self._facts = facts
+        self._allowed = allowed  # applies the permissions the user has set now
         self._turns: list[list[Message]] = []
 
     def forget_conversation(self) -> None:
@@ -63,7 +65,7 @@ class Agent:
         # A turn joins the history only once complete, so a cancelled request never
         # leaves a tool call without its result (providers reject such histories).
         turn: list[Message] = [{"role": "user", "content": text}]
-        schemas = [tool.schema() for tool in self._tools.values()]
+        schemas = [tool.schema() for tool in self._allowed(self._tools).values()]
 
         for _ in range(MAX_STEPS):
             reply = await self._llm.complete([system, *history, *turn], schemas)
@@ -82,9 +84,12 @@ class Agent:
 
     async def _execute(self, function: dict[str, Any]) -> str:
         name = str(function.get("name"))
-        tool = self._tools.get(name)
-        if tool is None:
+        if name not in self._tools:
             return f"Error: there is no tool named '{name}'."
+        # Looked up again here: a permission may change while a request is running.
+        tool = self._allowed(self._tools).get(name)
+        if tool is None:
+            return "The user has switched this ability off in Permissions. Tell them so."
         try:
             args = tool.validate(json.loads(function.get("arguments") or "{}"))
         except (json.JSONDecodeError, ToolError) as error:

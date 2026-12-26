@@ -62,6 +62,7 @@ class Assistant:
         memory: Memory | None = None,
         language: str = "Persian",
         names: list[str] | None = None,
+        allowed: Callable[[dict[str, Tool]], dict[str, Tool]] = dict,
     ) -> None:
         self.language = language
         self._names = names or []  # empty: every sentence is a command
@@ -76,7 +77,10 @@ class Assistant:
         self._current: asyncio.Task[None] | None = None
         self._tasks: set[asyncio.Task[None]] = set()
         facts = memory.facts if memory else list
-        self._agent = Agent(llm, tools, audit, "computer", self._confirm, self._notify, facts)
+        self._allowed = allowed
+        self._agent = Agent(
+            llm, tools, audit, "computer", self._confirm, self._notify, facts, allowed
+        )
         self._loop = asyncio.new_event_loop()
         # Each item is (text, False) for a typed command or (recording, True) for audio.
         self._queue: asyncio.Queue[tuple[str, bool]] = asyncio.Queue(MAX_QUEUED)
@@ -231,8 +235,15 @@ class Assistant:
 
     async def _run_quick(self, name: str) -> None:
         action = QUICK_ACTIONS.get(name)
-        tool = self._tools.get(action[0]) if action else None
-        if not action or not tool or tool.risk_for(action[1]) != Risk.LOW:
+        tool = self._allowed(self._tools).get(action[0]) if action else None
+        # "Ask every time" raises the risk, so ask here as for a spoken command.
+        if not action or not tool:
+            self._emit("error", text="That action is switched off or not available.")
+            return
+        if tool.risk_for(action[1]) != Risk.LOW and not (
+            self._tools[action[0]].risk_for(action[1]) == Risk.LOW
+            and await self._confirm(tool.name, action[1], Risk.MEDIUM)
+        ):
             self._emit("error", text="That action is not available.")
             return
         try:

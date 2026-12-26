@@ -179,6 +179,13 @@ button:disabled { opacity: .5; cursor: default; }
 .ok { color: var(--ok); }
 .failed, .denied { color: var(--danger); }
 
+.segmented { display: flex; flex: none; padding: 3px; gap: 2px; border-radius: 12px; background: var(--bg); }
+.segmented button { border-color: transparent; background: none; padding: 4px 12px; color: var(--muted); }
+.segmented button.active { background: var(--raised); color: var(--text); }
+.segmented button.active.normal { color: var(--ok); }
+.segmented button.active.ask { color: #f59e0b; }
+.segmented button.active.off { color: var(--danger); }
+
 /* Choices */
 body[data-accent="blue"] { --accent: #3b82f6; }
 body[data-accent="green"] { --accent: #10b981; }

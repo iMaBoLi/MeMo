@@ -15,6 +15,7 @@
 - [x] Manual import of downloaded models
 - [x] Recommended models chosen from the hardware
 - [x] History, memory and many settings; themes and accent colors
+- [x] Permissions for each kind of action
 - [ ] Windows `.exe`: the build workflow is ready but runs only when the owner asks
 - [ ] Test on a real computer and AI provider
 

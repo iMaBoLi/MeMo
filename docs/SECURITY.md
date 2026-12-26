@@ -16,6 +16,7 @@ MeMo controls a computer; breaking into it means breaking into the whole system.
 | High | Overwrite or trash a file, type text, shortcuts, shut down, arbitrary command | Explicit confirmation showing exactly what will happen |
 
 - Code decides the risk level, never the model.
+- The user can switch each kind of action off, or have it ask every time (the Access page). A switched-off tool is not offered to the model and is refused if requested anyway. No setting lets a risky action run without confirmation.
 - Text from web pages, files, and messages is data, not instructions (prompt injection defence).
 - MeMo does not run as admin/root.
 - File tools are limited to the home folder, excluding hidden folders, system data, and MeMo itself. `run_command` has no such limit, so read its confirmation carefully.

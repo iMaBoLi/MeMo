@@ -222,6 +222,35 @@ async function showFacts() {
   $("facts").replaceChildren(...(rows.length ? rows : [emptyRow("Nothing remembered yet.")]));
 }
 
+const LEVELS = [["normal", "Normal"], ["ask", "Ask"], ["off", "Off"]];
+
+async function setPermission(groups, level) {
+  for (const group of groups) await api.set_permission(group, level);
+  showPermissions();
+}
+
+async function showPermissions() {
+  const groups = (await api.permissions()) || [];
+  const rows = groups.map((group) => {
+    const row = element("div", "", "row");
+    const label = element("span", group.title);
+    label.append(element("small", group.description));
+    const choice = element("div", "", "segmented");
+    for (const [level, text] of LEVELS) {
+      const button = element("button", text, group.level === level ? `active ${level}` : "");
+      button.setAttribute("aria-pressed", String(group.level === level));
+      button.onclick = () => setPermission([group.id], level);
+      choice.append(button);
+    }
+    row.append(label, choice);
+    return row;
+  });
+  $("permissions").replaceChildren(...rows);
+  for (const button of document.querySelectorAll("[data-all]")) {
+    button.onclick = () => setPermission(groups.map((group) => group.id), button.dataset.all);
+  }
+}
+
 function element(tag, text, className = "") {
   const made = document.createElement(tag);
   made.textContent = text;
@@ -275,7 +304,8 @@ function show(name) {
     section.hidden = section.id !== `view-${name}`;
   }
   if (!state) return;
-  const load = { settings: fillSettings, models: showModels, history: showHistory, memory: showFacts };
+  const load = { settings: fillSettings, models: showModels, history: showHistory, memory: showFacts,
+    permissions: showPermissions };
   load[name]?.();
 }
 

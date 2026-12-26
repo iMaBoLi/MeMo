@@ -9,7 +9,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from memo import __version__, autostart, config, hardware, importing, preferences
+from memo import __version__, autostart, config, hardware, importing, permissions, preferences
 from memo.assistant import Assistant
 from memo.audio import Microphone, Segmenter, chime, input_devices
 from memo.config import STT_MODEL, STT_MODEL_EN, Settings, load_settings
@@ -73,6 +73,7 @@ class Controller:
         self._import: tuple[int, int] | None = None  # (bytes done, bytes to do)
         self._transcriber: LocalTranscriber | None = None
         self._prefs = preferences.load()
+        self._levels = permissions.load()
 
     @property
     def listening(self) -> bool:
@@ -192,6 +193,23 @@ class Controller:
         if name == "MIC_DEVICE" and self._microphone:
             self._microphone.stop()
             self.listen(self._listening)
+
+    def permissions(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": group.id,
+                "title": group.title,
+                "description": group.description,
+                "level": self._levels[group.id],
+            }
+            for group in permissions.GROUPS
+        ]
+
+    def set_permission(self, group: str, level: str) -> None:
+        if group not in self._levels or level not in permissions.LEVELS:
+            return
+        config.write({**config.read_saved(), permissions.key(group): level})
+        self._levels = permissions.load()
 
     def environment(self) -> dict[str, Any]:
         """What the settings screen needs to know about this computer."""
@@ -431,6 +449,7 @@ class Controller:
             lambda kind, data: self._emit(kind, **data),
             memory,
             settings.language,
+            allowed=lambda tools: permissions.apply(tools, self._levels),
         )
         self._microphone = Microphone(self._assistant.recording, Segmenter())
         self._transcriber = transcriber
