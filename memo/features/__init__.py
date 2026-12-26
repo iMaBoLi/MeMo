@@ -3,13 +3,16 @@
 from memo.features import (
     agents,
     analysis,
+    apistudio,
     appearance,
     appsense,
+    archive,
     backup,
     browser,
     clipboard,
     coding,
     conversion,
+    database,
     developer,
     diagnostics,
     doctor,
@@ -61,4 +64,7 @@ FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, s
             coding.Coding,
             terminal.Terminal,
             gitmanager.GitManager,
-            sandbox.Sandbox)
+            sandbox.Sandbox,
+            apistudio.ApiStudio,
+            database.Database,
+            archive.Archive)

@@ -112,6 +112,10 @@ GROUPS = (
            "git_sync")),
     Group("terminal", "Terminal and sandbox", "Run command lines, and code in a sandbox",
           ("terminal", "sandbox_run")),
+    Group("api", "API and databases", "Send web requests and read database files",
+          ("http_request", "database_query")),
+    Group("archive", "Archives", "Look at folder sizes, pack and extract archives",
+          ("analyze_folder", "extract_archive", "compress_files")),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )

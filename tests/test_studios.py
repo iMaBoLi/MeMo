@@ -349,3 +349,102 @@ def test_sandboxed_code_cannot_reach_files_or_network(home, features):
     box.run_.reader.join(10)
     assert box.run_.code != 0 and box.page()
     use(box, "clear")
+
+
+def test_requests_are_sent_chained_checked_and_shared_without_keys(home, features):
+    import json
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    seen = []
+
+    class Server(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def answer(self):
+            body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            seen.append((self.command, self.path, self.headers.get("Authorization"), body))
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"items": [{"id": 7}]}).encode())
+
+        do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = answer
+
+    server = HTTPServer(("127.0.0.1", 0), Server)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_port}"
+    api = features["api"]
+    use(api, "variables", variables=f"base={base}")
+    use(api, "send", name="list", method="GET", url="{{base}}/a?x=1", query="y=2",
+        tests="status 200\njson items.0.id == 7\ntime < 9000", save="id=items.0.id")
+    use(api, "send", name="change", method="PATCH", url="{{base}}/items/{{id}}",
+        headers="Authorization: Bearer secret1", body='{"a":1}', tests="status 201")
+    use(api, "run_all")
+    assert "2 requests, 1 failed" in api.report and api.page()
+    assert seen[0][1] == "/a?x=1&y=2" and seen[1][:3] == ("PATCH", "/items/7", "Bearer secret1")
+    path = Path(use(api, "export", path="c.json")["output"])
+    assert "secret1" not in path.read_text() and "{{authorization}}" in path.read_text()
+    use(api, "import", path="c.json")
+    server.shutdown()
+
+
+def test_database_is_read_only_until_a_change_is_confirmed(home, features):
+    import sqlite3
+
+    db = sqlite3.connect(home / "s.db")
+    db.executescript("create table t(name text, n int); insert into t values('a',1),('b',2);")
+    db.commit()
+    db.close()
+    explorer = features["database"]
+    use(explorer, "load", path="s.db")
+    use(explorer, "browse", table="t", words="b")
+    assert explorer.view[1] == [["b", 2]]
+    use(explorer, "query", sql="delete from t")
+    assert explorer.pending and "2" in call(features, "database_query", path="s.db",
+                                            sql="select count(*) from t")
+    for bad in ("delete from t", "with x as (select 1) delete from t",
+                f"attach '{home / 'o.db'}' as o"):
+        with pytest.raises(Exception, match="allowed|failed"):
+            call(features, "database_query", path="s.db", sql=bad)
+    out = use(explorer, "apply")["output"]
+    assert Path(out.split(": ", 1)[1]).exists()
+    use(explorer, "query", sql="select * from t")
+    assert explorer.view[1] == [] and explorer.page()
+
+
+def test_folders_are_analyzed_sorted_back_and_archives_opened_safely(home, features):
+    import zipfile
+
+    mess = home / "mess"
+    mess.mkdir()
+    for name, content in (("a.jpg", "same"), ("b.jpg", "same"), ("c.pdf", "other")):
+        (mess / name).write_text(content)
+    archive = features["archive"]
+    use(archive, "load", folder="mess")
+    assert "1 groups" in use(archive, "same")["message"]
+    use(archive, "report")
+    assert "Pictures: 2 files" in archive.result
+    use(archive, "sort")
+    assert (mess / "a.jpg").exists() and archive.page()
+    use(archive, "move")
+    assert (mess / "Pictures" / "a.jpg").exists() and (mess / "Documents" / "c.pdf").exists()
+    use(archive, "back")
+    assert (mess / "a.jpg").exists()
+    with zipfile.ZipFile(home / "evil.zip", "w") as made:
+        made.writestr("../escape.txt", "x")
+        made.writestr("ok/fine.txt", "y")
+    use(archive, "look", path="evil.zip")
+    use(archive, "open", path="evil.zip")
+    assert (home / "evil extracted/ok/fine.txt").read_text() == "y"
+    assert not (home / "escape.txt").exists()
+    use(archive, "pack", path="mess")
+    assert zipfile.ZipFile(home / "mess.zip").namelist()
+
+
+def test_a_file_without_an_ending_is_sorted_by_its_content(home):
+    from memo.features.archive import kind_of
+
+    (home / "scan").write_bytes(b"%PDF-1.7")
+    assert kind_of(home / "scan") == "Documents"
