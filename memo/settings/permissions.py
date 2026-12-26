@@ -61,6 +61,12 @@ GROUPS = (
         ("set_reminder", "list_reminders", "cancel_reminder"),
     ),
     Group("notes", "Notes", "Write and read quick notes", ("add_note", "read_notes")),
+    Group(
+        "tasks",
+        "Tasks",
+        "Read and change the to-do list",
+        ("add_task", "list_tasks", "finish_task"),
+    ),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )

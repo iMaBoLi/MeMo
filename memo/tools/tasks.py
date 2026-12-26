@@ -1,0 +1,141 @@
+"""The user's to-do list, with priorities and due dates, kept in a file."""
+
+import json
+import threading
+import uuid
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from memo.tools.base import Args, Risk, Tool, ToolError, obj
+
+MAX_TASKS = 500
+PRIORITIES = ("high", "normal", "low")
+_lock = threading.Lock()
+
+
+def _due(text: str) -> str:
+    if not text:
+        return ""
+    try:
+        return date.fromisoformat(text.strip()).isoformat()
+    except ValueError as error:
+        raise ToolError("The due date must be written as YYYY-MM-DD.") from error
+
+
+def _order(task: dict[str, Any]) -> tuple:
+    return task["done"], PRIORITIES.index(task["priority"]), task["due"] or "9999"
+
+
+class Tasks:
+    def __init__(self, path: Path) -> None:
+        self._path = path
+
+    def all(self) -> list[dict[str, Any]]:
+        """Unfinished first, the most important and the soonest at the top."""
+        try:
+            found = json.loads(self._path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return []
+        return sorted(found, key=_order)
+
+    def _save(self, tasks: list[dict[str, Any]]) -> None:
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        self._path.write_text(json.dumps(tasks, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def add(self, title: str, priority: str = "normal", due: str = "") -> None:
+        title = " ".join(title.split())[:300]
+        if not title:
+            raise ToolError("The task has no title.")
+        if priority not in PRIORITIES:
+            raise ToolError("The priority must be high, normal or low.")
+        task = {"id": uuid.uuid4().hex, "title": title, "priority": priority, "due": _due(due)}
+        with _lock:
+            tasks = self.all()
+            if len(tasks) >= MAX_TASKS:
+                raise ToolError("There are too many tasks. Delete some first.")
+            self._save([*tasks, {**task, "done": False, "reminded": ""}])
+
+    def change(self, task_id: str, done: bool | None = None) -> str:
+        """Mark a task done or not done; with done=None, delete it."""
+        with _lock:
+            tasks = self.all()
+            task = next((one for one in tasks if one["id"] == task_id), None)
+            if not task:
+                raise ToolError("There is no such task.")
+            if done is None:
+                tasks.remove(task)
+            else:
+                task["done"] = done
+            self._save(tasks)
+            return task["title"]
+
+    def to_remind(self, today: date) -> list[str]:
+        """Tasks that are due or late and were not mentioned yet today."""
+        day = today.isoformat()
+        with _lock:
+            tasks = self.all()
+            found = [
+                task
+                for task in tasks
+                if not task["done"] and task["due"] and task["due"] <= day != task["reminded"]
+            ]
+            for task in found:
+                task["reminded"] = day
+            if found:
+                self._save(tasks)
+            return [task["title"] for task in found]
+
+    def tools(self) -> list[Tool]:
+        def numbered() -> list[dict[str, Any]]:
+            return [task for task in self.all() if not task["done"]]
+
+        async def add_task(args: Args) -> str:
+            self.add(args["title"], args.get("priority", "normal"), args.get("due", ""))
+            return "Added the task."
+
+        async def list_tasks(args: Args) -> str:
+            today = date.today().isoformat()
+            lines = []
+            for number, task in enumerate(numbered(), 1):
+                due = f", due {task['due']}" if task["due"] else ""
+                late = " (overdue)" if task["due"] and task["due"] < today else ""
+                lines.append(f"{number}. {task['title']} [{task['priority']}{due}]{late}")
+            return "\n".join(lines) or "There are no unfinished tasks."
+
+        async def finish_task(args: Args) -> str:
+            tasks = numbered()
+            if args["number"] > len(tasks):
+                raise ToolError("There is no task with that number.")
+            return f"Done: {self.change(tasks[args['number'] - 1]['id'], True)}"
+
+        text = {"type": "string"}
+        return [
+            Tool(
+                "add_task",
+                f"Add a to-do item. due is a date as YYYY-MM-DD; today is {date.today()}.",
+                obj(
+                    ["title"],
+                    title=text,
+                    priority={"type": "string", "enum": list(PRIORITIES)},
+                    due=text,
+                ),
+                Risk.LOW,
+                add_task,
+            ),
+            Tool(
+                "list_tasks",
+                "List unfinished tasks.",
+                obj(),
+                Risk.LOW,
+                list_tasks,
+                parallel=True,
+            ),
+            Tool(
+                "finish_task",
+                "Mark a task done, by its number in the list.",
+                obj(["number"], number={"type": "integer", "minimum": 1}),
+                Risk.LOW,
+                finish_task,
+            ),
+        ]

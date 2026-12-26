@@ -433,6 +433,12 @@ input[type="search"] { min-width: 0; }
 .approved { color: var(--accent-2); }
 .dot.approved { background: var(--accent-2); }
 
+.rows li.finished b { text-decoration: line-through; color: var(--muted); }
+.rows li[data-priority="high"]:not(.finished) { border-inline-start: 4px solid var(--danger); }
+.rows b { display: block; font-weight: 600; }
+#task-add .grow, #schedule-add .grow { min-width: 200px; }
+#schedule-result:empty { display: none; }
+
 /* Skeletons while something is being asked for */
 .skeleton { position: relative; overflow: hidden; border-radius: var(--radius-s); background: var(--raised); }
 .model.skeleton { min-height: 180px; border-radius: var(--radius); }

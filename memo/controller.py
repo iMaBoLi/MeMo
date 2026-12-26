@@ -7,6 +7,7 @@ import threading
 import webbrowser
 from collections import deque
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,7 @@ from memo.assistant import Assistant
 from memo.commands import instant, library, routines
 from memo.core.audit import AuditLog
 from memo.core.commands_log import CommandLog
+from memo.core.schedules import ScheduleProblem, Schedules
 from memo.core.undo import UndoProblem
 from memo.settings import config, permissions, preferences, settings_file
 from memo.settings.config import Settings, load_settings
@@ -29,6 +31,7 @@ from memo.tools.notes import note_tools
 from memo.tools.process import current_os
 from memo.tools.reminders import Reminders
 from memo.tools.screen import screen_tool, screenshot_tool
+from memo.tools.tasks import Tasks
 from memo.voice import languages
 from memo.voice.audio import Microphone, Segmenter, chime, input_devices
 from memo.voice.speech import LocalTranscriber
@@ -365,6 +368,36 @@ class Controller:
             "recent": self.history()[:RECENT_SHOWN],
         }
 
+    def tasks(self) -> list[dict[str, Any]]:
+        return self._tasks().all()
+
+    def add_task(self, title: str, priority: str, due: str) -> str:
+        """Return "" or why the task was not added."""
+        try:
+            self._tasks().add(str(title), str(priority), str(due))
+        except files.ToolError as error:
+            return str(error)
+        return ""
+
+    def change_task(self, task_id: str, done: bool | None = None) -> None:
+        try:
+            self._tasks().change(str(task_id), done if done is None else done is True)
+        except files.ToolError:
+            log.debug("The task is already gone")
+
+    def schedules(self) -> list[dict[str, Any]]:
+        return self._schedules().all()
+
+    def add_schedule(self, command: str, kind: str, value: str) -> str:
+        try:
+            self._schedules().add(str(command), str(kind), str(value))
+        except ScheduleProblem as error:
+            return str(error)
+        return ""
+
+    def change_schedule(self, item_id: str, enabled: bool | None = None) -> None:
+        self._schedules().change(str(item_id), enabled if enabled is None else enabled is True)
+
     def facts(self) -> list[str]:
         return self._memory().facts()
 
@@ -556,9 +589,26 @@ class Controller:
                 return
             for text in due:
                 self._emit("reminder", text=text)
+            self._tick()
 
     def _commands(self) -> CommandLog:
         return CommandLog(load_settings().data_dir / "logs" / "commands.log")
+
+    def _tasks(self) -> Tasks:
+        return Tasks(load_settings().data_dir / "data" / "tasks.json")
+
+    def _schedules(self) -> Schedules:
+        return Schedules(load_settings().data_dir / "data" / "schedules.json")
+
+    def _tick(self) -> None:
+        """Once a second while running: tasks that became due, and scheduled commands."""
+        try:
+            for title in self._tasks().to_remind(date.today()):
+                self._emit("reminder", text=title)
+            for command in self._schedules().due():
+                self.command(command)
+        except (OSError, ValueError, KeyError, TypeError):
+            log.warning("Could not read the tasks or schedules", exc_info=True)
 
     def _memory(self) -> Memory:
         return Memory(load_settings().data_dir / "data" / "memory.json")
@@ -677,7 +727,8 @@ class Controller:
         commands = settings.data_dir / "config" / "commands.json"
         routines.create(commands)
         extra = (screen_tool(llm), screenshot_tool(data / "screenshots"), *memory.tools())
-        for tool in (*extra, *reminders.tools(), *note_tools(data / "notes.txt")):
+        listed = (*reminders.tools(), *note_tools(data / "notes.txt"), *self._tasks().tools())
+        for tool in (*extra, *listed):
             tools[tool.name] = tool
         audit = AuditLog(settings.data_dir / "logs" / "audit.log")
         self._assistant = Assistant(

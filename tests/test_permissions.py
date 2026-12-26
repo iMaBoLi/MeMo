@@ -9,6 +9,7 @@ from memo.tools.memory import Memory
 from memo.tools.notes import note_tools
 from memo.tools.reminders import Reminders
 from memo.tools.screen import screenshot_tool
+from memo.tools.tasks import Tasks
 
 
 def levels(**chosen):
@@ -18,6 +19,7 @@ def levels(**chosen):
 def test_every_tool_belongs_to_a_group(tmp_path):
     added = [*Memory(tmp_path / "m").tools(), *note_tools(tmp_path / "n")]
     added += [*Reminders(tmp_path / "r").tools(), screenshot_tool(tmp_path)]
+    added += Tasks(tmp_path / "t").tools()
     names = {*all_tools(), "see_screen", *(tool.name for tool in added)}
     assert names == {tool for group in permissions.GROUPS for tool in group.tools}
 
