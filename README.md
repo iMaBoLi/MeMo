@@ -18,7 +18,7 @@ The models are not inside the program; MeMo downloads them on first run.
 
 ## Safety
 
-- Risky actions (shut down, delete or overwrite files, type keys, run programs) always ask first.
+- Risky actions always ask first. For critical ones (shut down, delete or overwrite files, type keys, run programs) a simple «بله» is not enough: click Approve or say «تأیید».
 - Code decides what is risky, never the model, and no setting switches the question off.
 - File tools stay inside your home folder and never touch MeMo itself.
 - Do not run MeMo as administrator.

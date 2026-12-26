@@ -46,7 +46,16 @@ function handle(event) {
   } else if (event.kind === "confirm") {
     confirmId = event.id;
     $("confirm-title").textContent = `Allow ${readable(event.tool)}?`;
-    $("confirm-risk").textContent = `${event.risk} risk`;
+    const critical = event.risk === "high";
+    $("confirm-risk").textContent = critical ? "Critical action" : `${event.risk} risk`;
+    $("confirm").classList.toggle("critical", critical);
+    let how = "Say yes or no (بله / نه), or choose:";
+    if (critical) {
+      how = state.prefs.CRITICAL_CONFIRM === "click"
+        ? "Only a click on Approve allows this. Say «نه» to cancel."
+        : "A simple yes is not enough: say «تأیید» or click Approve. Say «نه» to cancel.";
+    }
+    $("confirm-how").textContent = how;
     $("confirm-args").textContent = JSON.stringify(event.args, null, 2);
     $("confirm").showModal();
   } else if (event.kind === "imported") {

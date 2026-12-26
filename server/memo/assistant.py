@@ -28,7 +28,36 @@ MAX_TEXT = 2000
 CONFIRM_SECONDS = 60
 FOLLOW_UP_SECONDS = 15  # after a command, the name is not needed for this long
 YES = {"بله", "آره", "اره", "تایید", "تأیید", "باشه", "yes", "yeah", "approve", "confirm"}
-NO = {"نه", "خیر", "لغو", "نکن", "no", "cancel", "deny", "stop"}
+NO = {
+    "نه",
+    "خیر",
+    "لغو",
+    "نکن",
+    "نمی",
+    "نمیکنم",
+    "no",
+    "not",
+    "don",
+    "dont",
+    "cancel",
+    "deny",
+    "stop",
+}
+# A critical action needs one of these whole sentences: a stray "yes" is not enough.
+CRITICAL_YES = {
+    "تایید",
+    "تأیید",
+    "تایید میکنم",
+    "تأیید میکنم",
+    "بله تایید",
+    "بله تأیید",
+    "بله تایید میکنم",
+    "بله تأیید میکنم",
+    "confirm",
+    "i confirm",
+    "yes confirm",
+    "yes i confirm",
+}
 # Buttons that run a tool directly, with no AI request and so no delay.
 # Only harmless tools may appear here, because they are not confirmed.
 QUICK_ACTIONS: dict[str, tuple[str, Args]] = {
@@ -44,12 +73,14 @@ QUICK_ACTIONS: dict[str, tuple[str, Args]] = {
 Emit = Callable[[str, dict[str, Any]], None]
 
 
-def spoken_answer(text: str) -> bool | None:
-    """Read a spoken yes or no; None when it is neither or both."""
-    words = set(re.sub(r"[^\w\s]", " ", text.lower()).split())
-    if words & NO:
+def spoken_answer(text: str, critical: bool = False) -> bool | None:
+    """Read a spoken yes or no; None when it is neither."""
+    words = re.sub(r"[^\w\s]", " ", text.lower().replace("\u200c", "")).split()
+    if NO & set(words):
         return False
-    return True if words & YES and len(words) <= 3 else None
+    if critical:
+        return True if " ".join(words) in CRITICAL_YES else None
+    return True if YES & set(words) and len(words) <= 3 else None
 
 
 class Assistant:
@@ -74,6 +105,8 @@ class Assistant:
         self._audit = audit
         self._emit_to = emit
         self._pending: dict[str, asyncio.Future[bool]] = {}
+        self._critical: set[str] = set()  # requests that are high risk
+        self.voice_approves_critical = True  # otherwise only a click on screen does
         self._current: asyncio.Task[None] | None = None
         self._tasks: set[asyncio.Task[None]] = set()
         facts = memory.facts if memory else list
@@ -187,7 +220,10 @@ class Assistant:
 
     async def _hear_answer(self, wav: str, request: str) -> None:
         with contextlib.suppress(LLMError):
-            answer = spoken_answer(await self._llm.transcribe(wav, self.language))
+            critical = request in self._critical
+            answer = spoken_answer(await self._llm.transcribe(wav, self.language), critical)
+            if answer and critical and not self.voice_approves_critical:
+                return
             if answer is not None:
                 self._resolve(request, answer)
 
@@ -200,6 +236,8 @@ class Assistant:
         request = uuid.uuid4().hex
         answer: asyncio.Future[bool] = self._loop.create_future()
         self._pending[request] = answer
+        if risk >= Risk.HIGH:
+            self._critical.add(request)
         try:
             self._emit("confirm", id=request, tool=tool, args=args, risk=risk.name.lower())
             return await asyncio.wait_for(answer, self.confirm_seconds)
@@ -207,6 +245,7 @@ class Assistant:
             return False
         finally:
             self._pending.pop(request, None)
+            self._critical.discard(request)
             self._emit("confirm_closed", id=request)
 
     async def _notify(self, tool: str, args: Args) -> None:

@@ -17,6 +17,7 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "MIC_DEVICE": ("", None),  # empty: the system's default microphone
     "MIC_SENSITIVITY": ("normal", ("low", "normal", "high")),
     "PAUSE": ("normal", ("short", "normal", "long")),
+    "CRITICAL_CONFIRM": ("voice", ("voice", "click")),
     "CONFIRM_SECONDS": ("60", ("15", "30", "60", "120")),
     "CLOSE_TO_TRAY": ("on", ON_OFF),
     "AUTOSTART": ("off", ON_OFF),

@@ -17,7 +17,7 @@ CALL = {
 
 class FakeLLM:
     async def transcribe(self, data, language):
-        return {"quiet": "", "yes": "بله"}.get(data, f"heard {language}")
+        return {"quiet": "", "yes": "تأیید"}.get(data, f"heard {language}")
 
     async def complete(self, messages, tools):
         return {"content": "done"} if messages[-1]["role"] == "tool" else CALL
@@ -120,3 +120,11 @@ def test_live_text_is_shown_while_speaking(setup):
     assistant.partial("half a sentence")
     assert wait_for("partial") == {"text": "heard Persian"}
     assert not ran
+
+
+@pytest.mark.parametrize(
+    "text,answer",
+    [("بله", None), ("yes", None), ("تأیید می‌کنم", True), ("تایید نمی‌کنم", False), ("نه", False)],
+)
+def test_a_critical_action_needs_an_explicit_answer(text, answer):
+    assert spoken_answer(text, critical=True) is answer

@@ -200,6 +200,9 @@
 
         <div class="card group">
           <h2>General</h2>
+          <label class="row"><span>Critical actions<small>Shutting down, deleting, typing, running programs</small></span>
+            <select data-pref="CRITICAL_CONFIRM"><option value="voice">Click, or say «تأیید»</option><option value="click">Click only</option></select>
+          </label>
           <label class="row">Wait for my approval
             <select data-pref="CONFIRM_SECONDS"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
           </label>
@@ -235,7 +238,7 @@
     <h2 id="confirm-title"></h2>
     <span id="confirm-risk" class="chip"></span>
     <pre id="confirm-args"></pre>
-    <p class="muted">Say yes or no (<bdi>بله / نه</bdi>), or choose:</p>
+    <p id="confirm-how" class="muted" dir="auto"></p>
     <div class="actions">
       <button id="deny">Deny</button>
       <button id="approve" class="primary">Approve</button>
