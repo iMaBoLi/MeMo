@@ -9,7 +9,7 @@ from typing import Any
 from memo.ai.client import LLMClient, Message
 from memo.commands import instant
 from memo.core.audit import AuditLog
-from memo.tools import control
+from memo.tools import control, watch
 from memo.tools.base import Args, Risk, Tool, ToolError
 from memo.tools.process import current_os
 
@@ -58,8 +58,11 @@ class Agent:
         allowed: Callable[[dict[str, Tool]], dict[str, Tool]] = dict,
         routines: Callable[[str], list[tuple[str, Args]]] = lambda text: [],
         capture: Callable[[], str] = control.capture_url,
+        sample: watch.Sample = watch.grab,
     ) -> None:
         self._capture = capture
+        self._sample = sample
+        self._shown: bytes | None = None  # how the screen looked in the last picture sent
         self._routines = routines  # the user's own commands
         self._llm = llm
         self._tools = tools
@@ -77,6 +80,7 @@ class Agent:
     async def handle(self, text: str) -> str:
         """Carry out one spoken request and return the reply."""
         control.reset_monitor()
+        self._shown = None
         if steps := self._routines(text):
             return await self._run_routine(text, steps)
         if (quick := instant.match(text, current_os())) and quick.tool in self._tools:
@@ -118,7 +122,16 @@ class Agent:
         """Add a picture of the screen as it is now; older pictures are dropped."""
         if "look_at_screen" not in self._allowed(self._tools):
             return
-        await asyncio.sleep(0.5)  # let the screen react
+        try:
+            seen = await watch.settled(self._sample)
+        except Exception:  # without samples, fall back to a short pause
+            log.debug("Could not watch the screen", exc_info=True)
+            await asyncio.sleep(0.5)
+            seen = None
+        # The same picture again would only cost the model time.
+        if seen and self._shown and _seen(turn) and not watch.changed(self._shown, seen):
+            turn.append({"role": "user", "content": "The screen has not changed."})
+            return
         try:
             url = await asyncio.to_thread(self._capture)
         except Exception:  # capture raises platform-specific errors
@@ -126,6 +139,7 @@ class Agent:
             turn.append({"role": "user", "content": "The screen could not be captured."})
             return
         _forget_pictures(turn)
+        self._shown = seen
         content = [
             {"type": "text", "text": f"The screen now{control.screen_label()}:"},
             {"type": "image_url", "image_url": {"url": url}},

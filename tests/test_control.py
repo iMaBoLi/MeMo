@@ -5,7 +5,7 @@ import pytest
 
 from memo.core.agent import Agent
 from memo.core.audit import AuditLog
-from memo.tools import all_tools, control
+from memo.tools import all_tools, control, watch
 from memo.tools.base import Risk, ToolError
 
 MONITOR = {"left": 0, "top": 0, "width": 1920, "height": 1080}
@@ -63,6 +63,7 @@ def test_the_model_sees_only_the_latest_picture(tmp_path):
     agent = Agent(
         Model(), all_tools(), AuditLog(tmp_path / "log"), "computer", yes, quiet,
         capture=lambda: "data:image/jpeg;base64,",
+        sample=iter([bytes([n]) * 100 for n in (0, 0, 200, 200)]).__next__,
     )
     assert asyncio.run(agent.handle("look at it")) == "ok"
     assert seen == [0, 1, 1]
@@ -108,3 +109,49 @@ def test_only_a_corner_stops(monkeypatch, pointer, stops):
             control.check_takeover()
     else:
         control.check_takeover()
+
+
+def frames(*levels):
+    """Samples of a screen of one grey level each; the last one stays."""
+    left = [bytes([level]) * 100 for level in levels]
+    return lambda: left.pop(0) if len(left) > 1 else left[0]
+
+
+def test_small_noise_is_not_a_change():
+    still = bytes(1000)
+    assert not watch.changed(still, bytes([10]) * 1000)
+    assert not watch.changed(still, bytes([255]) * 3 + bytes(997))  # a cursor
+    assert watch.changed(still, bytes([255]) * 50 + bytes(950))
+
+
+def test_waits_until_the_screen_stops_moving():
+    seen = asyncio.run(watch.settled(frames(0, 80, 160, 250), interval=0.001))
+    assert seen == bytes([250]) * 100
+
+
+def test_watches_for_a_change(monkeypatch):
+    monkeypatch.setattr(control, "check_takeover", lambda: None)
+    assert asyncio.run(watch.until_changed(1, frames(0, 0, 200), interval=0.001))
+    assert not asyncio.run(watch.until_changed(0.02, frames(0), interval=0.005))
+
+
+def test_an_unchanged_screen_is_not_sent_again(tmp_path):
+    sent = []
+
+    class Model:
+        replies = [tool_call("look_at_screen", {}), tool_call("look_at_screen", {}), {"content": "ok"}]
+
+        async def complete(self, messages, tools):
+            sent.append(messages[-1]["content"])
+            return self.replies.pop(0)
+
+    async def yes(*args):
+        return True
+
+    captures = []
+    agent = Agent(
+        Model(), all_tools(), AuditLog(tmp_path / "log"), "computer", yes, yes,
+        capture=lambda: captures.append(1) or "data:,", sample=frames(5),
+    )
+    asyncio.run(agent.handle("look"))
+    assert len(captures) == 1 and sent[-1] == "The screen has not changed."

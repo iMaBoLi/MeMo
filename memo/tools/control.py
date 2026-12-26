@@ -21,7 +21,7 @@ CORNER = 5  # pixels
 # After one of these the model is shown the screen again.
 SEEING = frozenset(
     {"look_at_screen", "switch_monitor", "click", "scroll", "drag", "wait", "type_text",
-     "press_keys", "open_app", "open_url"}
+     "press_keys", "open_app", "open_url", "wait_for_change"}
 )
 # Windows that run whatever is typed into them.
 SHELLS = ("cmd", "powershell", "pwsh", "windowsterminal", "conhost", "terminal", "konsole",
@@ -188,6 +188,7 @@ def hands_free(tools: dict[str, Tool], on: bool) -> dict[str, Tool]:
         return tools
     risks = {
         "look_at_screen": lambda args: Risk.LOW,
+        "wait_for_change": lambda args: Risk.LOW,
         "see_screen": lambda args: Risk.LOW,
         "click": click_risk,
         "scroll": lambda args: Risk.LOW,
@@ -288,6 +289,19 @@ async def wait(args: Args) -> str:
     return "Waited."
 
 
+async def wait_for_change(args: Args) -> str:
+    from memo.tools import watch
+
+    check_takeover()
+    try:
+        moved = await watch.until_changed(args["seconds"])
+    except Stopped:
+        raise
+    except Exception as error:  # mss raises platform-specific errors
+        raise ToolError("Could not watch the screen.") from error
+    return "The screen changed." if moved else "Nothing on the screen changed."
+
+
 _AT = {"type": "integer", "minimum": 0, "maximum": GRID}
 _TARGET = {"type": "string"}
 TOOLS = [
@@ -342,5 +356,13 @@ TOOLS = [
         obj(["seconds"], seconds={"type": "integer", "minimum": 1, "maximum": 30}),
         Risk.LOW,
         wait,
+    ),
+    Tool(
+        "wait_for_change",
+        "Watch the screen until something changes, such as a download finishing or a "
+        "reply arriving. Use it instead of looking again and again.",
+        obj(["seconds"], seconds={"type": "integer", "minimum": 1, "maximum": 600}),
+        Risk.LOW,
+        wait_for_change,
     ),
 ]
