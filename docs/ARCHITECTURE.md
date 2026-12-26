@@ -9,7 +9,7 @@
 | Phone client | Capture voice, show replies, collect confirmations | PWA (no app store needed) |
 | Computer server | Authentication, receiving commands, running the agent loop | Python, FastAPI, WebSocket |
 | Speech to text | Turn Persian speech into text | faster-whisper with a Persian Whisper model on the computer (default), or the browser's recognition |
-| Assistant brain | Understand the request and choose a tool | Qwen3.5 4B in Ollama through its OpenAI-compatible API; Gemini is optional |
+| Assistant brain | Understand the request and choose a tool | Qwen3.5 4B served by llama.cpp, which MeMo downloads and runs itself; Gemini is optional |
 | Tools | Do the work on the computer | One independent module per capability |
 | Text to speech | Read replies aloud | Browser speech synthesis |
 

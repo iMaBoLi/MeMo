@@ -47,5 +47,5 @@ def test_local_models_are_the_default(monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "gemini-helium")  # left over from the online setup
     settings = load_settings()
     assert settings.local
-    assert settings.llm_base_url == "http://127.0.0.1:11434/v1/"
+    assert not settings.llm_base_url  # set when the local engine starts
     assert settings.llm_model == "memo-assistant"

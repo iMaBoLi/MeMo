@@ -10,7 +10,7 @@ import segno
 
 from memo.api.auth import DeviceStore
 from memo.config import ROOT, Settings, load_settings
-from memo.llm import ollama
+from memo.llm import engine
 from memo.llm.client import split_keys
 from memo.llm.speech import LocalTranscriber
 from memo.network import lan_addresses
@@ -88,9 +88,8 @@ def pair(settings: Settings, store: DeviceStore, name: str) -> None:
 def prepare_local(settings: Settings) -> None:
     """Download whatever the two local models are still missing."""
     try:
-        ollama.ensure_running(settings.ollama_url)
-        ollama.ensure_model(settings.ollama_url, settings.local_model)
-    except ollama.OllamaError as error:
+        engine.prepare(settings.data_dir, settings.local_model, settings.local_gpu)
+    except engine.EngineError as error:
         sys.exit(str(error))
     print("Loading the speech model (the first time downloads about 800 MB).")
     speech = LocalTranscriber(settings.stt_model, settings.stt_model_en, settings.stt_device)

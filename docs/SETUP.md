@@ -5,15 +5,15 @@ You need a computer (Windows, Linux, or macOS) and a phone. Both AI models run o
 | Job | Model | Download | Notes |
 |---|---|---|---|
 | Speech to text (Persian) | [Whisper large-v3-turbo Persian, int8](https://huggingface.co/MohammadBeigi/faster-whisper-large-v3-turbo-persian-int8), run by faster-whisper | about 0.8 GB | Fine-tuned for Persian; its author reports 8.8% word error rate on a FLEURS sample |
-| Running commands | [Qwen3.5 4B](https://ollama.com/library/qwen3.5), run by Ollama | about 3.3 GB | Calls MeMo's tools and can read screenshots |
+| Running commands | [Qwen3.5 4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF), run by [llama.cpp](https://github.com/ggml-org/llama.cpp) | about 3.4 GB | Calls MeMo's tools and can read screenshots |
 
 English speech uses Whisper `small`, downloaded the first time you use it.
 
-**Recommended:** 8 GB of memory or more and about 8 GB of free disk. With less memory, set `LOCAL_MODEL=qwen3.5:2b` in `.env` (simpler, so it makes more mistakes). An NVIDIA GPU or Apple Silicon makes commands much faster; on a CPU alone, expect several seconds per command.
+**Recommended:** 8 GB of memory or more and about 8 GB of free disk. With less memory, set `LOCAL_MODEL=qwen3.5-2b` in `.env` (simpler, so it makes more mistakes). An NVIDIA GPU or Apple Silicon makes commands much faster; on a CPU alone, expect several seconds per command, or much longer on an old or low-memory computer. To use an AMD or Intel graphics card on Windows or Linux, set `LOCAL_GPU=on`. Intel-based Macs are not supported by the local model; use online mode there.
 
 ## Quick start
 
-The start script installs everything, including [Ollama](https://ollama.com). The computer and the phone must be on the **same Wi-Fi or home network**.
+No other app is needed: MeMo downloads the AI engine and models into its own data folder (`~/.memo`). The computer and the phone must be on the **same Wi-Fi or home network**.
 
 1. **Computer:** download the project (`git clone https://github.com/iMaBoLi/MeMo.git`, or **Code → Download ZIP** on GitHub).
 2. Run it:
@@ -72,9 +72,8 @@ Executed actions are logged in `~/.memo/audit.log`; memories are in `~/.memo/mem
 ## Troubleshooting
 
 - **The phone cannot open the page:** check that both are on the same Wi-Fi (not a guest network, no VPN on the phone) and that the firewall allows MeMo. If setup printed other addresses, try them.
-- **A model does not download:** both come from the internet the first time (ollama.com and huggingface.co); try with a VPN.
-- **Ollama is not installed automatically:** install it from [ollama.com/download](https://ollama.com/download), then start MeMo again.
-- **The first command after a long pause is slow:** Ollama unloads idle models; set the system variable `OLLAMA_KEEP_ALIVE=1h` and restart Ollama.
+- **A download fails:** everything comes from github.com and huggingface.co the first time; try with a VPN, then start MeMo again.
+- **The command model does not start:** see `~/.memo/engine.log`. Usually there is too little free memory (use `qwen3.5-2b`). On Windows, a missing DLL means you need the [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).
 - **HTTP 429 (online mode):** every key reached its rate limit. Wait, add a key from another project, or check your plan in AI Studio.
 - **Model not found (HTTP 404, online mode):** set `LLM_MODEL` in `.env` to a model listed in AI Studio.
 - **Online replies are slow or too simple:** `LLM_THINKING` in `.env` (`minimal`, `low`, `medium`, `high`) trades speed for reasoning.

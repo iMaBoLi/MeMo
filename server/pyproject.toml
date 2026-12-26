@@ -16,6 +16,7 @@ dependencies = [
     "cryptography>=51.0.1",
     "ifaddr>=0.2.0",
     "faster-whisper>=1.2.1",
+    "huggingface-hub>=0.30",
 ]
 
 [project.scripts]

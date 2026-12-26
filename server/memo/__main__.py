@@ -12,7 +12,7 @@ from memo.api.app import create_app
 from memo.api.auth import DeviceStore
 from memo.config import Settings, load_settings
 from memo.core.audit import AuditLog
-from memo.llm import ollama
+from memo.llm import engine
 from memo.llm.client import LLMClient
 from memo.llm.speech import LocalTranscriber
 from memo.network import ensure_certificate, lan_addresses
@@ -64,34 +64,33 @@ def main() -> None:
         serve(settings, store)
 
 
-def warm_up(settings: Settings, transcriber: LocalTranscriber) -> None:
-    """Load both models in the background so the first command is not slow."""
+def warm_up(transcriber: LocalTranscriber) -> None:
+    """Load the speech model in the background so the first sentence is not slow."""
     try:
         transcriber.load()
-        ollama.warm_up(settings.ollama_url)
     except Exception:
-        logging.exception("Could not load the local models")
-    else:
-        print("  The AI models are loaded.")
+        logging.exception("Could not load the speech model")
 
 
 def serve(settings: Settings, store: DeviceStore) -> None:
     transcriber = None
+    base_url, api_key = settings.llm_base_url, settings.llm_api_key
     if settings.local:
         try:
-            ollama.ensure_running(settings.ollama_url)
-        except ollama.OllamaError as error:
+            local = engine.start(settings.data_dir, settings.local_model, settings.local_gpu)
+        except engine.EngineError as error:
             sys.exit(str(error))
+        base_url, api_key = f"{local.url}/v1/", local.api_key
         transcriber = LocalTranscriber(
             settings.stt_model, settings.stt_model_en, settings.stt_device
         )
-        threading.Thread(target=warm_up, args=(settings, transcriber), daemon=True).start()
+        threading.Thread(target=warm_up, args=(transcriber,), daemon=True).start()
     elif not settings.llm_api_key:
         sys.exit("No API key. Run: uv run memo setup")
     logging.basicConfig(level=logging.INFO)
     llm = LLMClient(
-        settings.llm_base_url,
-        settings.llm_api_key,
+        base_url,
+        api_key,
         settings.llm_model,
         transcribe_model=settings.transcribe_model,
         thinking=settings.thinking,

@@ -1,10 +1,8 @@
 import asyncio
-import json
 
-import httpx
 import pytest
 
-from memo.llm import ollama
+from memo.llm import engine
 from memo.llm.client import LLMClient
 
 
@@ -17,20 +15,39 @@ def test_recordings_go_to_the_local_transcriber():
     assert asyncio.run(client.transcribe("UklGR", "Persian")) == "UklGR Persian"
 
 
-def test_model_is_downloaded_once_then_configured(monkeypatch):
-    calls = []
-    installed = {"models": []}
-    monkeypatch.setattr(ollama.httpx, "get", lambda url, **_: httpx.Response(200, json=installed))
-    monkeypatch.setattr(ollama, "_stream", lambda url, path, body: calls.append((path, body)))
-    ollama.ensure_model("http://x", "qwen3.5:4b")
-    installed["models"] = [{"name": "qwen3.5:4b"}]
-    ollama.ensure_model("http://x", "qwen3.5:4b")
-    assert [path for path, _ in calls] == ["/api/pull", "/api/create", "/api/create"]
-    assert json.dumps(calls[-1][1]).count("qwen3.5:4b") == 1
+def test_both_spellings_of_a_model_name_work():
+    assert engine.find_model("qwen3.5:2b") == engine.find_model("qwen3.5-2b")
+    with pytest.raises(engine.EngineError, match="Unknown LOCAL_MODEL"):
+        engine.find_model("llama")
 
 
-def test_missing_ollama_is_explained(monkeypatch):
-    monkeypatch.setattr(ollama, "is_running", lambda url: False)
-    monkeypatch.setattr(ollama, "find_program", lambda: None)
-    with pytest.raises(ollama.OllamaError, match="ollama.com/download"):
-        ollama.ensure_running("http://x")
+def test_engine_package_matches_the_computer(monkeypatch):
+    monkeypatch.setattr(engine.sys, "platform", "win32")
+    monkeypatch.setattr(engine.platform, "machine", lambda: "AMD64")
+    assert engine.package(False)[0].endswith("win-cpu-x64.zip")
+    assert engine.package(True)[0].endswith("win-vulkan-x64.zip")
+    monkeypatch.setattr(engine.sys, "platform", "darwin")
+    monkeypatch.setattr(engine.platform, "machine", lambda: "x86_64")
+    with pytest.raises(engine.EngineError, match="does not support"):
+        engine.package(False)
+
+
+def test_damaged_engine_download_is_rejected(tmp_path, monkeypatch):
+    class Response:
+        headers: dict = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def raise_for_status(self):
+            pass
+
+        def iter_bytes(self, _):
+            yield b"not the engine"
+
+    monkeypatch.setattr(engine.httpx, "stream", lambda *a, **k: Response())
+    with pytest.raises(engine.EngineError, match="damaged"):
+        engine.ensure_engine(tmp_path, gpu=False)
