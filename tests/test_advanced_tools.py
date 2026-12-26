@@ -26,7 +26,7 @@ def test_own_folder_is_forbidden(home, monkeypatch):
     (home / "MeMo").mkdir()
     monkeypatch.setattr(files, "protected_paths", lambda: [home / "MeMo"])
     with pytest.raises(ToolError):
-        files.resolve("MeMo/server/memo/__main__.py")
+        files.resolve("MeMo/memo/__main__.py")
 
 
 def test_write_read_list(home):

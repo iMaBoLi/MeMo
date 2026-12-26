@@ -1,19 +1,16 @@
-.env
-portable/
 __pycache__/
 *.py[cod]
 .venv/
 .pytest_cache/
 .ruff_cache/
-node_modules/
-dist/
+
+# What builds and runs create
 build/
+dist/
+portable/
+*.spec
 *.log
-*.wav
-*.mp3
-*.ogg
-*.webm
+selftest.txt
+
 .DS_Store
 Thumbs.db
-selftest.txt
-*.spec
