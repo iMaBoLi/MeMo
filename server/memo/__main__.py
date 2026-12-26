@@ -47,6 +47,7 @@ def main() -> None:
 
     import webview
 
+    from memo import preferences
     from memo.background import SingleInstance, add_tray, show
     from memo.controller import Controller
 
@@ -54,8 +55,15 @@ def main() -> None:
     if not instance.first:
         return  # the running MeMo has been asked to show itself
     controller = Controller()
+    hidden = "--background" in sys.argv and sys.platform == "win32"
     window = webview.create_window(
-        "MeMo", str(UI), js_api=controller, width=980, height=700, min_size=(420, 560)
+        "MeMo",
+        str(UI),
+        js_api=controller,
+        width=1080,
+        height=740,
+        min_size=(420, 560),
+        hidden=hidden,
     )
     instance.on_show = controller.on_attention = lambda: show(window)
 
@@ -65,7 +73,7 @@ def main() -> None:
 
     controller.pick_paths = pick_paths
     controller.open()
-    add_tray(window, controller)
+    add_tray(window, controller, lambda: preferences.load()["CLOSE_TO_TRAY"] == "on")
     try:
         webview.start()
     finally:

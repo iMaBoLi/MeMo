@@ -1,15 +1,17 @@
 """Everything the window can ask for: download, start, listen, and run commands."""
 
+import json
 import logging
 import threading
+import webbrowser
 from collections import deque
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from memo import config, hardware, importing
+from memo import __version__, autostart, config, hardware, importing, preferences
 from memo.assistant import Assistant
-from memo.audio import Microphone, chime
+from memo.audio import Microphone, Segmenter, chime, input_devices
 from memo.config import STT_MODEL, STT_MODEL_EN, Settings, load_settings
 from memo.core.audit import AuditLog
 from memo.download import DownloadError, download
@@ -21,6 +23,8 @@ from memo.tools import all_tools
 from memo.tools.memory import Memory
 from memo.tools.screen import screen_tool
 from memo.wake import split_names
+
+HISTORY_SHOWN = 200
 
 log = logging.getLogger(__name__)
 
@@ -67,6 +71,8 @@ class Controller:
         # Set by the window: show a file picker and return the chosen paths.
         self.pick_paths: Callable[[bool], list[str]] = lambda folder: []
         self._import: tuple[int, int] | None = None  # (bytes done, bytes to do)
+        self._transcriber: LocalTranscriber | None = None
+        self._prefs = preferences.load()
 
     @property
     def listening(self) -> bool:
@@ -101,10 +107,9 @@ class Controller:
                 "speech": settings.stt_model,
                 "gpu": settings.local_gpu,
                 "language": settings.language,
-                "wake": settings.wake,
-                "name": settings.wake_name,
                 "keys": 0 if settings.local else len(split_keys(settings.llm_api_key)),
             },
+            "prefs": self._prefs,
             "events": events,
         }
 
@@ -171,6 +176,66 @@ class Controller:
         )
         self._restart({"MEMO_AI": "local", "LOCAL_MODEL": best.llm, "STT_MODEL": best.speech})
         self.install()
+
+    def set_preference(self, name: str, value: str) -> None:
+        """Save one choice from the settings screen and apply it at once."""
+        if not preferences.valid(name, value):
+            return
+        config.write({**config.read_saved(), name: value})
+        self._prefs = preferences.load()
+        if name == "AUTOSTART":
+            try:
+                autostart.set_enabled(value == "on")
+            except OSError as error:
+                self._emit("error", text=f"Could not change the start-up setting: {error}")
+        self._apply_preferences()
+        if name == "MIC_DEVICE" and self._microphone:
+            self._microphone.stop()
+            self.listen(self._listening)
+
+    def environment(self) -> dict[str, Any]:
+        """What the settings screen needs to know about this computer."""
+        try:
+            microphones = list(dict.fromkeys(name for _, name in input_devices()))
+        except Exception:  # PortAudio raises its own types
+            log.warning("Could not list microphones", exc_info=True)
+            microphones = []
+        return {
+            "microphones": microphones,
+            "autostart": autostart.AVAILABLE,
+            "version": __version__,
+            "data": str(load_settings().data_dir),
+        }
+
+    def new_conversation(self) -> None:
+        if self._assistant:
+            self._assistant.new_conversation()
+
+    def history(self) -> list[dict[str, Any]]:
+        """The latest executed actions, newest first."""
+        path = load_settings().data_dir / "audit.log"
+        if not path.is_file():
+            return []
+        with path.open(encoding="utf-8") as file:
+            lines = deque(file, maxlen=HISTORY_SHOWN)
+        return [json.loads(line) for line in reversed(lines) if line.startswith("{")]
+
+    def clear_history(self) -> None:
+        (load_settings().data_dir / "audit.log").unlink(missing_ok=True)
+
+    def facts(self) -> list[str]:
+        return self._memory().facts()
+
+    def add_fact(self, text: str) -> None:
+        self._memory().add(str(text))
+
+    def delete_fact(self, number: int) -> None:
+        self._memory().remove(int(number))
+
+    def open_data_folder(self) -> None:
+        folder = load_settings().data_dir
+        folder.mkdir(parents=True, exist_ok=True)
+        webbrowser.open(folder.as_uri())
 
     def install(self) -> None:
         self._begin("downloading")
@@ -261,9 +326,27 @@ class Controller:
         finally:
             self._import = None
 
+    def _memory(self) -> Memory:
+        return Memory(load_settings().data_dir / "memory.json")
+
+    def _apply_preferences(self) -> None:
+        prefs = self._prefs
+        names = split_names(prefs["WAKE_NAME"]) if prefs["WAKE_WORD"] == "on" else []
+        if self._assistant:
+            self._assistant.set_names(names)
+            self._assistant.follow_up = int(prefs["FOLLOW_UP"])
+            self._assistant.confirm_seconds = int(prefs["CONFIRM_SECONDS"])
+        if self._transcriber:
+            self._transcriber.hotwords = prefs["WAKE_NAME"] if names else None
+        if self._microphone:
+            self._microphone.device = prefs["MIC_DEVICE"]
+            segmenter = self._microphone.segmenter
+            segmenter.min_level = preferences.SENSITIVITY[prefs["MIC_SENSITIVITY"]]
+            segmenter.silence = preferences.PAUSE_SECONDS[prefs["PAUSE"]]
+
     def _emit(self, kind: str, **data: Any) -> None:
         self._events.append({"kind": kind, **data})
-        if kind == "wake":
+        if kind == "wake" and self._prefs["WAKE_SOUND"] == "on":
             try:
                 chime()
             except Exception:  # no speaker is not a reason to fail
@@ -325,8 +408,7 @@ class Controller:
             self._engine.wait_until_ready()
             base_url, api_key = f"{self._engine.url}/v1/", self._engine.api_key
             path = str(speech.folder(settings.data_dir))
-            hotwords = settings.wake_name if settings.wake else None
-            transcriber = LocalTranscriber(path, path, settings.stt_device, hotwords)
+            transcriber = LocalTranscriber(path, path, settings.stt_device)
             transcriber.load(settings.language)
         llm = LLMClient(
             base_url,
@@ -349,7 +431,8 @@ class Controller:
             lambda kind, data: self._emit(kind, **data),
             memory,
             settings.language,
-            split_names(settings.wake_name) if settings.wake else None,
         )
-        self._microphone = Microphone(self._assistant.recording)
+        self._microphone = Microphone(self._assistant.recording, Segmenter())
+        self._transcriber = transcriber
+        self._apply_preferences()
         self.listen(self._listening)

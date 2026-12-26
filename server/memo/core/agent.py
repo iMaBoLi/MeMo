@@ -49,6 +49,9 @@ class Agent:
         self._facts = facts
         self._turns: list[list[Message]] = []
 
+    def forget_conversation(self) -> None:
+        self._turns = []
+
     async def handle(self, text: str) -> str:
         """Carry out one spoken request and return the reply."""
         prompt = SYSTEM_PROMPT.format(os=current_os())

@@ -4,6 +4,7 @@ import httpx
 import pytest
 
 from memo import config, controller, download, hardware
+from memo.core.audit import AuditLog
 from memo.models import CATALOG
 
 
@@ -96,3 +97,27 @@ def test_choosing_a_model_saves_it_and_starts_the_download(monkeypatch):
     assert config.load_settings().stt_model == "whisper-medium" and started
     app.use("nope")
     assert len(started) == 1
+
+
+def test_preferences_are_validated_and_saved():
+    app = controller.Controller()
+    app.set_preference("THEME", "light")
+    app.set_preference("THEME", "neon")
+    app.set_preference("PATH", "x")
+    assert app.poll()["prefs"]["THEME"] == "light"
+    assert "PATH" not in config.read_saved()
+    config.save({"LOCAL_MODEL": "qwen3.5-2b"})  # saving the models keeps the choices
+    assert controller.Controller().poll()["prefs"]["THEME"] == "light"
+
+
+def test_memory_and_history_can_be_managed(data_dir):
+    app = controller.Controller()
+    app.add_fact("  my   editor is notepad ")
+    assert app.facts() == ["my editor is notepad"]
+    app.delete_fact(1)
+    assert app.facts() == []
+    AuditLog(data_dir / "audit.log").record("computer", "open_app", {"name": "a"}, "ok")
+    AuditLog(data_dir / "audit.log").record("computer", "power", {}, "denied")
+    assert [entry["tool"] for entry in app.history()] == ["power", "open_app"]
+    app.clear_history()
+    assert app.history() == []

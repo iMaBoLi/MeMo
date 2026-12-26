@@ -58,7 +58,8 @@ function renderOrb() {
   orb.classList.toggle("off", !state.listening);
   orb.classList.toggle("thinking", working);
   orb.style.setProperty("--level", Math.min(1, state.level * 12).toFixed(2));
-  const { wake, name } = state.settings;
+  const wake = state.prefs.WAKE_WORD === "on";
+  const name = state.prefs.WAKE_NAME;
   const waiting = wake && !state.awake;
   orb.classList.toggle("asleep", state.listening && waiting && !working);
   let title = state.awake && wake ? "I'm listening" : "Listening";
@@ -86,6 +87,7 @@ function renderImport() {
 function render() {
   const { phase } = state;
   document.body.dataset.phase = phase;
+  applyLook();
   $("status").textContent = STATUS[phase];
   $("setup").hidden = phase === "ready";
   $("home").hidden = phase !== "ready";
@@ -123,14 +125,101 @@ async function poll() {
   }
 }
 
-function fillSettings() {
+// Appearance follows the saved choices; "system" follows the operating system.
+const darkSystem = window.matchMedia("(prefers-color-scheme: dark)");
+let shownLook = "";
+
+function applyLook() {
+  const { THEME, ACCENT, TEXT_SIZE, ANIMATIONS } = state.prefs;
+  const theme = THEME === "system" ? (darkSystem.matches ? "dark" : "light") : THEME;
+  const look = [theme, ACCENT, TEXT_SIZE, ANIMATIONS].join();
+  if (look === shownLook) return;
+  shownLook = look;
+  Object.assign(document.body.dataset, {
+    theme, accent: ACCENT, size: TEXT_SIZE, motion: ANIMATIONS,
+  });
+}
+
+function showPreferences() {
+  for (const control of document.querySelectorAll("[data-pref]")) {
+    const value = state.prefs[control.dataset.pref];
+    if (control.type === "checkbox") control.checked = value === "on";
+    else control.value = value;
+  }
+  for (const button of document.querySelectorAll("[data-swatches] button")) {
+    button.classList.toggle("active", state.prefs.ACCENT === button.dataset.value);
+  }
+}
+
+async function setPreference(name, value) {
+  state.prefs[name] = value;
+  applyLook();
+  showPreferences();
+  await api.set_preference(name, value);
+}
+
+async function fillSettings() {
+  const about = await api.environment();
+  if (about) {
+    $("microphones").replaceChildren(new Option("System default", ""),
+      ...about.microphones.map((name) => new Option(name, name)));
+    for (const row of document.querySelectorAll(".windows-only")) row.hidden = !about.autostart;
+    $("version").textContent = about.version;
+    $("data-path").textContent = about.data;
+  }
+  showPreferences();
   const form = $("settings-form").elements;
   form.MEMO_AI.value = state.settings.ai;
   form.MEMO_LANGUAGE.value = state.settings.language;
-  form.WAKE_WORD.value = state.settings.wake ? "on" : "off";
-  form.WAKE_NAME.value = state.settings.name;
+  form.LOCAL_GPU.value = state.settings.gpu;
   form.LLM_API_KEY.value = "";
   form.LLM_API_KEY.placeholder = state.settings.keys ? `${state.settings.keys} saved` : "";
+}
+
+let actions = [];
+
+function emptyRow(text) {
+  const row = document.createElement("li");
+  row.className = "muted";
+  row.textContent = text;
+  return row;
+}
+
+function renderHistory() {
+  const wanted = $("history-search").value.trim().toLowerCase();
+  const rows = actions.map((entry) => {
+    const detail = Object.values(entry.args).flat().join(" ");
+    const row = element("li", "", "");
+    const what = element("div", "", "grow");
+    what.append(element("b", readable(entry.tool)), element("small", detail.slice(0, 160)));
+    what.dir = "auto";
+    const when = new Date(entry.time).toLocaleString();
+    row.append(what, element("span", entry.outcome, `chip ${entry.outcome}`), element("small", when));
+    return [`${entry.tool} ${detail}`.toLowerCase(), row];
+  }).filter(([text]) => text.includes(wanted)).map(([, row]) => row);
+  $("history").replaceChildren(...(rows.length ? rows : [emptyRow("No actions yet.")]));
+}
+
+async function showHistory() {
+  actions = (await api.history()) || [];
+  renderHistory();
+}
+
+async function showFacts() {
+  const facts = (await api.facts()) || [];
+  const rows = facts.map((fact, index) => {
+    const row = element("li", "");
+    const text = element("div", fact, "grow");
+    text.dir = "auto";
+    const remove = element("button", "Forget", "small danger");
+    remove.onclick = async () => {
+      await api.delete_fact(index + 1);
+      showFacts();
+    };
+    row.append(text, remove);
+    return row;
+  });
+  $("facts").replaceChildren(...(rows.length ? rows : [emptyRow("Nothing remembered yet.")]));
 }
 
 function element(tag, text, className = "") {
@@ -185,8 +274,9 @@ function show(name) {
   for (const section of document.querySelectorAll(".view")) {
     section.hidden = section.id !== `view-${name}`;
   }
-  if (name === "settings" && state) fillSettings();
-  if (name === "models" && state) showModels();
+  if (!state) return;
+  const load = { settings: fillSettings, models: showModels, history: showHistory, memory: showFacts };
+  load[name]?.();
 }
 
 function answer(approved) {
@@ -220,6 +310,42 @@ $("compose").onsubmit = (event) => {
   if (text) api.command(text);
   $("text").value = "";
 };
+for (const control of document.querySelectorAll("[data-pref]")) {
+  control.onchange = () => {
+    const value = control.type === "checkbox" ? (control.checked ? "on" : "off") : control.value;
+    setPreference(control.dataset.pref, value);
+  };
+}
+for (const button of document.querySelectorAll("[data-swatches] button")) {
+  button.onclick = () => setPreference(button.parentElement.dataset.swatches, button.dataset.value);
+}
+for (const button of document.querySelectorAll(".suggestions button")) {
+  button.onclick = () => api.command(button.textContent);
+}
+$("clear").onclick = () => {
+  api.new_conversation();
+  $("log").replaceChildren();
+};
+$("copy").onclick = () => {
+  const text = [...$("log").children].map((line) => line.textContent).join("\n");
+  navigator.clipboard?.writeText(text);
+};
+$("history-search").oninput = renderHistory;
+$("history-clear").onclick = async () => {
+  if (!window.confirm("Delete the whole action history?")) return;
+  await api.clear_history();
+  showHistory();
+};
+$("memory-add").onsubmit = async (event) => {
+  event.preventDefault();
+  const text = $("memory-text").value.trim();
+  if (!text) return;
+  await api.add_fact(text);
+  $("memory-text").value = "";
+  showFacts();
+};
+$("open-data").onclick = () => api.open_data_folder();
+darkSystem.onchange = () => state && applyLook();
 $("settings-form").onsubmit = async (event) => {
   event.preventDefault();
   await api.save(Object.fromEntries(new FormData($("settings-form"))));

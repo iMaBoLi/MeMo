@@ -66,6 +66,8 @@ class Assistant:
         self.language = language
         self._names = names or []  # empty: every sentence is a command
         self._awake_until = 0.0
+        self.follow_up = FOLLOW_UP_SECONDS
+        self.confirm_seconds = CONFIRM_SECONDS
         self._llm = llm
         self._tools = tools
         self._audit = audit
@@ -101,6 +103,12 @@ class Assistant:
 
     def close(self) -> None:
         self._call(self._shut_down)
+
+    def set_names(self, names: list[str]) -> None:
+        self._names = names
+
+    def new_conversation(self) -> None:
+        self._call(self._agent.forget_conversation)
 
     @property
     def awake(self) -> bool:
@@ -163,7 +171,7 @@ class Assistant:
         self._pending[request] = answer
         try:
             self._emit("confirm", id=request, tool=tool, args=args, risk=risk.name.lower())
-            return await asyncio.wait_for(answer, CONFIRM_SECONDS)
+            return await asyncio.wait_for(answer, self.confirm_seconds)
         except TimeoutError:
             return False
         finally:
@@ -195,7 +203,7 @@ class Assistant:
             self._emit("busy")
             self._emit("reply", text=await self._agent.handle(text))
             if audio and self._names:
-                self._awake_until = time.monotonic() + FOLLOW_UP_SECONDS
+                self._awake_until = time.monotonic() + self.follow_up
         except LLMError as error:
             self._emit("error", text=str(error))
         except Exception:
@@ -209,7 +217,7 @@ class Assistant:
         command = command_after_name(heard, self._names)
         if command is None:
             return heard if self.awake else ""
-        self._awake_until = time.monotonic() + FOLLOW_UP_SECONDS
+        self._awake_until = time.monotonic() + self.follow_up
         self._emit("wake")
         return command
 

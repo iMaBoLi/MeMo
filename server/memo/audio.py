@@ -20,7 +20,9 @@ MIN_LEVEL = 0.012
 class Segmenter:
     """Energy-based sentence detection that adapts to the room's noise."""
 
-    def __init__(self) -> None:
+    def __init__(self, min_level: float = MIN_LEVEL, silence: float = SILENCE_SECONDS) -> None:
+        self.min_level = min_level  # quieter sound is never speech
+        self.silence = silence  # this long a pause ends a sentence
         self.level = 0.0
         self._noise = 0.004
         self.reset()
@@ -35,7 +37,7 @@ class Segmenter:
         seconds = len(block) / RATE
         self.level = float(np.sqrt(np.mean(np.square(block))))
         self._blocks.append(block)
-        if self.level > max(MIN_LEVEL, self._noise * 3):
+        if self.level > max(self.min_level, self._noise * 3):
             self._speech += seconds
             self._silence = 0.0
         elif self._speech:
@@ -46,7 +48,7 @@ class Segmenter:
                 self._blocks.popleft()
             return None
         total = sum(len(item) for item in self._blocks) / RATE
-        if self._silence < SILENCE_SECONDS and total < MAX_SECONDS:
+        if self._silence < self.silence and total < MAX_SECONDS:
             return None
         sentence = np.concatenate(self._blocks) if self._speech >= MIN_SPEECH_SECONDS else None
         self.reset()
@@ -74,12 +76,23 @@ def chime() -> None:
     sounddevice.play(np.concatenate(notes).astype("float32"), RATE)
 
 
+def input_devices() -> list[tuple[int, str]]:
+    import sounddevice
+
+    return [
+        (index, device["name"])
+        for index, device in enumerate(sounddevice.query_devices())
+        if device["max_input_channels"] > 0
+    ]
+
+
 class Microphone:
     """Listen on the default input device and report each sentence as a WAV."""
 
-    def __init__(self, on_sentence: Callable[[str], None]) -> None:
+    def __init__(self, on_sentence: Callable[[str], None], segmenter: Segmenter) -> None:
         self._on_sentence = on_sentence
-        self._segmenter = Segmenter()
+        self.segmenter = self._segmenter = segmenter
+        self.device = ""  # part of a device name; empty means the system default
         self._stream = None
 
     @property
@@ -95,9 +108,11 @@ class Microphone:
             if (sentence := self._segmenter.add(data[:, 0].copy())) is not None:
                 self._on_sentence(to_wav(sentence))
 
-        stream = sounddevice.InputStream(
+        options = dict(
             samplerate=RATE, channels=1, dtype="float32", blocksize=BLOCK, callback=callback
         )
+        device = next((i for i, name in input_devices() if name == self.device), None)
+        stream = sounddevice.InputStream(device=device, **options)
         stream.start()
         self._stream = stream
 

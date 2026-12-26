@@ -47,6 +47,14 @@ To use Gemini instead of the local models, choose **Gemini** in Settings and ent
 - Nearby voices or a TV can be picked up as commands.
 - Executed actions are logged in `~/.memo/audit.log`; memories are in `~/.memo/memory.json`.
 
+## The window
+
+- **Home:** the microphone, quick buttons, and the conversation.
+- **Models:** what suits this computer, downloading, and importing.
+- **History:** every executed action, with search.
+- **Memory:** what MeMo remembers; add or forget facts.
+- **Settings:** theme, accent color, text size, animations; wake word, name, microphone, sensitivity; approval time, tray and start with Windows; AI mode, language and graphics card.
+
 ## Operating system notes
 
 - **Linux:** the microphone needs PortAudio (`sudo apt install libportaudio2`); volume needs `pactl`; typing, shortcuts, and media keys need `xdotool` and an X11 session (not Wayland).

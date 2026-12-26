@@ -62,7 +62,7 @@ def show(window) -> None:
     window.restore()
 
 
-def add_tray(window, controller) -> None:
+def add_tray(window, controller, close_to_tray: Callable[[], bool]) -> None:
     """Close to the tray. Only Windows; elsewhere closing the window quits."""
     if sys.platform != "win32":
         return
@@ -96,7 +96,7 @@ def add_tray(window, controller) -> None:
     )
 
     def closing() -> bool:
-        if quitting.is_set():
+        if quitting.is_set() or not close_to_tray():
             return True
         window.hide()
         return False  # cancel closing

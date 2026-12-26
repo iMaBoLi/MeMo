@@ -9,7 +9,7 @@ from pathlib import Path
 from memo import hardware
 from memo.llm.engine import ASSISTANT_MODEL
 from memo.models import CATALOG
-from memo.wake import DEFAULT_NAMES
+from memo.wake import DEFAULT_NAMES  # noqa: F401 - used by preferences
 
 FROZEN = getattr(sys, "frozen", False)  # running as MeMo.exe
 # What file tools must never touch: the program itself.
@@ -20,16 +20,7 @@ FAST_MODEL = "gemini-3.5-flash-lite"
 STT_MODEL = "persian-turbo"
 STT_MODEL_EN = "whisper-small"
 # The settings the app's own settings screen may change.
-SAVED = (
-    "MEMO_AI",
-    "LLM_API_KEY",
-    "LOCAL_MODEL",
-    "STT_MODEL",
-    "LOCAL_GPU",
-    "MEMO_LANGUAGE",
-    "WAKE_WORD",
-    "WAKE_NAME",
-)
+SAVED = ("MEMO_AI", "LLM_API_KEY", "LOCAL_MODEL", "STT_MODEL", "LOCAL_GPU", "MEMO_LANGUAGE")
 
 
 def read_env_file(path: Path) -> dict[str, str]:
@@ -56,6 +47,10 @@ def read_saved() -> dict[str, str]:
 
 def save(values: dict[str, str]) -> None:
     merged = {**read_saved(), **{key: value for key, value in values.items() if key in SAVED}}
+    write(merged)
+
+
+def write(merged: dict[str, str]) -> None:
     path = data_folder() / "settings.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(merged, indent=2), encoding="utf-8")
@@ -94,8 +89,6 @@ class Settings:
     stt_model: str
     stt_device: str
     language: str
-    wake: bool
-    wake_name: str
 
 
 def load_settings() -> Settings:
@@ -131,6 +124,4 @@ def load_settings() -> Settings:
         stt_model=_model(env.get("STT_MODEL"), "stt", best.speech, data_dir),
         stt_device=env.get("STT_DEVICE") or "cpu",
         language=language,
-        wake=(env.get("WAKE_WORD") or "on").lower() != "off",
-        wake_name=env.get("WAKE_NAME") or DEFAULT_NAMES,
     )

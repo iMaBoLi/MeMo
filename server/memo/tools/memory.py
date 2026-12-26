@@ -22,24 +22,30 @@ class Memory:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         self._path.write_text(json.dumps(facts, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    def add(self, text: str) -> None:
+        fact = " ".join(text.split())
+        facts = self.facts()
+        if not fact or len(fact) > MAX_LENGTH:
+            raise ToolError("The fact is empty or too long.")
+        if len(facts) >= MAX_FACTS:
+            raise ToolError("Memory is full. Forget something first.")
+        self._save([*facts, fact])
+
+    def remove(self, number: int) -> str:
+        facts = self.facts()
+        if not 1 <= number <= len(facts):
+            raise ToolError("There is no memory with that number.")
+        removed = facts.pop(number - 1)
+        self._save(facts)
+        return removed
+
     def tools(self) -> list[Tool]:
         async def remember(args: Args) -> str:
-            fact = " ".join(args["fact"].split())
-            facts = self.facts()
-            if not fact or len(fact) > MAX_LENGTH:
-                raise ToolError("The fact is empty or too long.")
-            if len(facts) >= MAX_FACTS:
-                raise ToolError("Memory is full. Forget something first.")
-            self._save([*facts, fact])
+            self.add(args["fact"])
             return "Remembered."
 
         async def forget(args: Args) -> str:
-            facts = self.facts()
-            if args["number"] > len(facts):
-                raise ToolError("There is no memory with that number.")
-            removed = facts.pop(args["number"] - 1)
-            self._save(facts)
-            return f"Forgot: {removed}"
+            return f"Forgot: {self.remove(args['number'])}"
 
         return [
             # Confirmed, so that text read from a file cannot plant lasting instructions.
