@@ -96,6 +96,7 @@ class Assistant:
         language: str = "Persian",
         names: list[str] | None = None,
         allowed: Callable[[dict[str, Tool]], dict[str, Tool]] = dict,
+        context: Callable[[], str] = lambda: "",
         routines: Callable[[str], list[tuple[str, Args]]] = lambda text: [],
     ) -> None:
         self.language = language
@@ -117,6 +118,7 @@ class Assistant:
         self._agent = Agent(
             llm, tools, audit, "computer", self._confirm, self._notify, facts, allowed, routines,
             observe=lambda step: self._emit("step", **step),
+            context=context,
         )
         self._sentences = 0  # finished recordings; makes late live text stale
         self._previewing = False

@@ -27,6 +27,7 @@ from memo.features.hub import Hub
 from memo.settings import config, permissions, preferences, settings_file
 from memo.settings.config import Settings, load_settings
 from memo.system import autostart, resources
+from memo.system.hotkeys import Hotkeys
 from memo.tools import all_tools, control, files
 from memo.tools.memory import Memory
 from memo.tools.notes import note_tools
@@ -96,6 +97,8 @@ class Controller:
         self._api: LocalApi | None = None
         self._llm: LLMClient | None = None
         self._tools: dict = {}
+        self._pending_command = ""
+        self._hotkeys = Hotkeys()
         self._hub = Hub(self)
         self._engine: engine.Engine | None = None
         self._microphone: Microphone | None = None
@@ -478,8 +481,29 @@ class Controller:
             self._begin("downloading")
 
     def command(self, text: str) -> None:
-        if self._assistant:
-            self._assistant.command(str(text))
+        if not self._assistant:
+            return
+        text = str(text)
+        if self._switch_model(text):
+            return
+        self._assistant.command(text)
+
+    def _switch_model(self, text: str) -> bool:
+        """Use the model chosen for this program or task. A local one needs a restart."""
+        wanted = self._hub.model_for(text)
+        settings = load_settings()
+        if not settings.local:
+            if self._llm:
+                self._llm.override = wanted
+            return False
+        model = CATALOG.get(wanted)
+        if not model or model.id == settings.local_model or model.missing(settings.data_dir):
+            return False
+        if not self._assistant.idle:
+            return False
+        self._pending_command = text  # sent by the tick once the model is loaded
+        self.use(model.id)
+        return True
 
     def library(self) -> list[dict[str, str]]:
         """What the command panel suggests: the user's own commands, then the ready ones."""
@@ -675,6 +699,10 @@ class Controller:
             for command in self._schedules().due():
                 self.command(command)
             self._hub.tick()
+            self._hotkeys.set(self._hub.wanted_hotkeys())
+            if self._pending_command and self._phase == "ready" and self._assistant:
+                text, self._pending_command = self._pending_command, ""
+                self._assistant.command(text)
         except (OSError, ValueError, KeyError, TypeError):
             log.warning("Could not read the tasks or schedules", exc_info=True)
 
@@ -714,7 +742,9 @@ class Controller:
                 self._commands().add(str(data.get("text", "")))
             except OSError:
                 log.warning("Could not save the command", exc_info=True)
-        if kind == "reminder" or (kind == "wake" and self._prefs["WAKE_SOUND"] == "on"):
+        if kind == "reminder" or (
+            kind == "wake" and self._prefs["WAKE_SOUND"] == "on" and not self._hub.quiet()
+        ):
             try:
                 chime()
             except Exception:  # no speaker is not a reason to fail
@@ -818,6 +848,7 @@ class Controller:
             settings.language,
             allowed=self._allowed,
             routines=lambda text: self._hub.routine(text) or routines.steps(commands, text),
+            context=self._hub.context,
         )
         self._timers = threading.Event()
         threading.Thread(target=self._ring, args=(reminders, self._timers), daemon=True).start()

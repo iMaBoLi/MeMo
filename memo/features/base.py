@@ -85,6 +85,22 @@ class Feature:
         """Tool calls the sentence stands for, when it is one the user defined here."""
         return []
 
+    def context(self) -> str:
+        """Text added to what the model is told, for as long as it applies."""
+        return ""
+
+    def model_for(self, text: str) -> str:
+        """A model the user chose for this command; "" for the usual one."""
+        return ""
+
+    def quiet(self) -> bool:
+        """True while distractions should be held back."""
+        return False
+
+    def hotkeys(self) -> dict:
+        """Global shortcuts wanted now: {combination: function}."""
+        return {}
+
     def run(self, action: str, args: dict[str, Any]) -> dict[str, Any]:
         """An action of the page. Answers {"ok", "message", "output"}."""
         method = getattr(self, f"act_{action}", None)

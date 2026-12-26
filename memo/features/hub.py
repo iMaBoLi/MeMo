@@ -88,6 +88,24 @@ class Hub:
                 log.warning("%s failed", feature.id, exc_info=True)
         return []
 
+    def context(self) -> str:
+        return "\n".join(filter(None, (one.context() for one in self.features.values())))
+
+    def model_for(self, text: str) -> str:
+        for feature in self.features.values():
+            if found := feature.model_for(text):
+                return found
+        return ""
+
+    def quiet(self) -> bool:
+        return any(one.quiet() for one in self.features.values())
+
+    def wanted_hotkeys(self) -> dict:
+        found: dict = {}
+        for feature in self.features.values():
+            found.update(feature.hotkeys())
+        return found
+
     def allowed_tools(self) -> dict:
         """The tools as the permissions allow them now; empty until MeMo is ready."""
         controller = self.controller

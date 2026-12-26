@@ -77,7 +77,20 @@ function showTask(tool) {
     : t("Thinking…");
 }
 
+function showFocus(event) {
+  const state = event.state;
+  document.body.classList.toggle("focused", Boolean(state && event.quiet));
+  $("focus-bar").hidden = !state;
+  if (!state) return;
+  const minutes = String(Math.floor(state.left / 60)).padStart(2, "0");
+  const seconds = String(state.left % 60).padStart(2, "0");
+  $("focus-task").textContent = state.task;
+  $("focus-left").textContent = `${minutes}:${seconds}`;
+  $("focus-done").value = 1 - state.left / state.total;
+}
+
 function handle(event) {
+  if (event.kind === "focus") return showFocus(event);
   if (["reply", "done", "error"].includes(event.kind) && view !== "home") {
     toast(event.text, event.kind === "error" ? "error" : "good");
   } else if (event.kind === "reminder") toast(t("Reminder: {text}", { text: event.text }), "reminder");

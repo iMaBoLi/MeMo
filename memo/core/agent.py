@@ -88,8 +88,10 @@ class Agent:
         capture: Callable[[], str] = control.capture_url,
         sample: watch.Sample = watch.grab,
         observe: Callable[[dict[str, Any]], None] = lambda step: None,
+        context: Callable[[], str] = lambda: "",
     ) -> None:
         self._observe = observe
+        self._context = context
         self._reason = ""  # what the model said before the calls it is making
         self._capture = capture
         self._sample = sample
@@ -269,6 +271,8 @@ class Agent:
         if facts := self._facts():
             numbered = "\n".join(f"{number}. {fact}" for number, fact in enumerate(facts, 1))
             prompt += f"\nThe user asked you to remember:\n{numbered}"
+        if extra := self._context():
+            prompt += f"\n{extra}"
         return {"role": "system", "content": prompt}
 
     def _schemas(self) -> list[dict[str, Any]]:

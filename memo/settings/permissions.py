@@ -80,7 +80,12 @@ GROUPS = (
         ("search_knowledge", "search_everything", "find_apps"),
     ),
     Group("launch", "Installed programs", "Start any installed program", ("launch_app",)),
-    Group("workflows", "Workflows", "Start your saved workflows", ("run_workflow",)),
+    Group(
+        "workflows",
+        "Workflows",
+        "Start your saved workflows",
+        ("run_workflow", "open_workspace", "run_shortcut"),
+    ),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )

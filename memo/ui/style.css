@@ -490,3 +490,8 @@ body[data-sidebar="collapsed"] nav button:hover::after { content: attr(data-tip)
 .shot img { max-width: 100%; border-radius: 10px; display: block; }
 .path-pick { display: flex; gap: 6px; flex: 1; justify-content: flex-end; }
 .path-pick input { flex: 1; max-width: 420px; }
+.focus-bar { display: flex; gap: 12px; align-items: center; margin: 10px 14px 0; }
+.focus-bar[hidden] { display: none; }
+.focus-bar progress { flex: 1; accent-color: var(--accent); }
+body.focused .toast { display: none; }
+body.focused *, body.focused *::before, body.focused *::after { animation: none !important; }

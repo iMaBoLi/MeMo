@@ -89,7 +89,7 @@ class Rules(Feature):
 
     def active(self, *events: str) -> list[dict]:
         data = self.data().load()
-        if data["paused"]:
+        if data["paused"] or self.hub.quiet():
             return []
         return [one for one in data["rules"] if one["enabled"] and one["event"] in events]
 
