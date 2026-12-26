@@ -32,6 +32,10 @@ Download the project, then double-click `start.bat` (Windows) or run `sh start.s
 
 The first time, MeMo shows what it has to download (about 4 GB) and a button to start. Everything is kept in `~/.memo`. Settings are in the window.
 
+## Building MeMo.exe (Windows)
+
+Double-click `build.bat`. It installs what is missing (uv, Python 3.12, the libraries), runs the tests, builds `server\dist\MeMo.exe` and checks that it starts. Only Windows 10 or 11 and an internet connection are needed. The models are not inside the program; MeMo downloads them on first run.
+
 ## Online mode (optional)
 
 To use Gemini instead of the local models, choose **Gemini** in Settings and enter one or more keys, separated by commas. When a key is rejected or rate limited, MeMo switches to the next one. Gemini rate limits apply per Google Cloud project, so keys from the same project share one limit.

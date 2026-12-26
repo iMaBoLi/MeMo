@@ -17,7 +17,8 @@
 - [x] History, memory and many settings; themes and accent colors
 - [x] Permissions for each kind of action
 - [x] Instant common commands without AI, and a warmed-up model
-- [ ] Windows `.exe`: the build workflow is ready but runs only when the owner asks
+- [x] `build.bat`: build `MeMo.exe` from nothing on Windows (not yet run on Windows)
+- [ ] Publish a `.exe` release: the workflow runs only when the owner asks
 - [ ] Test on a real computer and AI provider
 
 ## Phase 2: More capabilities
