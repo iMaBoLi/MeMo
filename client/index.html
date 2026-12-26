@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>MeMo</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+  <header>
+    <h1>MeMo</h1>
+    <span id="status">Connecting…</span>
+  </header>
+
+  <form id="pair" hidden>
+    <label for="token">Device token (from <code>memo pair</code>)</label>
+    <input id="token" type="password" autocomplete="off" required>
+    <button>Connect</button>
+  </form>
+
+  <ul id="log" aria-live="polite"></ul>
+  <p id="interim" dir="auto"></p>
+
+  <dialog id="confirm">
+    <h2 id="confirm-title"></h2>
+    <pre id="confirm-args" dir="ltr"></pre>
+    <div class="row">
+      <button id="deny">Deny</button>
+      <button id="approve" class="danger">Approve</button>
+    </div>
+  </dialog>
+
+  <footer>
+    <div class="row">
+      <select id="language" aria-label="Speech language">
+        <option value="fa-IR">Persian</option>
+        <option value="en-US">English</option>
+      </select>
+      <label><input id="speak" type="checkbox"> Read replies aloud</label>
+    </div>
+    <form id="compose" class="row">
+      <input id="text" dir="auto" placeholder="Type a command" autocomplete="off">
+      <button>Send</button>
+    </form>
+    <div class="row">
+      <button id="live">Start live voice</button>
+      <button id="stop" class="danger">Stop</button>
+    </div>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>
