@@ -5,8 +5,11 @@ MeMo controls a computer; breaking into it means breaking into the whole system.
 ## Access
 - No request is accepted without authentication.
 - Each phone is paired separately and can be revoked.
-- The server port is never opened directly to the internet.
+- The server accepts home-network addresses only; never forward its port on the router.
+- The certificate is self-signed, so the phone cannot verify it. Accept the warning only on your own network, and treat a new warning with suspicion.
 - Communication is always encrypted (HTTPS/WSS).
+
+- Buttons on the phone that skip the AI may only run low-risk tools.
 
 ## Tool risk levels
 
@@ -22,7 +25,7 @@ MeMo controls a computer; breaking into it means breaking into the whole system.
 - File tools are limited to the home folder, excluding hidden folders, system data, and MeMo itself. `run_command` has no such limit, so read its confirmation carefully.
 
 ## Secrets and data
-- Keys live only in `.env`, which Git ignores.
+- API keys live only in `.env`, which Git ignores.
 - This repository is public; do not put personal information in it.
 - Every executed action is logged, without passwords or keys.
 - MeMo does not store audio. Recordings go through your computer to Gemini (or to the browser vendor with browser voice).

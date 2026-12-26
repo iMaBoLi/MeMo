@@ -42,9 +42,14 @@ docs/
 - Adding a capability means adding a tool in `tools/`.
 - Every tool declares its name, description, parameters, and risk level.
 
-## Remote access
+## Network access
 
-**Tailscale**, so the computer is never exposed directly to the internet. Phone browsers require HTTPS for microphone access, which `tailscale serve` provides.
+No third-party app is required. The server listens on the home network with HTTPS, using a certificate it creates itself (phone browsers only allow the microphone over HTTPS). Requests from public addresses are refused. Access from outside the home is not supported.
+
+## Speed
+
+- Speech is transcribed by a small, fast model; the main model uses minimal thinking.
+- Phone buttons for volume, media, and lock run tools directly, without the AI.
 
 ## Open decisions
 
@@ -53,4 +58,4 @@ docs/
 - [x] AI provider: Gemini
 - [ ] Monthly budget
 - [x] Speech to text: Gemini, with browser recognition as an option
-- [ ] Home network only, or from anywhere?
+- [x] Home network only, with no other app

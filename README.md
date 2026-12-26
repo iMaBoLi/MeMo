@@ -9,6 +9,9 @@ A personal AI assistant: speak to your **phone** and MeMo carries out the reques
 ## Features
 
 - Live voice in Persian or English, powered by Gemini
+- No other app needed: scan a QR code on the same Wi-Fi
+- Instant buttons for volume, media, and lock
+- Several Gemini API keys with automatic switching
 - Open apps and web pages, control volume and media, lock, shut down
 - Find, read, write, and trash files
 - Type text and press keyboard shortcuts

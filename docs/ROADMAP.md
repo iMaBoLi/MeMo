@@ -19,6 +19,9 @@
 - [x] Look at the screen
 - [x] Memory of user preferences
 - [ ] Test on a real computer, phone, and Gemini key
+- [x] HTTPS on the home network without another app
+- [x] Several API keys
+- [x] Faster replies, quick-action buttons, redesigned phone app
 - [ ] Mouse control and browser automation
 
 ## Phase 3: Smarter
