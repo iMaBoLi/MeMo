@@ -73,6 +73,7 @@ progress { width: 100%; height: 8px; accent-color: var(--accent); }
     0 20px 60px #7c6cff55;
   transition: box-shadow .2s, filter .2s; }
 .orb svg { width: 52px; height: 52px; }
+.orb.asleep { filter: saturate(.55) brightness(.75); }
 .orb.off { filter: grayscale(1) brightness(.6); box-shadow: none; }
 .orb.thinking { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.06); filter: hue-rotate(35deg); } }

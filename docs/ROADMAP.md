@@ -9,6 +9,8 @@
 - [x] AI model connection and agent loop with confirmations
 - [x] Voice from the computer's microphone (replaced the phone app)
 - [x] Desktop window with first-run download
+- [x] Modern window design
+- [x] Wake word, and running in the Windows tray
 - [ ] Windows `.exe`: the build workflow is ready but runs only when the owner asks
 - [ ] Test on a real computer and AI provider
 

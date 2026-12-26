@@ -8,7 +8,7 @@ from typing import Any
 
 from memo import config
 from memo.assistant import Assistant
-from memo.audio import Microphone
+from memo.audio import Microphone, chime
 from memo.config import STT_MODEL_EN, Settings, load_settings
 from memo.core.audit import AuditLog
 from memo.download import DownloadError, download
@@ -19,6 +19,7 @@ from memo.models import CATALOG, Model
 from memo.tools import all_tools
 from memo.tools.memory import Memory
 from memo.tools.screen import screen_tool
+from memo.wake import split_names
 
 log = logging.getLogger(__name__)
 
@@ -59,6 +60,11 @@ class Controller:
         self._engine: engine.Engine | None = None
         self._microphone: Microphone | None = None
         self._listening = True
+        self.on_attention = lambda: None  # set by the window, to come to the front
+
+    @property
+    def listening(self) -> bool:
+        return self._listening
 
     def open(self) -> None:
         """Start right away when nothing is missing."""
@@ -81,12 +87,15 @@ class Controller:
             "total": self._total,
             "listening": self._listening and self._microphone is not None,
             "level": self._microphone.level if self._microphone else 0.0,
+            "awake": self._assistant.awake if self._assistant else False,
             "settings": {
                 "ai": "local" if settings.local else "gemini",
                 "model": settings.local_model,
                 "speech": settings.stt_model,
                 "gpu": settings.local_gpu,
                 "language": settings.language,
+                "wake": settings.wake,
+                "name": settings.wake_name,
                 "keys": 0 if settings.local else len(split_keys(settings.llm_api_key)),
             },
             "events": events,
@@ -149,6 +158,13 @@ class Controller:
 
     def _emit(self, kind: str, **data: Any) -> None:
         self._events.append({"kind": kind, **data})
+        if kind == "wake":
+            try:
+                chime()
+            except Exception:  # no speaker is not a reason to fail
+                log.warning("Could not play the wake sound", exc_info=True)
+        if kind in ("wake", "confirm"):
+            self.on_attention()
 
     def _begin(self, phase: str) -> None:
         with self._lock:
@@ -204,7 +220,8 @@ class Controller:
             self._engine.wait_until_ready()
             base_url, api_key = f"{self._engine.url}/v1/", self._engine.api_key
             path = str(speech.folder(settings.data_dir))
-            transcriber = LocalTranscriber(path, path, settings.stt_device)
+            hotwords = settings.wake_name if settings.wake else None
+            transcriber = LocalTranscriber(path, path, settings.stt_device, hotwords)
             transcriber.load(settings.language)
         llm = LLMClient(
             base_url,
@@ -227,6 +244,7 @@ class Controller:
             lambda kind, data: self._emit(kind, **data),
             memory,
             settings.language,
+            split_names(settings.wake_name) if settings.wake else None,
         )
         self._microphone = Microphone(self._assistant.recording)
         self.listen(self._listening)

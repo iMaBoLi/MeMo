@@ -47,17 +47,24 @@ def main() -> None:
 
     import webview
 
+    from memo.background import SingleInstance, add_tray, show
     from memo.controller import Controller
 
+    instance = SingleInstance()
+    if not instance.first:
+        return  # the running MeMo has been asked to show itself
     controller = Controller()
-    controller.open()
-    webview.create_window(
+    window = webview.create_window(
         "MeMo", str(UI), js_api=controller, width=980, height=700, min_size=(420, 560)
     )
+    instance.on_show = controller.on_attention = lambda: show(window)
+    controller.open()
+    add_tray(window, controller)
     try:
         webview.start()
     finally:
         controller.close()
+        instance.close()
 
 
 if __name__ == "__main__":

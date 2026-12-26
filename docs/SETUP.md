@@ -25,6 +25,10 @@ To use Gemini instead of the local models, choose **Gemini** in Settings and ent
 
 ## Using it
 
+- Call the name first: «ممو، کروم رو باز کن», or "MeMo, open Chrome". After a command, you have 15 seconds to continue without the name; Stop ends that.
+- If MeMo does not react to its name, add the spelling you see it use to the names in Settings, or pick another name. It can also act on every sentence (Settings → Wake word).
+- On Windows, closing the window keeps MeMo listening in the tray, next to the clock. Quit from the tray icon's menu. On Linux and macOS, minimize the window instead.
+- Every sentence near the microphone is transcribed to look for the name. With local models it stays on your computer; in online mode every sentence is sent to Gemini.
 - A sentence is sent after a short pause.
 - Risky actions ask first: say "yes" or "no" (بله / نه), or answer on screen.
 - Nearby voices or a TV can be picked up as commands.

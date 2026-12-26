@@ -83,3 +83,33 @@ def test_risky_tools_are_not_quick_actions(setup):
 )
 def test_spoken_answers(text, answer):
     assert spoken_answer(text) is answer
+
+
+def test_only_sentences_with_the_name_run(tmp_path):
+    events = queue.Queue()
+
+    class Heard(FakeLLM):
+        async def transcribe(self, data, language):
+            return data
+
+        async def complete(self, messages, tools):
+            return {"content": messages[-1]["content"]}
+
+    assistant = Assistant(
+        Heard(), {}, AuditLog(tmp_path / "log"), lambda k, d: events.put((k, d)), names=["ممو"]
+    )
+
+    def replies(sentence):
+        assistant.recording(sentence)
+        seen = []
+        while (event := events.get(timeout=5))[0] not in ("reply", "idle"):
+            seen.append(event[0])
+        return event[1].get("text"), seen
+
+    assert replies("کروم رو باز کن") == (None, [])
+    assert replies("ممو قفل کن") == ("قفل کن", ["wake", "transcript", "busy"])
+    assert replies("صدا رو کم کن")[0] == "صدا رو کم کن"  # follow-up without the name
+    assistant.stop()
+    assert events.get(timeout=5)[0] == "stopped"
+    assert replies("دوباره")[0] is None
+    assistant.close()

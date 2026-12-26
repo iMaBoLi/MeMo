@@ -53,10 +53,15 @@ function renderOrb() {
   orb.classList.toggle("off", !state.listening);
   orb.classList.toggle("thinking", working);
   orb.style.setProperty("--level", Math.min(1, state.level * 12).toFixed(2));
-  $("orb-title").textContent = working
-    ? "Working…"
-    : state.listening ? "Listening" : "Microphone off";
-  $("orb-hint").textContent = state.listening ? "Just speak" : "Click the circle to turn it on";
+  const { wake, name } = state.settings;
+  const waiting = wake && !state.awake;
+  orb.classList.toggle("asleep", state.listening && waiting && !working);
+  let title = state.awake && wake ? "I'm listening" : "Listening";
+  let hint = "Just speak";
+  if (waiting) [title, hint] = ["Waiting for my name", `Say «${name.split(/[,،]/)[0].trim()}»`];
+  if (!state.listening) [title, hint] = ["Microphone off", "Click the circle to turn it on"];
+  $("orb-title").textContent = working ? "Working…" : title;
+  $("orb-hint").textContent = hint;
 }
 
 function render() {
@@ -97,6 +102,8 @@ function fillSettings() {
   form.MEMO_AI.value = state.settings.ai;
   form.LOCAL_MODEL.value = state.settings.model;
   form.MEMO_LANGUAGE.value = state.settings.language;
+  form.WAKE_WORD.value = state.settings.wake ? "on" : "off";
+  form.WAKE_NAME.value = state.settings.name;
   form.LLM_API_KEY.value = "";
   form.LLM_API_KEY.placeholder = state.settings.keys ? `${state.settings.keys} saved` : "";
 }

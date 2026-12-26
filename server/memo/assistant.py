@@ -9,6 +9,7 @@ import contextlib
 import logging
 import re
 import threading
+import time
 import uuid
 from collections.abc import Callable
 from typing import Any
@@ -18,12 +19,14 @@ from memo.core.audit import AuditLog
 from memo.llm.client import LLMClient, LLMError
 from memo.tools.base import Args, Risk, Tool, ToolError
 from memo.tools.memory import Memory
+from memo.wake import command_after_name
 
 log = logging.getLogger(__name__)
 
 MAX_QUEUED = 5
 MAX_TEXT = 2000
 CONFIRM_SECONDS = 60
+FOLLOW_UP_SECONDS = 15  # after a command, the name is not needed for this long
 YES = {"بله", "آره", "اره", "تایید", "تأیید", "باشه", "yes", "yeah", "approve", "confirm"}
 NO = {"نه", "خیر", "لغو", "نکن", "no", "cancel", "deny", "stop"}
 # Buttons that run a tool directly, with no AI request and so no delay.
@@ -58,8 +61,11 @@ class Assistant:
         emit: Emit,
         memory: Memory | None = None,
         language: str = "Persian",
+        names: list[str] | None = None,
     ) -> None:
         self.language = language
+        self._names = names or []  # empty: every sentence is a command
+        self._awake_until = 0.0
         self._llm = llm
         self._tools = tools
         self._audit = audit
@@ -96,6 +102,11 @@ class Assistant:
     def close(self) -> None:
         self._call(self._shut_down)
 
+    @property
+    def awake(self) -> bool:
+        """Whether the next sentence is taken as a command without the name."""
+        return not self._names or time.monotonic() < self._awake_until
+
     # Everything below runs on the loop.
 
     def _call(self, function: Callable[..., Any], *args: Any) -> None:
@@ -121,7 +132,8 @@ class Assistant:
 
     def _enqueue(self, item: str, audio: bool) -> None:
         if self._queue.full():
-            self._emit("error", text="Too many commands are waiting.")
+            if not (audio and self._names):  # background talk is dropped silently
+                self._emit("error", text="Too many commands are waiting.")
             return
         self._queue.put_nowait((item, audio))
         if not audio:
@@ -170,21 +182,39 @@ class Assistant:
 
     async def _handle(self, text: str, audio: bool) -> None:
         try:
-            self._emit("busy")
             if audio:
-                text = (await self._llm.transcribe(text, self.language))[:MAX_TEXT]
+                if not self._names:
+                    self._emit("busy")
+                text = await self._addressed(
+                    (await self._llm.transcribe(text, self.language))[:MAX_TEXT]
+                )
                 if not text:
                     self._emit("idle")
                     return
                 self._emit("transcript", text=text)
+            self._emit("busy")
             self._emit("reply", text=await self._agent.handle(text))
+            if audio and self._names:
+                self._awake_until = time.monotonic() + FOLLOW_UP_SECONDS
         except LLMError as error:
             self._emit("error", text=str(error))
         except Exception:
             log.exception("Command failed")
             self._emit("error", text="Something went wrong. Check the log.")
 
+    async def _addressed(self, heard: str) -> str:
+        """The command in what was heard, or "" when it was not meant for the assistant."""
+        if not heard or not self._names:
+            return heard
+        command = command_after_name(heard, self._names)
+        if command is None:
+            return heard if self.awake else ""
+        self._awake_until = time.monotonic() + FOLLOW_UP_SECONDS
+        self._emit("wake")
+        return command
+
     def _stop(self) -> None:
+        self._awake_until = 0.0
         while not self._queue.empty():
             self._queue.get_nowait()
         if self._current:

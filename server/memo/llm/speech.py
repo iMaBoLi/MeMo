@@ -16,10 +16,13 @@ class LocalTranscriber:
 
     """Both models are given as folders on this computer."""
 
-    def __init__(self, persian_model: str, other_model: str, device: str = "cpu") -> None:
+    def __init__(
+        self, persian_model: str, other_model: str, device: str = "cpu", hotwords: str | None = None
+    ) -> None:
         self._names = {"Persian": persian_model}
         self._other = other_model
         self._device = device
+        self._hotwords = hotwords  # words to expect, such as the assistant's name
         self._models: dict = {}
         self._lock = threading.Lock()
 
@@ -41,6 +44,7 @@ class LocalTranscriber:
             beam_size=1,
             vad_filter=True,
             condition_on_previous_text=False,
+            hotwords=self._hotwords,
         )
         return " ".join(segment.text.strip() for segment in segments).strip()
 

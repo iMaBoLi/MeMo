@@ -8,6 +8,7 @@ from pathlib import Path
 
 from memo.llm.engine import ASSISTANT_MODEL
 from memo.models import CATALOG
+from memo.wake import DEFAULT_NAMES
 
 FROZEN = getattr(sys, "frozen", False)  # running as MeMo.exe
 # What file tools must never touch: the program itself.
@@ -19,7 +20,16 @@ LOCAL_MODEL = "qwen3.5-4b"
 STT_MODEL = "persian-turbo"
 STT_MODEL_EN = "whisper-small"
 # The settings the app's own settings screen may change.
-SAVED = ("MEMO_AI", "LLM_API_KEY", "LOCAL_MODEL", "STT_MODEL", "LOCAL_GPU", "MEMO_LANGUAGE")
+SAVED = (
+    "MEMO_AI",
+    "LLM_API_KEY",
+    "LOCAL_MODEL",
+    "STT_MODEL",
+    "LOCAL_GPU",
+    "MEMO_LANGUAGE",
+    "WAKE_WORD",
+    "WAKE_NAME",
+)
 
 
 def read_env_file(path: Path) -> dict[str, str]:
@@ -72,6 +82,8 @@ class Settings:
     stt_model: str
     stt_device: str
     language: str
+    wake: bool
+    wake_name: str
 
 
 def load_settings() -> Settings:
@@ -104,4 +116,6 @@ def load_settings() -> Settings:
         stt_model=_known(env.get("STT_MODEL"), "stt", STT_MODEL),
         stt_device=env.get("STT_DEVICE") or "cpu",
         language="English" if env.get("MEMO_LANGUAGE") == "English" else "Persian",
+        wake=(env.get("WAKE_WORD") or "on").lower() != "off",
+        wake_name=env.get("WAKE_NAME") or DEFAULT_NAMES,
     )

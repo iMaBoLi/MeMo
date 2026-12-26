@@ -10,6 +10,11 @@ if errorlevel 1 (
     set "PATH=%USERPROFILE%\.local\bin;%PATH%"
 )
 rem A MeMo that is still running locks its files, so close it first (this folder only).
-powershell -NoProfile -Command "Get-Process memo -ErrorAction SilentlyContinue | Where-Object { $_.Path -like (Join-Path (Get-Location) '.venv\*') } | ForEach-Object { taskkill /F /T /PID $_.Id }"
-uv run --no-dev memo
-pause
+powershell -NoProfile -Command "Get-Process memo,python,pythonw -ErrorAction SilentlyContinue | Where-Object { $_.Path -like (Join-Path (Get-Location) '.venv\*') } | ForEach-Object { taskkill /F /T /PID $_.Id }"
+uv sync --no-dev
+if errorlevel 1 (
+    pause
+    exit /b 1
+)
+rem Run without a console window; closing MeMo's window leaves it next to the clock.
+start "" ".venv\Scripts\pythonw.exe" -m memo

@@ -96,6 +96,15 @@
         <label>Gemini API keys (online mode, comma separated)
           <input name="LLM_API_KEY" type="password" autocomplete="off">
         </label>
+        <label>Wake word
+          <select name="WAKE_WORD">
+            <option value="on">Act only when I call the name</option>
+            <option value="off">Act on everything I say</option>
+          </select>
+        </label>
+        <label>Name (several spellings, separated by commas)
+          <input name="WAKE_NAME" dir="auto" autocomplete="off">
+        </label>
         <button class="primary">Save and restart</button>
       </form>
     </section>

@@ -3,7 +3,7 @@
 MeMo controls a computer; breaking into it means breaking into the whole system. These rules are mandatory.
 
 ## Access
-- MeMo opens no network port for other devices. The command model listens on this computer only, protected by a random key.
+- MeMo opens no network port for other devices. The command model listens on this computer only, protected by a random key. A second local port only asks the running MeMo to show its window.
 - Buttons that skip the AI may only run low-risk tools.
 - Anyone near the microphone can give commands, so risky actions always need confirmation.
 

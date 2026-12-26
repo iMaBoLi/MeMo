@@ -64,6 +64,16 @@ def to_wav(samples: np.ndarray) -> str:
     return base64.b64encode(buffer.getvalue()).decode()
 
 
+def chime() -> None:
+    """A short two-note sound: the assistant heard its name."""
+    import sounddevice
+
+    times = np.linspace(0, 0.09, int(RATE * 0.09), endpoint=False)
+    fade = np.sin(np.pi * times / times[-1])
+    notes = [0.2 * fade * np.sin(2 * np.pi * pitch * times) for pitch in (660, 990)]
+    sounddevice.play(np.concatenate(notes).astype("float32"), RATE)
+
+
 class Microphone:
     """Listen on the default input device and report each sentence as a WAV."""
 
