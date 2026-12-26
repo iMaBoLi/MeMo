@@ -55,6 +55,8 @@ To use Gemini instead of the local models, choose **Gemini** in Settings and ent
 
 ## The window
 
+Press **Ctrl+K** (or the Command button) on any page to type a command, with suggestions and your recent commands.
+
 - **Home:** the microphone, quick buttons, and the conversation.
 - **Models:** what suits this computer, downloading, and importing.
 - **History:** every executed action, with search.

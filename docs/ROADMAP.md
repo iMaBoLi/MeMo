@@ -18,6 +18,7 @@
 - [x] Permissions for each kind of action
 - [x] Instant common commands without AI, and a warmed-up model
 - [x] Lower resource use in the background, with optional unloading of the idle model
+- [x] Command panel for typed commands (Ctrl+K)
 - [x] `build.bat`: build `MeMo.exe` from nothing on Windows (not yet run on Windows)
 - [ ] Publish a `.exe` release: the workflow runs only when the owner asks
 - [ ] Test on a real computer and AI provider

@@ -89,6 +89,7 @@ function render() {
   document.body.dataset.phase = phase;
   applyLook();
   $("status").textContent = STATUS[phase];
+  $("open-palette").hidden = phase !== "ready";
   $("setup").hidden = phase === "ready";
   $("home").hidden = phase !== "ready";
   $("error").textContent = state.error;
@@ -318,6 +319,105 @@ function answer(approved) {
   $("confirm").close();
 }
 
+// The command panel: type a command from any page, with suggestions and what was typed before.
+const EXAMPLES = [
+  "کروم رو باز کن", "سایت یوتیوب رو باز کن", "صدا رو بذار روی ۴۰", "آهنگ بعدی", "پخش کن",
+  "صفحه رو قفل کن", "الان ساعت چنده؟", "ماشین حساب رو باز کن", "open chrome", "volume 50",
+];
+const RECENT = 8;
+let picked = -1; // the highlighted suggestion; -1 means run what was typed
+
+function recent() {
+  try {
+    return JSON.parse(localStorage.getItem("recent-commands")) || [];
+  } catch {
+    return [];
+  }
+}
+
+function send(text) {
+  api.command(text);
+  try {
+    const list = [text, ...recent().filter((other) => other !== text)].slice(0, RECENT);
+    localStorage.setItem("recent-commands", JSON.stringify(list));
+  } catch { /* without storage there is only no history */ }
+}
+
+function suggestions() {
+  const wanted = $("palette-text").value.trim().toLowerCase();
+  const past = recent();
+  const all = [...past.map((text) => [text, "Recent"]),
+    ...EXAMPLES.filter((text) => !past.includes(text)).map((text) => [text, "Example"])];
+  return all.filter(([text]) => text.toLowerCase().includes(wanted)).slice(0, RECENT);
+}
+
+function renderPalette() {
+  const found = suggestions();
+  picked = Math.min(picked, found.length - 1);
+  const rows = found.map(([text, kind], index) => {
+    const row = element("li", "", index === picked ? "active" : "");
+    row.setAttribute("role", "option");
+    row.setAttribute("aria-selected", String(index === picked));
+    const words = element("bdi", text, "grow");
+    row.append(words, element("span", kind, "chip"));
+    row.onclick = () => run(text);
+    return row;
+  });
+  $("palette-list").replaceChildren(...rows);
+  $("palette-list").querySelector(".active")?.scrollIntoView({ block: "nearest" });
+}
+
+function openPalette() {
+  if (state?.phase !== "ready" || $("confirm").open || $("palette").open) return;
+  picked = -1;
+  $("palette-text").value = "";
+  renderPalette();
+  $("palette").showModal();
+  $("palette-text").focus();
+}
+
+function run(text) {
+  if (!text.trim()) return;
+  $("palette").close();
+  show("home");
+  send(text.trim());
+}
+
+$("open-palette").onclick = openPalette;
+$("palette-text").oninput = () => {
+  picked = -1;
+  renderPalette();
+};
+$("palette-text").onkeydown = (event) => {
+  const found = suggestions();
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    const places = found.length + 1; // the extra one is the typed text itself
+    picked = ((picked + 1 + step + places) % places) - 1;
+    renderPalette();
+  } else if (event.key === "Tab" && found.length) {
+    event.preventDefault();
+    $("palette-text").value = found[Math.max(picked, 0)][0];
+    picked = -1;
+    renderPalette();
+  }
+};
+$("palette-form").onsubmit = (event) => {
+  event.preventDefault();
+  run(picked < 0 ? $("palette-text").value : suggestions()[picked][0]);
+};
+$("palette").onclick = (event) => {
+  if (event.target === $("palette")) $("palette").close(); // a click beside the panel
+};
+document.addEventListener("keydown", (event) => {
+  // event.code, so the shortcut also works with a Persian keyboard layout.
+  if ((event.ctrlKey || event.metaKey) && event.code === "KeyK") {
+    event.preventDefault();
+    $("palette").open ? $("palette").close() : openPalette();
+  }
+});
+
 for (const button of document.querySelectorAll("nav button")) {
   button.onclick = () => show(button.dataset.view);
 }
@@ -341,7 +441,7 @@ $("stop").onclick = () => api.stop();
 $("compose").onsubmit = (event) => {
   event.preventDefault();
   const text = $("text").value.trim();
-  if (text) api.command(text);
+  if (text) send(text);
   $("text").value = "";
 };
 for (const control of document.querySelectorAll("[data-pref]")) {

@@ -197,6 +197,33 @@ body[data-size="small"] { zoom: .9; height: calc(100vh / .9); }
 body[data-size="large"] { zoom: 1.15; height: calc(100vh / 1.15); }
 body[data-motion="off"] *, body[data-motion="off"] *::backdrop { animation: none !important; transition: none !important; }
 
+/* Command panel */
+.head-actions { display: flex; align-items: center; gap: 10px; }
+kbd { font: 11px/1.6 ui-monospace, Consolas, monospace; color: var(--muted); background: var(--bg);
+  border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 0 6px; }
+#palette { width: min(600px, 94vw); margin-top: 12vh; padding: 2px; border: 0; border-radius: 20px;
+  background: conic-gradient(from var(--angle), var(--accent), var(--accent-2), var(--panel) 45%, var(--accent));
+  box-shadow: 0 0 60px color-mix(in srgb, var(--accent) 45%, transparent), 0 30px 80px #000a; }
+.palette { background: var(--panel); border-radius: 18px; overflow: hidden; }
+#palette-form { display: flex; align-items: center; gap: 12px; padding: 16px 18px;
+  border-bottom: 1px solid var(--line); }
+#palette-form svg { width: 24px; height: 24px; color: var(--accent-2); }
+#palette-text { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 0;
+  font-size: 19px; caret-color: var(--accent-2); }
+#palette-list { list-style: none; margin: 0; padding: 8px; max-height: 45vh; overflow-y: auto; }
+#palette-list:empty { display: none; }
+#palette-list li { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px;
+  cursor: pointer; border: 1px solid transparent; transition: background var(--fast), border-color var(--fast); }
+#palette-list li:hover { background: var(--raised); }
+#palette-list li.active { background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.palette-help { display: flex; gap: 16px; padding: 8px 18px; font-size: 12px; color: var(--muted);
+  border-top: 1px solid var(--line); }
+.palette-help kbd { margin-right: 4px; }
+@property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+#palette[open] { animation: pop var(--slow) var(--ease), spin 4s linear infinite; }
+@keyframes spin { to { --angle: 360deg; } }
+
 /* Motion */
 input, select { transition: border-color var(--fast); }
 input:focus, select:focus { border-color: var(--accent); }

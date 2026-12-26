@@ -22,6 +22,7 @@
     <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6l9 6-9 6zM18 6v12"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></symbol>
     <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="M5 7l5 5-5 5M12 18h7"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   </svg>
 
@@ -38,7 +39,10 @@
   <main>
     <header>
       <h1 id="title">Home</h1>
-      <span id="status" class="chip">Starting…</span>
+      <div class="head-actions">
+        <button id="open-palette" class="small" title="Type a command from any page"><svg><use href="#i-terminal"/></svg>Command<kbd>Ctrl K</kbd></button>
+        <span id="status" class="chip">Starting…</span>
+      </div>
     </header>
 
     <section id="view-home" class="view">
@@ -233,6 +237,19 @@
     <div class="actions">
       <button id="deny">Deny</button>
       <button id="approve" class="primary">Approve</button>
+    </div>
+  </dialog>
+
+  <dialog id="palette" aria-label="Type a command">
+    <div class="palette">
+      <form id="palette-form">
+        <svg><use href="#i-terminal"/></svg>
+        <input id="palette-text" dir="auto" placeholder="Type a command…" autocomplete="off" spellcheck="false"
+          role="combobox" aria-expanded="true" aria-controls="palette-list">
+        <kbd>Esc</kbd>
+      </form>
+      <ul id="palette-list" role="listbox"></ul>
+      <p class="palette-help"><span><kbd>↑</kbd><kbd>↓</kbd> choose</span><span><kbd>Tab</kbd> complete</span><span><kbd>Enter</kbd> run</span></p>
     </div>
   </dialog>
 
