@@ -72,3 +72,19 @@ def test_a_model_downloads_beside_the_running_ones(data_dir, monkeypatch):
     assert not CATALOG["whisper-base"].missing(data_dir)
     app.delete_model("whisper-base")
     assert CATALOG["whisper-base"].missing(data_dir)
+
+
+def test_the_languages_follow_the_downloaded_speech_models(data_dir):
+    def download(name):
+        model = CATALOG[name]
+        for file, _ in model.files:
+            model.folder(data_dir).mkdir(parents=True, exist_ok=True)
+            (model.folder(data_dir) / file).write_text("x")
+
+    app = controller.Controller()
+    download("persian-turbo")
+    assert app.poll()["settings"]["languages"] == ["Persian"]
+    app.choose("qwen3.5-4b", "persian-turbo", "German")
+    assert config.load_settings().stt_model == "whisper-medium"  # one that understands it
+    download("whisper-small")
+    assert "Automatic" in app.poll()["settings"]["languages"]

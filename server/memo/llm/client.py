@@ -100,7 +100,12 @@ class LLMClient:
         if self._transcriber:
             return await self._transcriber.transcribe(wav_base64, language)
         content = [
-            {"type": "text", "text": TRANSCRIBE_PROMPT.format(language=language)},
+            {
+                "type": "text",
+                "text": TRANSCRIBE_PROMPT.format(
+                    language="any language" if language == "Automatic" else language
+                ),
+            },
             {"type": "input_audio", "input_audio": {"data": wav_base64, "format": "wav"}},
         ]
         messages = [{"role": "user", "content": content}]

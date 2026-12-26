@@ -109,10 +109,10 @@ class Choice:
 def recommend(hardware: Hardware, language: str = "Persian", disk_gb: float = 1000) -> Choice:
     """The most accurate models that still answer quickly on this computer."""
     apple = hardware.gpu == "Apple Silicon"
-    if language == "English":
-        speech = "whisper-medium" if fits(hardware, 8) and hardware.cores >= 8 else "whisper-small"
-    else:
+    if language == "Persian":
         speech = "persian-turbo" if fits(hardware, 6) else "whisper-small"
+    else:
+        speech = "whisper-medium" if fits(hardware, 8) and hardware.cores >= 8 else "whisper-small"
 
     big_card = hardware.vram_gb >= (15 if apple else 7.5)
     if fits(hardware, 16) and big_card and disk_gb >= 9:

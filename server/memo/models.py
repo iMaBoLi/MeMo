@@ -16,6 +16,7 @@ class Model:
     files: tuple[tuple[str, int], ...]  # (name, bytes)
     ram_gb: int  # memory of a computer that runs it comfortably
     note: str  # one line for the model picker
+    languages: tuple[str, ...] = ()  # what a speech model understands; () means many
 
     @property
     def size(self) -> int:
@@ -104,6 +105,7 @@ CATALOG = {
             ),
             6,
             "Tuned for Persian",
+            ("Persian",),
         ),
         Model(
             "whisper-tiny",
@@ -212,6 +214,7 @@ CATALOG = {
             ),
             8,
             "English only; near large-v3 accuracy, much faster",
+            ("English",),
         ),
     )
 }  # fmt: skip

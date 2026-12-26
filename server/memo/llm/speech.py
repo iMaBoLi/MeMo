@@ -7,6 +7,7 @@ import logging
 import os
 import threading
 
+from memo.languages import CODES
 from memo.llm.client import LLMError
 
 log = logging.getLogger(__name__)
@@ -16,39 +17,33 @@ os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
 
 
 class LocalTranscriber:
-    """Persian uses a model fine-tuned for it; other languages use a small general one."""
+    """One faster-whisper model, given as a folder on this computer."""
 
-    """Both models are given as folders on this computer."""
-
-    def __init__(
-        self, persian_model: str, other_model: str, device: str = "cpu", hotwords: str | None = None
-    ) -> None:
-        self._names = {"Persian": persian_model}
-        self._other = other_model
+    def __init__(self, model: str, device: str = "cpu", hotwords: str | None = None) -> None:
+        self._folder = model
         self._device = device
         self.hotwords = hotwords  # words to expect, such as the assistant's name
-        self._models: dict = {}
+        self._model = None
         self._lock = threading.Lock()
 
-    def load(self, language: str = "Persian"):
-        """Return the model for a language, loading it the first time."""
-        name = self._names.get(language, self._other)
+    def load(self):
+        """Return the model, loading it the first time."""
         with self._lock:
-            if name not in self._models:
+            if self._model is None:
                 from faster_whisper import WhisperModel
 
                 compute = "int8" if self._device == "cpu" else "int8_float16"
                 # The library uses 4 threads; one per physical core is faster on big processors.
                 threads = max(4, (os.cpu_count() or 8) // 2)
-                self._models[name] = WhisperModel(
-                    name, device=self._device, compute_type=compute, cpu_threads=threads
+                self._model = WhisperModel(
+                    self._folder, device=self._device, compute_type=compute, cpu_threads=threads
                 )
-            return self._models[name]
+            return self._model
 
     def _run(self, wav: bytes, language: str) -> str:
-        segments, _ = self.load(language).transcribe(
+        segments, _ = self.load().transcribe(
             io.BytesIO(wav),
-            language="fa" if language == "Persian" else "en",
+            language=CODES.get(language),  # None: detect it
             beam_size=1,
             vad_filter=True,
             condition_on_previous_text=False,

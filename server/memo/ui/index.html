@@ -62,6 +62,7 @@
           <div id="picks">
             <label>Command model<select id="pick-llm"></select></label>
             <label>Speech model<select id="pick-stt"></select></label>
+            <label>Language you speak<select id="pick-language"></select></label>
           </div>
           <ul id="needs"></ul>
           <p id="error" class="error"></p>
@@ -97,12 +98,7 @@
           <ul id="log" aria-live="polite"></ul>
           <div id="empty">
             <p class="muted">Say my name and ask, or try one of these:</p>
-            <div class="suggestions">
-              <button dir="auto">کروم رو باز کن</button>
-              <button dir="auto">صدا رو بذار روی ۴۰</button>
-              <button dir="auto">سایت یوتیوب رو باز کن</button>
-              <button dir="auto">الان ساعت چنده؟</button>
-            </div>
+            <div class="suggestions"></div>
           </div>
           <form id="compose">
             <input id="text" dir="auto" placeholder="Type a command, or / to browse" autocomplete="off">
@@ -232,7 +228,7 @@
         <div class="card group">
           <h2>General</h2>
           <label class="row"><span>Critical actions<small>Shutting down, deleting, typing, running programs</small></span>
-            <select data-pref="CRITICAL_CONFIRM"><option value="voice">Click, or say «تأیید»</option><option value="click">Click only</option></select>
+            <select data-pref="CRITICAL_CONFIRM"><option value="voice">Click, or say «confirm»</option><option value="click">Click only</option></select>
           </label>
           <label class="row">Wait for my approval
             <select data-pref="CONFIRM_SECONDS"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
@@ -249,7 +245,7 @@
           <label class="row">Runs
             <select name="MEMO_AI"><option value="local">On this computer (private, no limits)</option><option value="gemini">Gemini (online)</option></select>
           </label>
-          <label class="row">Spoken language<select name="MEMO_LANGUAGE"><option>Persian</option><option>English</option></select></label>
+          <label class="row"><span>Spoken and typed language<small>The languages of your downloaded speech models</small></span><select name="MEMO_LANGUAGE"></select></label>
           <label class="row">Graphics card
             <select name="LOCAL_GPU"><option value="auto">Automatic</option><option value="on">Always use</option><option value="off">Do not use</option></select>
           </label>
@@ -259,7 +255,7 @@
 
         <div class="card group">
           <h2>My commands</h2>
-          <div class="row"><span>One sentence that opens several things<small>For example «حالت کار». Edit the file; changes work at once</small></span><button id="open-commands">Edit commands</button></div>
+          <div class="row"><span>One sentence that opens several things<small>For example «work mode». Edit the file; changes work at once</small></span><button id="open-commands">Edit commands</button></div>
         </div>
 
         <div class="card group">

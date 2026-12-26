@@ -18,6 +18,7 @@ from memo import (
     hardware,
     importing,
     instant,
+    languages,
     library,
     permissions,
     preferences,
@@ -26,7 +27,7 @@ from memo import (
 )
 from memo.assistant import Assistant
 from memo.audio import Microphone, Segmenter, chime, input_devices
-from memo.config import STT_MODEL, STT_MODEL_EN, Settings, load_settings
+from memo.config import Settings, load_settings
 from memo.core.audit import AuditLog
 from memo.download import DownloadError, download
 from memo.llm import engine
@@ -51,10 +52,7 @@ ENGINE_SIZE = 40_000_000  # roughly; only used for the progress bar
 def wanted_models(settings: Settings) -> list[Model]:
     if not settings.local:
         return []
-    speech = settings.stt_model
-    if settings.language == "English" and speech == STT_MODEL:  # tuned for Persian only
-        speech = STT_MODEL_EN
-    return [CATALOG[settings.local_model], CATALOG[speech]]
+    return [CATALOG[settings.local_model], CATALOG[settings.stt_model]]
 
 
 def missing(settings: Settings) -> list[dict[str, Any]]:
@@ -68,6 +66,18 @@ def missing(settings: Settings) -> list[dict[str, Any]]:
         if files := model.missing(settings.data_dir):
             found.append({"name": model.title, "size": sum(size for _, size in files)})
     return found
+
+
+def spoken(settings: Settings) -> list[str]:
+    """The languages that can be chosen: those of the downloaded speech models."""
+    if not settings.local:
+        return [*languages.CODES, languages.AUTOMATIC]
+    return languages.offered(
+        model.languages
+        for model in CATALOG.values()
+        if model.kind == "stt"
+        and (model.id == settings.stt_model or not model.missing(settings.data_dir))
+    )
 
 
 class Cancelled(Exception):
@@ -136,6 +146,7 @@ class Controller:
                 "speech": settings.stt_model,
                 "gpu": settings.local_gpu,
                 "language": settings.language,
+                "languages": spoken(settings),
                 "keys": 0 if settings.local else len(split_keys(settings.llm_api_key)),
             },
             "prefs": self._prefs,
@@ -188,13 +199,16 @@ class Controller:
         self._restart({"MEMO_AI": "local", key: model.id})
         self.install()
 
-    def choose(self, llm: str, speech: str) -> None:
+    def choose(self, llm: str, speech: str, language: str = "") -> None:
         """The models picked on the first screen; "Download and start" fetches them."""
         if self._phase in ("downloading", "loading"):
             return
         picked = {"LOCAL_MODEL": CATALOG.get(str(llm)), "STT_MODEL": CATALOG.get(str(speech))}
         kinds = {"LOCAL_MODEL": "llm", "STT_MODEL": "stt"}
-        config.save({k: m.id for k, m in picked.items() if m and m.kind == kinds[k]})
+        values = {k: m.id for k, m in picked.items() if m and m.kind == kinds[k]}
+        if language:
+            values["MEMO_LANGUAGE"] = languages.known(str(language))
+        config.save(values)
 
     def fetch(self, model_id: str) -> None:
         """Download a model without switching to it; MeMo keeps working meanwhile."""
@@ -592,8 +606,8 @@ class Controller:
                 sleep_after=int(self._prefs["IDLE_UNLOAD"]) * 60,
             )
             path = str(speech.folder(settings.data_dir))
-            transcriber = LocalTranscriber(path, path, settings.stt_device)
-            transcriber.load(settings.language)  # while the engine loads its model
+            transcriber = LocalTranscriber(path, settings.stt_device)
+            transcriber.load()  # while the engine loads its model
             self._engine.wait_until_ready()
             base_url, api_key = f"{self._engine.url}/v1/", self._engine.api_key
         llm = LLMClient(

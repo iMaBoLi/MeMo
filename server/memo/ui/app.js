@@ -53,11 +53,13 @@ function handle(event) {
     const critical = event.risk === "high";
     $("confirm-risk").textContent = critical ? "Critical action" : `${event.risk} risk`;
     $("confirm").classList.toggle("critical", critical);
-    let how = "Say yes or no (بله / نه), or choose:";
+    const persian = state.settings.language === "Persian";
+    const [yes, no, confirm] = persian ? ["بله", "نه", "تأیید"] : ["yes", "no", "confirm"];
+    let how = `Say «${yes}» or «${no}», or choose:`;
     if (critical) {
       how = state.prefs.CRITICAL_CONFIRM === "click"
-        ? "Only a click on Approve allows this. Say «نه» to cancel."
-        : "A simple yes is not enough: say «تأیید» or click Approve. Say «نه» to cancel.";
+        ? `Only a click on Approve allows this. Say «${no}» to cancel.`
+        : `A simple yes is not enough: say «${confirm}» or click Approve. Say «${no}» to cancel.`;
     }
     $("confirm-how").textContent = how;
     $("confirm-args").textContent = JSON.stringify(event.args, null, 2);
@@ -132,6 +134,7 @@ function renderPicks(busy) {
   const wanted = [state.phase, model, speech, language].join();
   if ($("picks").hidden || wanted === picksFor) return;
   picksFor = wanted;
+  languageOptions($("pick-language"));
   showPicks();
 }
 
@@ -149,6 +152,7 @@ function render() {
   const { phase } = state;
   document.body.dataset.phase = phase;
   applyLook();
+  applyLanguage();
   $("status").textContent = STATUS[phase];
   $("open-palette").hidden = phase !== "ready";
   $("setup").hidden = phase === "ready";
@@ -191,6 +195,35 @@ async function poll() {
     // Out of sight there is nothing to animate, so ask much less often.
     setTimeout(poll, onScreen ? 200 : 1000);
   }
+}
+
+// The window is English; what is offered to say or type follows the spoken language.
+let shownLanguage = "";
+
+async function applyLanguage() {
+  const { language } = state.settings;
+  if (language === shownLanguage || !api.library) return;
+  shownLanguage = language;
+  const persian = language === "Persian";
+  for (const option of document.querySelectorAll('[data-pref="CRITICAL_CONFIRM"] [value="voice"]')) {
+    option.textContent = `Click, or say «${persian ? "تأیید" : "confirm"}»`;
+  }
+  const titles = ["Open Chrome", "Set the volume", "Open YouTube", "What time is it"];
+  const entries = (await api.library()) || [];
+  $("empty").querySelector(".suggestions").replaceChildren(...titles.flatMap((title) => {
+    const entry = entries.find((one) => one.title === title);
+    if (!entry) return [];
+    const button = element("button", bare(phrase(entry)));
+    button.dir = "auto";
+    button.onclick = () => api.command(button.textContent);
+    return [button];
+  }));
+}
+
+function languageOptions(select) {
+  const { language, languages } = state.settings;
+  const names = languages.includes(language) ? languages : [language, ...languages];
+  select.replaceChildren(...names.map((name) => new Option(name, name, false, name === language)));
 }
 
 // Appearance follows the saved choices; "system" follows the operating system.
@@ -238,7 +271,7 @@ async function fillSettings() {
   showPreferences();
   const form = $("settings-form").elements;
   form.MEMO_AI.value = state.settings.ai;
-  form.MEMO_LANGUAGE.value = state.settings.language;
+  languageOptions(form.MEMO_LANGUAGE);
   form.LOCAL_GPU.value = state.settings.gpu;
   form.LLM_API_KEY.value = "";
   form.LLM_API_KEY.placeholder = state.settings.keys ? `${state.settings.keys} saved` : "";
@@ -670,6 +703,8 @@ $("choose").onclick = () => show("models");
 for (const list of [$("pick-llm"), $("pick-stt")]) {
   list.onchange = () => api.choose($("pick-llm").value, $("pick-stt").value);
 }
+$("pick-language").onchange = () =>
+  api.choose($("pick-llm").value, $("pick-stt").value, $("pick-language").value);
 $("fetch-cancel").onclick = () => api.cancel_fetch();
 $("add-model").onsubmit = async (event) => {
   event.preventDefault();
@@ -701,9 +736,6 @@ for (const control of document.querySelectorAll("[data-pref]")) {
 }
 for (const button of document.querySelectorAll("[data-swatches] button")) {
   button.onclick = () => setPreference(button.parentElement.dataset.swatches, button.dataset.value);
-}
-for (const button of document.querySelectorAll(".suggestions button")) {
-  button.onclick = () => api.command(button.textContent);
 }
 $("clear").onclick = () => {
   api.new_conversation();

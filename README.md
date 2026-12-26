@@ -43,6 +43,16 @@ There are also Qwen3.5 27B and 35B-A3B for powerful computers. The first screen 
 
 The uncensored ones are [abliterated by huihui-ai](https://huggingface.co/huihui-ai): they do not refuse requests. Choose them on the **Models** page. What MeMo may do, and what it asks about first, is the same with every model.
 
+## Languages
+
+The window is in English. What you say or type can be in any language of a speech model you downloaded; pick it in **Settings** (or on the first screen).
+
+| Speech model | Languages |
+|---|---|
+| Whisper large-v3-turbo Persian | Persian |
+| Distil-Whisper large-v3 | English |
+| The other Whisper models | Persian, English, Arabic, Turkish, German, French and more, or detected automatically |
+
 ## Handy commands
 
 | Say or type | What happens |
