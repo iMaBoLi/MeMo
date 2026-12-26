@@ -1,8 +1,9 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
+// Isolated left to right, so "6.6 GB" keeps its order inside Persian text.
 const gigabytes = (bytes) =>
-  bytes > 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.ceil(bytes / 1e6)} MB`;
+  `\u2066${bytes > 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.ceil(bytes / 1e6)} MB`}\u2069`;
 const STATUS = {
   setup: "Setup",
   downloading: "Downloading…",
@@ -41,9 +42,39 @@ function item(list, text, kind = "") {
 }
 
 const say = (text, kind) => item($("log"), text, kind).scrollIntoView({ block: "nearest" });
+
+// A short notice in the corner, for what happens away from the page being looked at.
+const TOASTS = 4;
+function toast(text, kind = "") {
+  const note = element("div", t(text), `toast ${kind}`);
+  note.dir = "auto";
+  note.setAttribute("role", kind === "error" ? "alert" : "status");
+  note.onclick = () => note.remove();
+  $("toasts").append(note);
+  while ($("toasts").children.length > TOASTS) $("toasts").firstChild.remove();
+  setTimeout(() => note.remove(), kind === "error" ? 8000 : 4500);
+}
+
+// window.confirm() cannot be styled or translated, so questions use our own dialog.
+function ask(question) {
+  const dialog = $("ask");
+  $("ask-text").textContent = question;
+  dialog.returnValue = "";
+  dialog.showModal();
+  $("ask-no").focus();
+  return new Promise((done) => {
+    dialog.addEventListener("close", () => done(dialog.returnValue === "yes"), { once: true });
+  });
+}
 const readable = (tool) => tool.replaceAll("_", " ");
 
 function handle(event) {
+  if (["reply", "done", "error"].includes(event.kind) && view !== "home") {
+    toast(event.text, event.kind === "error" ? "error" : "good");
+  } else if (event.kind === "reminder") toast(t("Reminder: {text}", { text: event.text }), "reminder");
+  else if (["imported", "fetched"].includes(event.kind)) toast(event.text, event.ok ? "good" : "error");
+  if (["action", "reply", "error", "stopped"].includes(event.kind)) dashboardDue = true;
+
   if (event.kind === "busy") working = true;
   else if (["reply", "error", "stopped", "idle"].includes(event.kind)) working = false;
 
@@ -55,27 +86,28 @@ function handle(event) {
   else if (event.kind === "error") say(event.text, "error");
   else if (event.kind === "reminder") {
     show("home");
-    say(`Reminder: ${event.text}`, "reminder");
+    say(t("Reminder: {text}", { text: event.text }), "reminder");
   }
-  else if (event.kind === "stopped") say("Stopped.", "action");
+  else if (event.kind === "stopped") say(t("Stopped."), "action");
   else if (event.kind === "action") {
     say(`${readable(event.tool)} ${Object.values(event.args).flat().join(" ").slice(0, 80)}`, "action");
   } else if (event.kind === "confirm") {
     confirmId = event.id;
-    $("confirm-title").textContent = `Allow ${readable(event.tool)}?`;
+    $("confirm-title").textContent = t("Allow {tool}?", { tool: t(readable(event.tool)) });
     const critical = event.risk === "high";
-    $("confirm-risk").textContent = critical ? "Critical action" : `${event.risk} risk`;
+    $("confirm-risk").textContent = t(critical ? "Critical action" : `${event.risk} risk`);
     $("confirm").classList.toggle("critical", critical);
     const persian = state.settings.language === "Persian";
     const [yes, no, confirm] = persian ? ["بله", "نه", "تأیید"] : ["yes", "no", "confirm"];
-    let how = `Say «${yes}» or «${no}», or choose:`;
+    let how = t("Say «{yes}» or «{no}», or choose:", { yes, no });
     if (critical) {
       how = state.prefs.CRITICAL_CONFIRM === "click"
-        ? `Only a click on Approve allows this. Say «${no}» to cancel.`
-        : `A simple yes is not enough: say «${confirm}» or click Approve. Say «${no}» to cancel.`;
+        ? t("Only a click on Approve allows this. Say «{no}» to cancel.", { no })
+        : t("A simple yes is not enough: say «{confirm}» or click Approve. Say «{no}» to cancel.",
+          { confirm, no });
     }
     $("confirm-how").textContent = how;
-    $("confirm-why").textContent = REASONS[event.reason] || "";
+    $("confirm-why").textContent = t(REASONS[event.reason] || "");
     $("confirm-why").hidden = !REASONS[event.reason];
     $("confirm-args").textContent = JSON.stringify(event.args, null, 2);
     $("confirm").showModal();
@@ -97,18 +129,75 @@ function renderOrb() {
   const orb = $("orb");
   orb.classList.toggle("off", !state.listening);
   orb.classList.toggle("thinking", working);
-  orb.style.setProperty("--level", Math.min(1, state.level * 12).toFixed(2));
+  const level = Math.min(1, state.level * 12);
+  orb.style.setProperty("--level", level.toFixed(2));
+  $("wave").style.setProperty("--level", level.toFixed(2));
+  $("mic-level").style.transform = `scaleX(${level.toFixed(2)})`;
   const wake = state.prefs.WAKE_WORD === "on";
   const name = state.prefs.WAKE_NAME;
   const waiting = wake && !state.awake;
   orb.classList.toggle("asleep", state.listening && waiting && !working);
   let title = state.awake && wake ? "I'm listening" : "Listening";
-  let hint = "Just speak";
-  if (waiting) [title, hint] = ["Waiting for my name", `Say «${name.split(/[,،]/)[0].trim()}»`];
-  if (!state.listening) [title, hint] = ["Microphone off", "Click the circle to turn it on"];
-  $("orb-title").textContent = working ? "Working…" : title;
-  $("orb-hint").textContent = hint;
+  let hint = t("Just speak");
+  if (waiting) {
+    title = "Waiting for my name";
+    hint = t("Say «{name}»", { name: name.split(/[,،]/)[0].trim() });
+  }
+  if (!state.listening) [title, hint] = ["Microphone off", t("Click the circle to turn it on")];
+  const hearing = state.listening && level > 0.12 && !working;
+  const activity = working ? "working" : hearing ? "hearing" : state.listening ? "idle" : "off";
+  $("home").dataset.activity = activity;
+  setText($("orb-title"), t(working ? "Working…" : title));
+  setText($("orb-hint"), hint);
+  setText($("tile-mic"), t(state.listening ? "On" : "Off"));
+  const now = { working: "Working…", hearing: "Hearing you", idle: "Ready", off: "Ready" };
+  setText($("tile-state"), t($("confirm").open ? "Waiting for approval" : now[activity]));
 }
+
+// Writing the same text again would still cost a layout.
+function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+// The Home page's figures: asked for every few seconds, and after something happens.
+const DASHBOARD_EVERY = 3000;
+let dashboardDue = true;
+let dashboardAsked = 0;
+
+async function refreshDashboard() {
+  if (view !== "home" || state.phase !== "ready" || !api.dashboard) return;
+  if (!dashboardDue && Date.now() - dashboardAsked < DASHBOARD_EVERY) return;
+  dashboardDue = false;
+  dashboardAsked = Date.now();
+  const found = await api.dashboard();
+  if (!found) return;
+  $("tile-model").classList.remove("skeleton");
+  $("tile-model").textContent = found.model;
+  $("tile-speech").textContent = found.speech;
+  const { cpu, memory_used: used, memory_total: total, disk_free: disk } = found.resources;
+  const gauge = (name, part, text) => {
+    $(`${name}-bar`).style.transform = `scaleX(${part || 0})`;
+    $(`${name}-bar`).classList.toggle("high", part > 0.85);
+    $(`${name}-text`).textContent = text;
+  };
+  gauge("cpu", cpu === null ? 0 : cpu / 100, cpu === null ? "–" : `${cpu}%`);
+  gauge("ram", total ? used / total : 0, total ? `${Math.round((used / total) * 100)}%` : "–");
+  $("disk-text").textContent = disk ? t("{size} free disk", { size: gigabytes(disk) }) : "";
+  const rows = found.recent.map((entry) => {
+    const row = element("li", "", "");
+    const what = element("div", "", "grow");
+    what.append(element("b", t(readable(entry.tool))),
+      element("small", Object.values(entry.args).flat().join(" ").slice(0, 60)));
+    what.dir = "auto";
+    row.append(element("i", "", `dot ${entry.outcome}`), what, element("small", clock(entry.time)));
+    return row;
+  });
+  $("recent").replaceChildren(...(rows.length ? rows : [emptyRow(t("No actions yet."))]));
+}
+
+const locale = () => (state?.prefs.UI_LANGUAGE === "fa" ? "fa-IR" : undefined);
+const clock = (time) =>
+  new Date(time).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 
 function renderImport() {
   const bar = $("import-progress");
@@ -120,7 +209,7 @@ function renderImport() {
   const [done, total] = state.importing;
   if (total) bar.value = done / total;
   else bar.removeAttribute("value");
-  $("import-result").textContent = "Importing…";
+  setText($("import-result"), t("Importing…"));
   $("import-result").className = "muted";
 }
 
@@ -158,9 +247,11 @@ function renderFetch() {
   $("fetching").hidden = !fetch;
   if (!fetch) return;
   const model = listed.find((entry) => entry.id === fetch.id);
-  $("fetch-title").textContent = `Downloading ${model ? model.title : "a model"}`;
+  $("fetch-title").textContent = model
+    ? t("Downloading {name}", { name: model.title }) : t("Downloading a model");
   $("fetch-progress").value = Math.min(1, fetch.done / fetch.total);
-  $("fetch-text").textContent = `${gigabytes(fetch.done)} of ${gigabytes(fetch.total)}`;
+  $("fetch-text").textContent =
+    t("{done} of {total}", { done: gigabytes(fetch.done), total: gigabytes(fetch.total) });
 }
 
 function render() {
@@ -168,14 +259,14 @@ function render() {
   document.body.dataset.phase = phase;
   applyLook();
   applyLanguage();
-  $("status").textContent = STATUS[phase];
+  setText($("status"), t(STATUS[phase]));
   $("open-palette").hidden = phase !== "ready";
   $("setup").hidden = phase === "ready";
   $("home").hidden = phase !== "ready";
-  $("error").textContent = state.error;
+  setText($("error"), t(state.error));
   const busy = phase === "downloading" || phase === "loading";
   $("install").hidden = busy;
-  $("install").textContent = state.needs.length ? "Download and start" : "Start";
+  setText($("install"), t(state.needs.length ? "Download and start" : "Start"));
   $("choose").hidden = busy || state.settings.ai !== "local";
   renderPicks(busy || phase === "ready");
   // Rebuilt only on a change, so the list animates in once, not on every update.
@@ -188,16 +279,18 @@ function render() {
   $("progress").hidden = !busy;
   if (phase === "downloading" && state.total) {
     $("progress").value = Math.min(1, state.done / state.total);
-    $("progress-text").textContent = `${gigabytes(state.done)} of ${gigabytes(state.total)}`;
+    setText($("progress-text"),
+      t("{done} of {total}", { done: gigabytes(state.done), total: gigabytes(state.total) }));
   } else {
     $("progress").removeAttribute("value");
-    $("progress-text").textContent = phase === "loading" ? "This can take a minute." : "";
+    setText($("progress-text"), phase === "loading" ? t("This can take a minute.") : "");
   }
   state.events.forEach(handle);
   $("resume").hidden = !state.resumable || working;
   renderImport();
   renderFetch();
   renderOrb();
+  refreshDashboard();
 }
 
 async function poll() {
@@ -222,7 +315,7 @@ async function applyLanguage() {
   shownLanguage = language;
   const persian = language === "Persian";
   for (const option of document.querySelectorAll('[data-pref="CRITICAL_CONFIRM"] [value="voice"]')) {
-    option.textContent = `Click, or say «${persian ? "تأیید" : "confirm"}»`;
+    option.textContent = t("Click, or say «{word}»", { word: persian ? "تأیید" : "confirm" });
   }
   const titles = ["Open Chrome", "Set the volume", "Open YouTube", "What time is it"];
   const entries = (await api.library()) || [];
@@ -247,20 +340,28 @@ const darkSystem = window.matchMedia("(prefers-color-scheme: dark)");
 let shownLook = "";
 
 function applyLook() {
-  const { THEME, ACCENT, TEXT_SIZE, ANIMATIONS } = state.prefs;
+  const { THEME, ACCENT, ACCENT_COLOR, TEXT_SIZE, ANIMATIONS, GLASS, SIDEBAR, UI_LANGUAGE } =
+    state.prefs;
   const theme = THEME === "system" ? (darkSystem.matches ? "dark" : "light") : THEME;
-  const look = [theme, ACCENT, TEXT_SIZE, ANIMATIONS].join();
+  const look = [theme, ACCENT, ACCENT_COLOR, TEXT_SIZE, ANIMATIONS, GLASS, SIDEBAR,
+    UI_LANGUAGE].join();
   if (look === shownLook) return;
   shownLook = look;
   Object.assign(document.body.dataset, {
-    theme, accent: ACCENT, size: TEXT_SIZE, motion: ANIMATIONS,
+    theme, accent: ACCENT, size: TEXT_SIZE, motion: ANIMATIONS, glass: GLASS, sidebar: SIDEBAR,
   });
+  const own = ACCENT === "custom" && /^#[0-9a-f]{6}$/i.test(ACCENT_COLOR);
+  if (own) document.body.style.setProperty("--accent", ACCENT_COLOR);
+  else document.body.style.removeProperty("--accent");
+  $("theme-toggle").querySelector("use").setAttribute("href", theme === "dark" ? "#i-sun" : "#i-moon");
+  setLanguage(UI_LANGUAGE);
 }
 
 function showPreferences() {
   for (const control of document.querySelectorAll("[data-pref]")) {
     const value = state.prefs[control.dataset.pref];
-    if (control.type === "checkbox") control.checked = value === "on";
+    if (control.type === "color") control.value = /^#[0-9a-f]{6}$/i.test(value) ? value : "#7c6cff";
+    else if (control.type === "checkbox") control.checked = value === "on";
     else control.value = value;
   }
   for (const button of document.querySelectorAll("[data-swatches] button")) {
@@ -271,6 +372,7 @@ function showPreferences() {
 async function setPreference(name, value) {
   state.prefs[name] = value;
   applyLook();
+  if (name === "UI_LANGUAGE") show(view); // lists and dates are written again
   showPreferences();
   await api.set_preference(name, value);
 }
@@ -298,49 +400,104 @@ async function fillSettings() {
 }
 
 let actions = [];
+let commands = [];
+let historyTab = "actions";
 
 function emptyRow(text) {
   const row = document.createElement("li");
-  row.className = "muted";
+  row.className = "muted empty";
   row.textContent = text;
+  return row;
+}
+
+const day = (time) => new Date(time).toLocaleDateString(locale(),
+  { weekday: "long", day: "numeric", month: "long" });
+
+// One entry of the timeline; a click on an action shows everything about it.
+function actionRow(entry) {
+  const row = element("li", "", "entry");
+  const what = element("details", "", "grow");
+  const head = element("summary", "");
+  const detail = Object.values(entry.args).flat().join(" ");
+  const title = element("div", "", "grow");
+  title.dir = "auto";
+  title.append(element("b", t(readable(entry.tool))), element("small", detail.slice(0, 160)));
+  head.append(title, element("span", t(entry.outcome), `chip ${entry.outcome}`),
+    element("small", clock(entry.time)));
+  const full = element("pre", JSON.stringify(entry.args, null, 2));
+  full.dir = "ltr";
+  what.append(head, element("small", new Date(entry.time).toLocaleString(locale())), full);
+  row.append(what);
+  return row;
+}
+
+function commandRow(entry) {
+  const row = element("li", "", "entry");
+  const text = element("div", entry.text, "grow");
+  text.dir = "auto";
+  const again = element("button", t("Run again"), "small");
+  again.disabled = state.phase !== "ready";
+  again.onclick = () => {
+    show("home");
+    send(entry.text);
+  };
+  row.append(text, element("small", clock(entry.time)), again);
   return row;
 }
 
 function renderHistory() {
   const wanted = $("history-search").value.trim().toLowerCase();
-  const rows = actions.map((entry) => {
-    const detail = Object.values(entry.args).flat().join(" ");
-    const row = element("li", "", "");
-    const what = element("div", "", "grow");
-    what.append(element("b", readable(entry.tool)), element("small", detail.slice(0, 160)));
-    what.dir = "auto";
-    const when = new Date(entry.time).toLocaleString();
-    row.append(what, element("span", entry.outcome, `chip ${entry.outcome}`), element("small", when));
-    return [`${entry.tool} ${detail}`.toLowerCase(), row];
-  }).filter(([text]) => text.includes(wanted)).map(([, row]) => row);
-  $("history").replaceChildren(...(rows.length ? rows : [emptyRow("No actions yet.")]));
+  const outcome = $("history-filter").value;
+  const acts = historyTab === "actions";
+  $("history-filter").hidden = !acts;
+  const found = (acts ? actions : commands).filter((entry) => {
+    const text = acts
+      ? `${entry.tool} ${t(readable(entry.tool))} ${Object.values(entry.args).flat().join(" ")}`
+      : entry.text;
+    return text.toLowerCase().includes(wanted) && (!acts || !outcome || entry.outcome === outcome);
+  });
+  const rows = [];
+  let last = "";
+  for (const entry of found) {
+    const date = day(entry.time);
+    if (date !== last) rows.push(element("li", date, "day"));
+    last = date;
+    rows.push(acts ? actionRow(entry) : commandRow(entry));
+  }
+  const nothing = acts ? "No actions yet." : "No commands yet.";
+  $("history").replaceChildren(...(rows.length ? rows : [emptyRow(t(nothing))]));
 }
 
 async function showHistory() {
-  actions = (await api.history()) || [];
+  [actions, commands] = [(await api.history()) || [], (await api.command_history()) || []];
   renderHistory();
 }
 
-async function showFacts() {
-  const facts = (await api.facts()) || [];
-  const rows = facts.map((fact, index) => {
-    const row = element("li", "");
+let facts = [];
+
+function renderFacts() {
+  const wanted = $("memory-search").value.trim().toLowerCase();
+  $("memory-search").hidden = facts.length < 2;
+  const rows = facts.flatMap((fact, index) => {
+    if (!fact.toLowerCase().includes(wanted)) return [];
+    const row = element("li", "", "card fact");
     const text = element("div", fact, "grow");
     text.dir = "auto";
-    const remove = element("button", "Forget", "small danger");
+    const remove = element("button", t("Forget"), "small danger");
     remove.onclick = async () => {
+      if (!(await ask(t("Forget this?")))) return;
       await api.delete_fact(index + 1);
       showFacts();
     };
-    row.append(text, remove);
-    return row;
+    row.append(element("span", String(index + 1), "number"), text, remove);
+    return [row];
   });
-  $("facts").replaceChildren(...(rows.length ? rows : [emptyRow("Nothing remembered yet.")]));
+  $("facts").replaceChildren(...(rows.length ? rows : [emptyRow(t("Nothing remembered yet."))]));
+}
+
+async function showFacts() {
+  facts = (await api.facts()) || [];
+  renderFacts();
 }
 
 const LEVELS = [["normal", "Normal"], ["ask", "Ask"], ["off", "Off"]];
@@ -353,12 +510,12 @@ async function setPermission(groups, level) {
 async function showPermissions() {
   const groups = (await api.permissions()) || [];
   const rows = groups.map((group) => {
-    const row = element("div", "", "row");
-    const label = element("span", group.title);
-    label.append(element("small", group.description));
+    const row = element("div", "", `card permission ${group.level}`);
+    const label = element("div", "", "grow");
+    label.append(element("b", t(group.title)), element("small", t(group.description)));
     const choice = element("div", "", "segmented");
     for (const [level, text] of LEVELS) {
-      const button = element("button", text, group.level === level ? `active ${level}` : "");
+      const button = element("button", t(text), group.level === level ? `active ${level}` : "");
       button.setAttribute("aria-pressed", String(group.level === level));
       button.onclick = () => setPermission([group.id], level);
       choice.append(button);
@@ -367,9 +524,32 @@ async function showPermissions() {
     return row;
   });
   $("permissions").replaceChildren(...rows);
+  const count = (level) => groups.filter((group) => group.level === level).length;
+  $("access-summary").textContent = t("{normal} normal · {ask} ask first · {off} off",
+    { normal: count("normal"), ask: count("ask"), off: count("off") });
   for (const button of document.querySelectorAll("[data-all]")) {
     button.onclick = () => setPermission(groups.map((group) => group.id), button.dataset.all);
   }
+}
+
+// Settings: one category at a time, or every row that matches a search.
+let settingsTab = "";
+
+function filterSettings() {
+  const wanted = $("settings-search").value.trim().toLowerCase();
+  let shown = 0;
+  for (const group of document.querySelectorAll("[data-category]")) {
+    const heading = group.querySelector("h2").textContent.toLowerCase();
+    let matches = 0;
+    for (const row of group.querySelectorAll(".row")) {
+      const found = !wanted || heading.includes(wanted) || row.textContent.toLowerCase().includes(wanted);
+      row.classList.toggle("unmatched", !found);
+      matches += found;
+    }
+    group.hidden = wanted ? !matches : Boolean(settingsTab) && group.dataset.category !== settingsTab;
+    shown += !group.hidden;
+  }
+  $("settings-none").hidden = shown > 0;
 }
 
 function element(tag, text, className = "") {
@@ -382,16 +562,22 @@ function element(tag, text, className = "") {
 function modelCard(model, busy) {
   const card = element("article", "", `card model${model.selected ? " selected" : ""}`);
   const tags = element("div", "", "tags");
-  if (model.recommended) tags.append(element("span", "Recommended", "chip good"));
-  if (model.selected) tags.append(element("span", "In use", "chip"));
-  if (model.installed && !model.selected) tags.append(element("span", "Downloaded", "chip good"));
-  if (model.custom) tags.append(element("span", "Added by you", "chip"));
-  if (!model.fits) tags.append(element("span", "Too heavy for this computer", "chip bad"));
-  const facts = `${gigabytes(model.size)} download · ${model.ram} GB memory or more`;
+  const tag = (text, kind) => tags.append(element("span", t(text), `chip ${kind}`));
+  if (model.recommended) tag("Recommended", "good");
+  if (model.selected) tag("In use", "");
+  if (model.installed && !model.selected) tag("Downloaded", "good");
+  if (model.custom) tag("Added by you", "");
+  if (!model.fits) tag("Too heavy for this computer", "bad");
+  const facts = element("dl", "", "facts");
+  for (const [name, value] of [
+    [model.installed ? "On disk" : "Download", gigabytes(model.size)],
+    ["Memory needed", t("{ram} GB or more", { ram: model.ram })],
+    ["Status", t(model.installed ? "Installed" : "Not installed")],
+  ]) facts.append(element("dt", t(name)), element("dd", value));
   const fetching = state.fetch?.id === model.id;
   const actions = element("div", "", "model-actions");
   const action = (label, kind, disabled, run) => {
-    const button = element("button", label, kind);
+    const button = element("button", t(label), kind);
     button.disabled = disabled;
     button.onclick = run;
     actions.append(button);
@@ -414,41 +600,71 @@ function modelCard(model, busy) {
   const inUse = model.selected && state.phase !== "setup";
   if ((model.installed || model.custom) && !inUse) {
     action(model.installed ? "Delete" : "Remove", "danger", busy || fetching, async () => {
-      if (window.confirm(`Delete ${model.title} from this computer?`)) await api.delete_model(model.id);
+      const question = t("Delete {name} from this computer?", { name: model.title });
+      if (await ask(question)) await api.delete_model(model.id);
     });
   }
-  card.append(element("h3", model.title), tags, element("p", model.note),
-    element("p", facts, "muted"), actions);
+  const title = element("h3", model.title);
+  title.dir = "auto";
+  card.append(title, tags, element("p", t(model.note)), facts, actions);
   return card;
 }
 
-async function showModels() {
-  const found = await api.models();
+let modelFilter = "all";
+let foundModels = null;
+
+function renderModels() {
+  const found = foundModels;
   if (!found) return;
   const { ram, cores, gpu, vram, disk } = found.hardware;
-  $("hardware").textContent = `This computer: ${ram} GB memory · ${cores} processor cores · ` +
-    `${gpu ? `${gpu} (${vram} GB)` : "no supported graphics card detected"} · ${disk} GB free disk`;
-  listed = found.models;
+  $("hardware").textContent = t("This computer: {ram} GB memory · {cores} processor cores · " +
+    "{gpu} · {disk} GB free disk",
+  { ram, cores, disk, gpu: gpu ? `${gpu} (${vram} GB)` : t("no supported graphics card detected") });
   const busy = state.phase === "downloading" || state.phase === "loading";
-  $("reason").textContent = found.reason;
+  // "With <this computer>: <why>." — in Persian the figures are already shown above.
+  const why = /: ([^:]+)\.$/.exec(found.reason)?.[1];
+  $("reason").textContent = uiLanguage === "fa" && why ? t(why) : found.reason;
   $("use-best").disabled = busy || found.best_in_use;
-  $("use-best").textContent = found.best_in_use ? "Already in use" : "Use the recommended models";
+  $("use-best").textContent = t(found.best_in_use ? "Already in use" : "Use the recommended models");
+  const wanted = $("model-search").value.trim().toLowerCase();
+  const wants = (model) => `${model.title} ${model.note}`.toLowerCase().includes(wanted)
+    && (modelFilter === "all" || model[modelFilter]);
   for (const kind of ["llm", "stt"]) {
-    const cards = found.models.filter((model) => model.kind === kind).map((m) => modelCard(m, busy));
-    $(`models-${kind}`).replaceChildren(...cards);
+    const cards = found.models.filter((model) => model.kind === kind && wants(model))
+      .map((model) => modelCard(model, busy));
+    $(`models-${kind}`).replaceChildren(
+      ...(cards.length ? cards : [element("p", t("No model matches that."), "muted")]));
   }
+}
+
+async function showModels() {
+  if (!foundModels) {
+    $("models-llm").replaceChildren(...Array.from({ length: 3 },
+      () => element("div", "", "card model skeleton")));
+  }
+  const found = await api.models();
+  if (!found) return;
+  listed = found.models;
+  foundModels = found;
+  renderModels();
 }
 
 function show(name) {
   view = name;
   for (const button of document.querySelectorAll("nav button")) {
+    if (!button.dataset.view) continue;
     button.classList.toggle("active", button.dataset.view === name);
-    if (button.dataset.view === name) $("title").textContent = button.textContent.trim();
+    if (button.dataset.view === name) {
+      button.setAttribute("aria-current", "page");
+      // The English name, so translating it works in both directions.
+      $("title").textContent = t(button.dataset.tip);
+    } else button.removeAttribute("aria-current");
   }
   for (const section of document.querySelectorAll(".view")) {
     section.hidden = section.id !== `view-${name}`;
   }
   if (!state) return;
+  dashboardDue = true;
   const load = { settings: fillSettings, models: showModels, history: showHistory, memory: showFacts,
     permissions: showPermissions };
   load[name]?.();
@@ -544,7 +760,7 @@ function completion() {
 function renderGroups() {
   const names = ["All", "Pinned", "Recent", ...new Set(ready.map((entry) => entry.group))];
   $("palette-groups").replaceChildren(...names.map((name) => {
-    const button = element("button", name, name === group ? "active" : "");
+    const button = element("button", t(name), name === group ? "active" : "");
     button.type = "button";
     button.setAttribute("role", "tab");
     button.onclick = () => {
@@ -575,20 +791,20 @@ function renderPalette() {
     line.setAttribute("role", "option");
     line.setAttribute("aria-selected", String(index === picked));
     const words = element("div", "", "grow");
-    words.append(element("bdi", bare(row.text)), element("small", row.title));
+    words.append(element("bdi", bare(row.text)), element("small", t(row.title)));
     const pin = element("button", "", `pin${pinned.includes(row.text) ? " on" : ""}`);
     pin.type = "button";
-    pin.title = "Pin (Ctrl D)";
+    pin.title = t("Pin (Ctrl D)");
     pin.append(icon("i-star"));
     pin.onclick = (event) => {
       event.stopPropagation();
       togglePin(row.text);
     };
-    line.append(icon(row.icon), words, element("span", row.group, "chip"), pin);
+    line.append(icon(row.icon), words, element("span", t(row.group), "chip"), pin);
     line.onclick = () => choose(row);
     return line;
   });
-  if (!made.length) made.push(element("li", "Press Enter to ask the AI", "none"));
+  if (!made.length) made.push(element("li", t("Press Enter to ask the AI"), "none"));
   $("palette-list").replaceChildren(...made);
   $("palette-list").querySelector(".active")?.scrollIntoView({ block: "nearest" });
   renderTyping();
@@ -607,7 +823,7 @@ async function renderTyping() {
   if (asked !== previewing) return; // typing has moved on
   const chip = $("palette-mode");
   chip.hidden = !mode;
-  chip.textContent = mode === "instant" ? "Instant" : "AI";
+  chip.textContent = t(mode === "instant" ? "Instant" : "AI");
   chip.className = `chip ${mode === "instant" ? "good" : ""}`;
 }
 
@@ -706,9 +922,48 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-for (const button of document.querySelectorAll("nav button")) {
+for (const button of document.querySelectorAll("nav button[data-view]")) {
   button.onclick = () => show(button.dataset.view);
 }
+$("collapse").onclick = () =>
+  setPreference("SIDEBAR", state.prefs.SIDEBAR === "open" ? "collapsed" : "open");
+$("theme-toggle").onclick = () =>
+  setPreference("THEME", document.body.dataset.theme === "dark" ? "light" : "dark");
+for (const button of document.querySelectorAll("[data-go]")) {
+  button.onclick = () =>
+    (button.dataset.go === "palette" ? openPalette() : show(button.dataset.go));
+}
+$("open-data-home").onclick = () => api.open_data_folder();
+$("ask-yes").onclick = () => $("ask").close("yes");
+$("ask-no").onclick = () => $("ask").close();
+
+// A row of choices where exactly one is pressed.
+function choices(id, key, chosen) {
+  const buttons = $(id).querySelectorAll("button");
+  for (const button of buttons) {
+    button.onclick = () => {
+      for (const other of buttons) other.classList.toggle("active", other === button);
+      chosen(button.dataset[key]);
+    };
+  }
+}
+choices("model-filter", "filter", (value) => {
+  modelFilter = value;
+  renderModels();
+});
+choices("history-tab", "tab", (value) => {
+  historyTab = value;
+  renderHistory();
+});
+choices("settings-tabs", "tab", (value) => {
+  settingsTab = value;
+  $("settings-search").value = "";
+  filterSettings();
+});
+$("model-search").oninput = renderModels;
+$("history-filter").onchange = renderHistory;
+$("memory-search").oninput = renderFacts;
+$("settings-search").oninput = filterSettings;
 for (const button of document.querySelectorAll("[data-quick]")) {
   button.onclick = () => api.quick(button.dataset.quick);
 }
@@ -758,6 +1013,9 @@ for (const control of document.querySelectorAll("[data-pref]")) {
 for (const button of document.querySelectorAll("[data-swatches] button")) {
   button.onclick = () => setPreference(button.parentElement.dataset.swatches, button.dataset.value);
 }
+// Picking your own color also switches to it.
+document.querySelector('[data-pref="ACCENT_COLOR"]').addEventListener("change", () =>
+  setPreference("ACCENT", "custom"));
 $("clear").onclick = () => {
   api.new_conversation();
   $("log").replaceChildren();
@@ -768,7 +1026,7 @@ $("copy").onclick = () => {
 };
 $("history-search").oninput = renderHistory;
 $("history-clear").onclick = async () => {
-  if (!window.confirm("Delete the whole action history?")) return;
+  if (!(await ask(t("Delete the whole history?")))) return;
   await api.clear_history();
   showHistory();
 };
@@ -791,7 +1049,10 @@ $("settings-load").onclick = async () => {
 };
 $("open-commands").onclick = () => api.open_commands_file();
 $("open-data").onclick = () => api.open_data_folder();
-darkSystem.onchange = () => state && applyLook();
+darkSystem.onchange = () => {
+  shownLook = "";
+  if (state) applyLook();
+};
 $("settings-form").onsubmit = async (event) => {
   event.preventDefault();
   await api.save(Object.fromEntries(new FormData($("settings-form"))));
