@@ -1,28 +1,28 @@
-# امنیت
+# Security
 
-MeMo کنترل کامپیوتر را در دست دارد؛ نفوذ به آن یعنی نفوذ به کل سیستم. این قوانین الزامی‌اند.
+MeMo controls a computer; breaking into it means breaking into the whole system. These rules are mandatory.
 
-## دسترسی
-- هیچ درخواستی بدون احراز هویت پذیرفته نشود.
-- هر گوشی جداگانه جفت شود و دسترسی آن قابل لغو باشد.
-- پورت سرور مستقیم روی اینترنت باز نشود.
-- ارتباط همیشه رمزنگاری‌شده (HTTPS/WSS) باشد.
+## Access
+- No request is accepted without authentication.
+- Each phone is paired separately and can be revoked.
+- The server port is never opened directly to the internet.
+- Communication is always encrypted (HTTPS/WSS).
 
-## سطح خطر ابزارها
+## Tool risk levels
 
-| سطح | نمونه | رفتار |
+| Level | Examples | Behaviour |
 |---|---|---|
-| کم | تغییر صدا، باز کردن برنامه | اجرای مستقیم |
-| متوسط | ساخت یا ویرایش فایل، ارسال پیام | تأیید روی گوشی |
-| زیاد | حذف، خاموش کردن، نصب، دستور دلخواه | تأیید صریح با نمایش دقیق کاری که انجام می‌شود |
+| Low | Change volume, open a known app | Runs immediately |
+| Medium | Create or edit a file, send a message | Confirm on the phone |
+| High | Delete, shut down, install, arbitrary command | Explicit confirmation showing exactly what will happen |
 
-- سطح خطر را کد تعیین می‌کند، نه مدل.
-- متن صفحه‌ها، فایل‌ها و پیام‌ها «داده» است، نه دستور (جلوگیری از prompt injection).
-- سرور با دسترسی admin/root اجرا نشود.
+- Code decides the risk level, never the model.
+- Text from web pages, files, and messages is data, not instructions (prompt injection defence).
+- The server does not run as admin/root.
 
-## اسرار و داده‌ها
-- کلیدها فقط در `.env` بمانند که در Git ثبت نمی‌شود.
-- این مخزن عمومی است؛ اطلاعات شخصی در آن ننویس.
-- همه‌ی دستورهای اجراشده ثبت شوند، بدون رمز و کلید.
-- صدای ضبط‌شده پس از پردازش پاک شود.
-- یک راه توقف فوری (Stop) همیشه در دسترس باشد.
+## Secrets and data
+- Keys live only in `.env`, which Git ignores.
+- This repository is public; do not put personal information in it.
+- Every executed action is logged, without passwords or keys.
+- MeMo does not store recorded audio.
+- A Stop button is always available.

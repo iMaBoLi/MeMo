@@ -1,28 +1,21 @@
-# نقشه‌ی راه
+# Roadmap
 
-## فاز ۰: پایه
-- [x] مستندات، قوانین کدنویسی و امنیت
-- [ ] پاسخ به تصمیم‌های باز ([معماری](ARCHITECTURE.md))
+## Phase 0: Foundation
+- [x] Documentation, coding and security rules
+- [ ] Settle the [open decisions](ARCHITECTURE.md)
 
-## فاز ۱: دستور متنی
-- [ ] اسکلت سرور و تست‌ها
-- [ ] احراز هویت
-- [ ] اتصال به مدل هوش مصنوعی
-- [ ] دو ابزار اول: باز کردن برنامه و تنظیم صدا
-- [ ] صفحه‌ی ساده‌ی گوشی برای تایپ دستور
+## Phase 1: Live commands
+- [ ] Core tools with risk levels
+- [ ] AI model connection and agent loop with confirmations
+- [ ] Server with device pairing
+- [ ] Phone web app: live voice and typed commands
 
-## فاز ۲: صدا
-- [ ] ضبط صدا روی گوشی
-- [ ] گفتار به متن فارسی
-- [ ] پاسخ صوتی
+## Phase 2: More capabilities
+- [ ] Read and edit files
+- [ ] Browser control
+- [ ] Keyboard and mouse control
 
-## فاز ۳: قابلیت‌های بیشتر
-- [ ] سیستم تأیید و سطح خطر (پیش از هر ابزار متوسط یا پرخطر)
-- [ ] کار با فایل‌ها
-- [ ] کنترل مرورگر
-- [ ] خاموش و ری‌استارت
-
-## فاز ۴: هوشمندتر
-- [ ] حافظه‌ی ترجیحات کاربر
-- [ ] کارهای چندمرحله‌ای
-- [ ] اجرای زمان‌بندی‌شده
+## Phase 3: Smarter
+- [ ] Memory of user preferences
+- [ ] Scheduled tasks
+- [ ] Better Persian speech recognition (Whisper)

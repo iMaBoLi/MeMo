@@ -1,56 +1,55 @@
-# معماری
+# Architecture
 
-> این طرح **پیشنهادی** است و تا تأیید تصمیم‌های باز می‌تواند تغییر کند.
+> This is a **proposal** and may change as the open decisions are settled.
 
-## اجزا
+## Components
 
-| جزء | وظیفه | پیشنهاد |
+| Component | Responsibility | Proposal |
 |---|---|---|
-| کلاینت گوشی | ضبط صدا، نمایش و پخش پاسخ، گرفتن تأیید | وب‌اپ PWA (بدون نیاز به فروشگاه اپ) |
-| سرور روی کامپیوتر | احراز هویت، دریافت دستور، اجرای حلقه‌ی دستیار | Python و FastAPI با WebSocket |
-| گفتار به متن | تبدیل صدای فارسی به متن | Whisper (محلی یا API) |
-| مغز دستیار | فهم دستور و انتخاب ابزار | مدل زبانی با قابلیت tool calling |
-| ابزارها | انجام کار روی کامپیوتر | هر قابلیت یک ماژول مستقل |
-| متن به گفتار | خواندن پاسخ | در مرحله‌ی بعد |
+| Phone client | Capture voice, show replies, collect confirmations | PWA (no app store needed) |
+| Computer server | Authentication, receiving commands, running the agent loop | Python, FastAPI, WebSocket |
+| Speech to text | Turn Persian speech into text | Browser speech recognition first; Whisper later if needed |
+| Assistant brain | Understand the request and choose a tool | Language model with tool calling |
+| Tools | Do the work on the computer | One independent module per capability |
+| Text to speech | Read replies aloud | Browser speech synthesis |
 
-## جریان یک دستور
+## Request flow
 
-1. کاربر دکمه را نگه می‌دارد و صحبت می‌کند.
-2. صدا از کانال امن به کامپیوتر می‌رود.
-3. صدا به متن تبدیل و به کاربر نشان داده می‌شود.
-4. مدل از میان ابزارهای ثبت‌شده انتخاب می‌کند.
-5. سطح خطر ابزار بررسی می‌شود؛ در صورت نیاز از گوشی تأیید گرفته می‌شود.
-6. ابزار اجرا و نتیجه ثبت و برگردانده می‌شود.
+1. The user talks to the phone.
+2. Speech is turned into text and shown to the user.
+3. The text is sent to the computer over a secure channel.
+4. The model picks from the registered tools.
+5. The tool's risk level is checked; if needed, the phone is asked to confirm.
+6. The tool runs, the result is logged and returned.
 
-## ساختار پیشنهادی پوشه‌ها
+## Folder layout
 
 ```
 server/
   memo/
-    api/       # ارتباط با گوشی
-    core/      # حلقه‌ی دستیار و مجوزها
-    speech/    # گفتار به متن و برعکس
-    llm/       # اتصال به مدل‌ها
-    tools/     # قابلیت‌ها
+    api/       # communication with the phone
+    core/      # agent loop and permissions
+    llm/       # model providers
+    tools/     # capabilities
   tests/
-client/        # وب‌اپ گوشی
+client/        # phone web app
 docs/
 ```
 
-## اصول
+## Principles
 
-- سرویس‌دهنده‌ی هوش مصنوعی باید با تغییر تنظیمات عوض شود، نه با تغییر کد اصلی.
-- افزودن قابلیت جدید فقط یعنی افزودن یک ابزار در `tools/`.
-- هر ابزار اعلام می‌کند: نام، توضیح، پارامترها، سطح خطر.
+- Switching AI providers is a configuration change, not a change to core code.
+- Adding a capability means adding a tool in `tools/`.
+- Every tool declares its name, description, parameters, and risk level.
 
-## دسترسی از راه دور
+## Remote access
 
-پیشنهاد: **Tailscale**، تا کامپیوتر مستقیم روی اینترنت باز نشود. مرورگر گوشی برای استفاده از میکروفون به HTTPS نیاز دارد که با `tailscale serve` فراهم می‌شود.
+Proposal: **Tailscale**, so the computer is never exposed directly to the internet. Phone browsers require HTTPS for microphone access, which `tailscale serve` provides.
 
-## تصمیم‌های باز
+## Open decisions
 
-- [ ] سیستم‌عامل کامپیوتر: ویندوز، لینوکس یا مک؟
-- [ ] گوشی: اندروید یا آیفون؟
-- [ ] مدل و سرویس‌دهنده‌ی هوش مصنوعی و بودجه‌ی ماهانه
-- [ ] گفتار به متن: محلی (به سخت‌افزار مناسب نیاز دارد) یا API؟
-- [ ] فقط شبکه‌ی خانه یا از هرجا؟
+- [ ] Computer operating system: Windows, Linux, or macOS?
+- [ ] Phone: Android or iPhone?
+- [ ] AI model, provider, and monthly budget
+- [ ] Speech to text: is browser recognition good enough, or is Whisper needed?
+- [ ] Home network only, or from anywhere?

@@ -1,28 +1,28 @@
 # MeMo
 
-دستیار هوشمند شخصی: با **صدا از روی گوشی** به کامپیوتر دستور می‌دهی و MeMo با کمک هوش مصنوعی آن را انجام می‌دهد.
+A personal AI assistant: speak to your **phone** and MeMo carries out the request on your **computer**.
 
-> **وضعیت:** مرحله‌ی طراحی. هنوز کدی نوشته نشده است.
+> **Status:** early development. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## نمونه‌ی کاربرد
+## Example requests
 
-- «مرورگر را باز کن و آب‌وهوای تهران را جستجو کن»
-- «صدای کامپیوتر را کم کن»
-- «فایل گزارش دیروز را پیدا کن»
-- «کامپیوتر را خاموش کن» (با تأیید)
+- "Open the browser and search for the weather in Tehran"
+- "Turn the computer volume down"
+- "Find yesterday's report file"
+- "Shut down the computer" (asks for confirmation)
 
-## طرح کلی
+## How it works
 
 ```
-گوشی (ضبط صدا) → گفتار به متن → مدل هوش مصنوعی → ابزارهای روی کامپیوتر → پاسخ (متن/صدا)
+Phone (voice) → speech to text → AI model → tools on the computer → reply
 ```
 
-## مستندات
+## Documentation
 
-| فایل | موضوع |
+| File | Topic |
 |---|---|
-| [AGENTS.md](AGENTS.md) | نقطه‌ی شروع برای دستیارهای برنامه‌نویس |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | معماری و فناوری‌ها |
-| [docs/CODING_RULES.md](docs/CODING_RULES.md) | قوانین کدنویسی |
-| [docs/SECURITY.md](docs/SECURITY.md) | قوانین امنیتی |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | مراحل ساخت و پیشرفت |
+| [AGENTS.md](AGENTS.md) | Starting point for coding agents |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture and technologies |
+| [docs/CODING_RULES.md](docs/CODING_RULES.md) | Coding rules |
+| [docs/SECURITY.md](docs/SECURITY.md) | Security rules |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones and progress |
