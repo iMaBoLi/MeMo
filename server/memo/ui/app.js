@@ -16,6 +16,7 @@ let state = null;
 let confirmId = null;
 let working = false; // a command is being carried out
 let view = "home";
+let shownNeeds = "";
 
 function item(list, text, kind = "") {
   const element = document.createElement("li");
@@ -75,8 +76,13 @@ function render() {
   $("install").hidden = busy;
   $("install").textContent = state.needs.length ? "Download and start" : "Start";
   $("choose").hidden = busy || state.settings.ai !== "local";
-  $("needs").replaceChildren();
-  for (const need of state.needs) item($("needs"), `${need.name}: ${gigabytes(need.size)}`);
+  // Rebuilt only on a change, so the list animates in once, not on every update.
+  const needs = JSON.stringify(state.needs);
+  if (needs !== shownNeeds) {
+    shownNeeds = needs;
+    $("needs").replaceChildren();
+    for (const need of state.needs) item($("needs"), `${need.name}: ${gigabytes(need.size)}`);
+  }
   $("progress").hidden = !busy;
   if (phase === "downloading" && state.total) {
     $("progress").value = Math.min(1, state.done / state.total);
@@ -190,6 +196,10 @@ $("settings-form").onsubmit = async (event) => {
   await api.save(Object.fromEntries(new FormData($("settings-form"))));
   show("home");
 };
+
+document.addEventListener("visibilitychange", () => {
+  document.body.classList.toggle("hidden-window", document.hidden);
+});
 
 window.addEventListener("pywebviewready", () => {
   api = window.pywebview.api;

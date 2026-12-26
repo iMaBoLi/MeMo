@@ -10,6 +10,10 @@
   --danger: #fb7185;
   --ok: #34d399;
   color-scheme: dark;
+  /* Motion: every animation and transition uses these, so the app moves one way. */
+  --fast: .15s;
+  --slow: .32s;
+  --ease: cubic-bezier(.2, .8, .2, 1);
 }
 * { box-sizing: border-box; }
 body { margin: 0; height: 100vh; display: flex; overflow: hidden; color: var(--text);
@@ -27,9 +31,11 @@ h2 { font-size: 17px; }
 button, input, select { font: inherit; color: inherit; border: 1px solid var(--line);
   border-radius: 10px; background: var(--raised); padding: 8px 14px; }
 button { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  transition: background .15s, border-color .15s, transform .1s; }
+  transition: background var(--fast), border-color var(--fast), color var(--fast),
+    box-shadow var(--fast), opacity var(--fast), transform var(--fast) var(--ease); }
 button:hover { border-color: var(--accent); }
-button:active { transform: scale(.97); }
+button:hover:not(:disabled) { transform: translateY(-1px); }
+button:active:not(:disabled) { transform: scale(.97); }
 :focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 .primary { background: linear-gradient(135deg, var(--accent), #5b4bd6); border-color: transparent;
   font-weight: 600; }
@@ -71,7 +77,7 @@ progress { width: 100%; height: 8px; accent-color: var(--accent); }
   background: radial-gradient(circle at 30% 30%, var(--accent-2), var(--accent) 55%, #2b2170);
   box-shadow: 0 0 0 calc(8px + var(--level) * 26px) #7c6cff22, 0 0 0 calc(18px + var(--level) * 46px) #7c6cff0f,
     0 20px 60px #7c6cff55;
-  transition: box-shadow .2s, filter .2s; }
+  transition: box-shadow .2s linear, filter var(--slow), transform var(--fast) var(--ease); }
 .orb svg { width: 52px; height: 52px; }
 .orb.asleep { filter: saturate(.55) brightness(.75); }
 .orb.off { filter: grayscale(1) brightness(.6); box-shadow: none; }
@@ -129,4 +135,31 @@ button:disabled { opacity: .5; cursor: default; }
   .view { overflow-y: auto; }
   .orb { width: 100px; height: 100px; margin-bottom: 16px; }
   .quick { margin-top: 4px; }
+}
+
+/* Motion */
+input, select { transition: border-color var(--fast); }
+input:focus, select:focus { border-color: var(--accent); }
+.card, .chip { transition: border-color var(--slow), color var(--slow), transform var(--fast) var(--ease); }
+.model:hover { transform: translateY(-2px); border-color: #7c6cff88; }
+.view, #setup, #home { animation: rise var(--slow) var(--ease) backwards; }
+#log li, #needs li { animation: rise var(--slow) var(--ease) backwards; }
+#log li.you { animation-name: from-right; }
+.grid > * { animation: rise var(--slow) var(--ease) backwards; }
+.grid > :nth-child(2) { animation-delay: .04s; }
+.grid > :nth-child(3) { animation-delay: .08s; }
+.grid > :nth-child(n+4) { animation-delay: .12s; }
+dialog[open] { animation: pop var(--slow) var(--ease); }
+dialog[open]::backdrop { animation: fade var(--slow); }
+.orb.asleep:not(.thinking) { animation: breathe 4s ease-in-out infinite; }
+progress:indeterminate { animation: breathe 1.2s ease-in-out infinite; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes from-right { from { opacity: 0; transform: translateX(16px); } }
+@keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes breathe { 50% { opacity: .75; transform: scale(.98); } }
+/* A hidden window costs nothing to animate. */
+body.hidden-window * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::backdrop { animation: none !important; transition: none !important; }
 }
