@@ -2,6 +2,7 @@
 
 from memo.features import (
     agents,
+    analysis,
     appearance,
     appsense,
     browser,
@@ -27,6 +28,7 @@ from memo.features import (
     search,
     sessions,
     smartfiles,
+    spreadsheet,
     templates,
     textactions,
     translate,
@@ -43,4 +45,6 @@ FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, s
             notices.Notices,
             plugins.Plugins, performance.Performance, diagnostics.Diagnostics, doctor.Doctor,
             appearance.Appearance, reports.Reports,
-            documents.Documents, presentations.Presentations)
+            documents.Documents, presentations.Presentations,
+            analysis.Analysis,
+            spreadsheet.Spreadsheet)

@@ -101,6 +101,8 @@ GROUPS = (
     Group("reports", "Reports", "Write chart reports", ("make_report",)),
     Group("documents", "Documents", "Write, convert and compare documents and slides",
           ("create_document", "convert_document", "compare_documents", "create_presentation")),
+    Group("data", "Data and spreadsheets", "Analyze data files and edit copies of Excel files",
+          ("analyze_data", "check_spreadsheet", "edit_spreadsheet",)),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )
