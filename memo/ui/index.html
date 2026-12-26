@@ -117,6 +117,7 @@
             <button id="copy" class="small">Copy</button>
             <button id="clear" class="small">New</button>
           </div>
+          <div id="task" class="task" role="status" hidden><span class="spinner"></span><span id="task-text" class="grow" dir="auto"></span></div>
           <ul id="log" data-raw aria-live="polite"></ul>
           <div id="empty">
             <p class="muted">Say my name and ask, or try one of these:</p>
@@ -210,7 +211,7 @@
           <input id="history-search" type="search" placeholder="Search history" autocomplete="off">
           <select id="history-filter" aria-label="Result">
             <option value="">All results</option><option value="ok">ok</option><option value="started">started</option>
-            <option value="failed">failed</option><option value="denied">denied</option>
+            <option value="failed">failed</option><option value="denied">denied</option><option value="approved">approved</option>
           </select>
           <button id="history-clear" class="danger">Clear history</button>
         </div>
@@ -292,6 +293,9 @@
             <select data-pref="FOLLOW_UP"><option value="0">Off</option><option value="5">5 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option></select>
           </label>
           <label class="row"><span>Live text<small>Show my words while I am still speaking</small></span><input type="checkbox" class="switch" data-pref="LIVE_TEXT"></label>
+          <label class="row"><span>Speech accuracy<small>More accurate takes longer to answer</small></span>
+            <select data-pref="SPEECH_ACCURACY"><option value="fast">Fast</option><option value="balanced">Balanced</option><option value="accurate">Accurate</option></select>
+          </label>
           <label class="row">Microphone<select data-pref="MIC_DEVICE" id="microphones"><option value="">System default</option></select></label>
           <label class="row"><span>Sensitivity<small>Lower it in a noisy room</small></span>
             <select data-pref="MIC_SENSITIVITY"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select>
@@ -355,6 +359,7 @@
   <dialog id="confirm">
     <h2 id="confirm-title"></h2>
     <span id="confirm-risk" class="chip"></span>
+    <p id="confirm-permission" class="muted" hidden></p>
     <p id="confirm-why" class="why" hidden></p>
     <pre id="confirm-args" data-raw dir="ltr"></pre>
     <p id="confirm-how" class="muted" dir="auto"></p>

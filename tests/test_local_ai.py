@@ -60,3 +60,24 @@ def test_local_models_are_the_default(monkeypatch):
     assert settings.local
     assert not settings.llm_base_url  # set when the local engine starts
     assert settings.llm_model == "memo-assistant"
+
+
+def test_a_refused_connection_is_tried_once_more(monkeypatch):
+    import asyncio
+
+    import httpx
+
+    from memo.ai import client
+
+    monkeypatch.setattr(client, "CONNECT_DELAY", 0)
+    seen = []
+
+    def answer(request):
+        seen.append(request)
+        if len(seen) == 1:
+            raise httpx.ConnectError("refused", request=request)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "hi"}}]})
+
+    llm = client.LLMClient("http://x/v1", "", "m", transport=httpx.MockTransport(answer))
+    assert asyncio.run(llm.complete([], []))["content"] == "hi"
+    assert len(seen) == 2

@@ -17,6 +17,7 @@ from typing import Any
 from memo.ai.client import LLMClient, LLMError
 from memo.core.agent import Agent
 from memo.core.audit import AuditLog
+from memo.settings import permissions
 from memo.tools import control
 from memo.tools.base import Args, Risk, Tool, ToolError
 from memo.tools.memory import Memory
@@ -251,7 +252,13 @@ class Assistant:
         try:
             why = control.reason(tool, args) if risk >= Risk.HIGH else ""
             self._emit(
-                "confirm", id=request, tool=tool, args=args, risk=risk.name.lower(), reason=why
+                "confirm",
+                id=request,
+                tool=tool,
+                args=args,
+                risk=risk.name.lower(),
+                reason=why,
+                permission=permissions.title_of(tool),
             )
             return await asyncio.wait_for(answer, self.confirm_seconds)
         except TimeoutError:

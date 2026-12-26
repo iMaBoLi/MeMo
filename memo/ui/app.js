@@ -26,6 +26,7 @@ const REASONS = {
 };
 
 let api = null;
+let steps = 0; // actions taken for the command being carried out
 let state = null;
 let confirmId = null;
 let working = false; // a command is being carried out
@@ -68,12 +69,29 @@ function ask(question) {
 }
 const readable = (tool) => tool.replaceAll("_", " ");
 
+// What is being done right now, and how far along it is.
+function showTask(tool) {
+  $("task").hidden = false;
+  $("task-text").textContent = tool
+    ? t("Step {number}: {tool}", { number: steps, tool: t(readable(tool)) })
+    : t("Thinking…");
+}
+
 function handle(event) {
   if (["reply", "done", "error"].includes(event.kind) && view !== "home") {
     toast(event.text, event.kind === "error" ? "error" : "good");
   } else if (event.kind === "reminder") toast(t("Reminder: {text}", { text: event.text }), "reminder");
   else if (["imported", "fetched"].includes(event.kind)) toast(event.text, event.ok ? "good" : "error");
   if (["action", "reply", "error", "stopped"].includes(event.kind)) dashboardDue = true;
+
+  if (event.kind === "busy") {
+    working = true;
+    steps = 0;
+    showTask("");
+  } else if (event.kind === "action") {
+    steps += 1;
+    showTask(event.tool);
+  } else if (["reply", "error", "stopped", "idle"].includes(event.kind)) $("task").hidden = true;
 
   if (event.kind === "busy") working = true;
   else if (["reply", "error", "stopped", "idle"].includes(event.kind)) working = false;
@@ -107,6 +125,9 @@ function handle(event) {
           { confirm, no });
     }
     $("confirm-how").textContent = how;
+    $("confirm-permission").textContent =
+      t("Permission: {name}", { name: t(event.permission || "") });
+    $("confirm-permission").hidden = !event.permission;
     $("confirm-why").textContent = t(REASONS[event.reason] || "");
     $("confirm-why").hidden = !REASONS[event.reason];
     $("confirm-args").textContent = JSON.stringify(event.args, null, 2);

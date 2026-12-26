@@ -7,7 +7,7 @@ import pytest
 from memo.ai.client import LLMClient, LLMError
 from memo.core.agent import MAX_STEPS, Agent
 from memo.core.audit import AuditLog, redact
-from memo.tools.base import Risk, Tool, obj
+from memo.tools.base import Risk, Tool, ToolError, obj
 
 
 def tool_call(name, args):
@@ -195,3 +195,20 @@ def test_the_step_limit_pauses_the_task(tmp_path):
     agent = make_agent(tmp_path, llm, tools)
     assert "continue" in asyncio.run(agent.handle("long job"))
     assert asyncio.run(agent.handle("continue")) == "all done"
+
+
+def test_an_approval_is_recorded(tmp_path):
+    run_agent(tmp_path, Risk.HIGH, True, FakeLLM(tool_call("act", {}), {"content": "done"}))
+    assert '"outcome": "approved"' in "".join(p.read_text() for p in tmp_path.iterdir())
+
+
+def test_a_call_that_keeps_failing_is_not_repeated_forever(tmp_path):
+    async def run(args):
+        raise ToolError("broken")
+
+    tools = {"act": Tool("act", "", obj(), Risk.LOW, run)}
+    llm = FakeLLM(*[tool_call("act", {})] * 3, {"content": "gave up"})
+    agent = make_agent(tmp_path, llm, tools)
+    assert asyncio.run(agent.handle("try")) == "gave up"
+    results = [m["content"] for m in llm.seen[-1] if m["role"] == "tool"]
+    assert "Do not repeat" not in results[1] and "Do not repeat" in results[2]

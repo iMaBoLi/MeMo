@@ -425,6 +425,14 @@ input[type="search"] { min-width: 0; }
 .facts dd { margin: 0; text-align: end; }
 .model p { margin: 0; }
 
+/* The task being carried out */
+.task { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--accent) 16%, transparent); font-size: 12px; }
+.spinner { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 2px solid var(--line);
+  border-top-color: var(--accent-2); animation: turn .8s linear infinite; }
+.approved { color: var(--accent-2); }
+.dot.approved { background: var(--accent-2); }
+
 /* Skeletons while something is being asked for */
 .skeleton { position: relative; overflow: hidden; border-radius: var(--radius-s); background: var(--raised); }
 .model.skeleton { min-height: 180px; border-radius: var(--radius); }

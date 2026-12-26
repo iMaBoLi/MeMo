@@ -562,6 +562,7 @@ class Controller:
             self._assistant.voice_approves_critical = prefs["CRITICAL_CONFIRM"] == "voice"
         if self._transcriber:
             self._transcriber.hotwords = prefs["WAKE_NAME"] if names else None
+            self._transcriber.beam_size = preferences.BEAM_SIZE[prefs["SPEECH_ACCURACY"]]
         if self._microphone:
             self._microphone.device = prefs["MIC_DEVICE"]
             self._microphone.live = prefs["LIVE_TEXT"] == "on"

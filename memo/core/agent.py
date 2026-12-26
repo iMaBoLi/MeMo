@@ -16,6 +16,7 @@ from memo.tools.process import current_os
 log = logging.getLogger(__name__)
 
 MAX_STEPS = 40  # operating a screen takes many small steps
+MAX_SAME_FAILURES = 3  # then the model is told to try another way
 HISTORY_TURNS = 10
 
 SYSTEM_PROMPT = (
@@ -98,6 +99,7 @@ class Agent:
         self._notify = notify
         self._facts = facts
         self._allowed = allowed  # applies the permissions the user has set now
+        self._failures: dict[str, int] = {}  # how often each call has failed in this task
         self._turns: list[list[Message]] = []
         self._paused: list[Message] | None = None  # an interrupted task, to go on with
 
@@ -151,6 +153,7 @@ class Agent:
 
     async def _steps(self, turn: list[Message]) -> str | None:
         """The reply, or None when the step limit is reached first."""
+        self._failures = {}
         system = self._system_message()
         history = [message for kept in self._turns for message in kept]
         schemas = self._schemas()
@@ -171,6 +174,8 @@ class Agent:
                     *(self._execute(call.get("function") or {}) for call in batch)
                 )
                 for call, (ok, result) in zip(batch, done, strict=True):
+                    if not ok:
+                        result = self._failed(call.get("function") or {}, result)
                     turn.append(
                         {"role": "tool", "tool_call_id": call.get("id"), "content": result}
                     )
@@ -181,6 +186,17 @@ class Agent:
             if look:
                 await self._show_screen(turn)
         return None
+
+    def _failed(self, function: dict[str, Any], result: str) -> str:
+        """Retrying can help once or twice; after that the model has to change course."""
+        same = f"{function.get('name')} {function.get('arguments')}"
+        self._failures[same] = self._failures.get(same, 0) + 1
+        if self._failures[same] < MAX_SAME_FAILURES:
+            return result
+        return (
+            f"{result} This exact call has now failed {self._failures[same]} times. "
+            "Do not repeat it: try another way, or tell the user what went wrong."
+        )
 
     def _batches(self, calls: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
         """Neighbouring independent calls go together; any other runs alone, in order."""
@@ -295,9 +311,11 @@ class Agent:
             return False, f"Error: {error}"
 
         risk = tool.risk_for(args)
-        if risk >= Risk.MEDIUM and not await self._confirm(name, args, risk):
-            self._audit.record(self._device, name, args, "denied")
-            return False, "The user did not approve this action. Do not retry it."
+        if risk >= Risk.MEDIUM:
+            if not await self._confirm(name, args, risk):
+                self._audit.record(self._device, name, args, "denied")
+                return False, "The user did not approve this action. Do not retry it."
+            self._audit.record(self._device, name, args, "approved")
 
         await self._notify(name, args)
         self._audit.record(self._device, name, args, "started")

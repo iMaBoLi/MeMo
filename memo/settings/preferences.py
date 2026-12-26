@@ -21,6 +21,7 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "MIC_DEVICE": ("", None),  # empty: the system's default microphone
     "MIC_SENSITIVITY": ("normal", ("low", "normal", "high")),
     "PAUSE": ("normal", ("short", "normal", "long")),
+    "SPEECH_ACCURACY": ("fast", ("fast", "balanced", "accurate")),
     "MONITOR": ("1", tuple("12345678")),  # which screen MeMo looks at and works on
     "AUTOPILOT": ("on", ON_OFF),  # operate the screen without asking at each step
     "CRITICAL_CONFIRM": ("voice", ("voice", "click")),
@@ -31,6 +32,7 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
 }
 MAX_TEXT = 200
 SENSITIVITY = {"low": 0.025, "normal": 0.012, "high": 0.006}  # quietest speech level
+BEAM_SIZE = {"fast": 1, "balanced": 3, "accurate": 5}  # guesses kept by speech recognition
 PAUSE_SECONDS = {"short": 0.45, "normal": 0.65, "long": 1.1}
 
 

@@ -23,6 +23,7 @@ class LocalTranscriber:
         self._folder = model
         self._device = device
         self.hotwords = hotwords  # words to expect, such as the assistant's name
+        self.beam_size = 1  # more is more accurate and slower
         self._model = None
         self._lock = threading.Lock()
 
@@ -44,7 +45,7 @@ class LocalTranscriber:
         segments, _ = self.load().transcribe(
             io.BytesIO(wav),
             language=CODES.get(language),  # None: detect it
-            beam_size=1,
+            beam_size=self.beam_size,
             vad_filter=True,
             condition_on_previous_text=False,
             hotwords=self.hotwords,

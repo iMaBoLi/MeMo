@@ -71,6 +71,11 @@ def load() -> dict[str, str]:
     return levels
 
 
+def title_of(tool: str) -> str:
+    """The name of the permission a tool needs, as shown on the Access page."""
+    return next((group.title for group in GROUPS if tool in group.tools), "")
+
+
 def level_of(levels: dict[str, str], tool: str) -> str:
     group = _BY_TOOL.get(tool)
     # A tool that belongs to no group is a mistake in the code: keep it off.
