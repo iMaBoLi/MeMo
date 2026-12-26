@@ -24,6 +24,21 @@ The result is the folder `server\dist\MeMo`; run `MeMo.exe` in it. Everything Me
 - On Windows, closing the window keeps MeMo listening next to the clock.
 - **Models** picks and downloads models that suit the hardware. **Access** switches each kind of action on, to ask, or off.
 
+## Handy commands
+
+| Say or type | What happens |
+|---|---|
+| «تایمر ۱۰ دقیقه», «۲۰ دقیقه دیگه یادم بنداز آب بخورم» | A reminder, with a sound; it survives a restart |
+| «یادداشت کن فردا نان بخر» | Saved in `data/notes.txt` |
+| «اسکرین شات بگیر» | Saved in `data/screenshots` |
+| «حالت کار» | Your own command from `config/commands.json` |
+
+Your own commands open apps and web pages with one sentence:
+
+```json
+[{"say": ["حالت کار", "work mode"], "open": ["https://mail.google.com", "notepad"]}]
+```
+
 ## Settings
 
 Everything is in `config/settings.json`, written with all options on the first run; you can edit it by hand. In **Settings** you can save a copy (without API keys) and load it again, on this or another computer.

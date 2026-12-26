@@ -31,7 +31,19 @@ GROUPS = (
     Group("read", "Read files", "Open the contents of text files", ("read_file",)),
     Group("write", "Change files", "Create, replace, trash", ("write_file", "trash_file")),
     Group("keyboard", "Keyboard", "Type text and press shortcuts", ("type_text", "press_keys")),
-    Group("screen", "See the screen", "Take a screenshot and read it", ("see_screen",)),
+    Group(
+        "screen",
+        "See the screen",
+        "Take a screenshot, to read or to keep",
+        ("see_screen", "save_screenshot"),
+    ),
+    Group(
+        "reminders",
+        "Reminders",
+        "Timers and reminders",
+        ("set_reminder", "list_reminders", "cancel_reminder"),
+    ),
+    Group("notes", "Notes", "Write and read quick notes", ("add_note", "read_notes")),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )

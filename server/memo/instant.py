@@ -59,6 +59,23 @@ _LOCK = (
     r"(?:(?:صفحه|کامپیوتر|سیستم)(?: رو| را)? )?قفل کن",
     r"lock(?: the)?(?: screen| computer| pc)?",
 )
+_SCREENSHOT = (
+    r"(?:یه )?(?:اسکرین ?شات|از صفحه عکس) (?:بگیر|بنداز)",
+    r"(?:take a )?screenshot",
+)
+_NOTE = (
+    r"(?:یادداشت کن|بنویس یادداشت)(?: که)? (?P<text>.+)",
+    r"(?:take a )?note(?: that)? (?P<text>.+)",
+)
+_MINUTES = r"(?P<minutes>\d{1,4}) دقیقه"
+_LATER = r" (?:دیگه|دیگر|بعد)"
+_REMINDER = (
+    _MINUTES + _LATER + r" (?:بهم )?(?:یادم (?:بنداز|بیار)|یادآوری کن)(?: که)?(?: (?P<text>.+))?",
+    r"یادم (?:بنداز|بیار) " + _MINUTES + _LATER + r"(?: که)?(?: (?P<text>.+))?",
+    r"(?:یه )?تایمر " + _MINUTES + r"(?: ای)?(?: (?:بذار|بگذار|تنظیم کن))?(?P<text>)",
+    r"(?:set a )?timer (?:for )?(?P<minutes>\d{1,4}) minutes?(?P<text>)",
+    r"remind me in (?P<minutes>\d{1,4}) minutes?(?: to (?P<text>.+))?",
+)
 _TIME = (r"(?:الان )?ساعت (?:چنده|چند است)(?: الان)?", r"what(?: is|s)? (?:the )?time(?: is it)?")
 
 
@@ -78,7 +95,7 @@ class Instant:
         return "انجام نشد." if self.persian else "That did not work."
 
 
-def _clean(text: str) -> str:
+def clean(text: str) -> str:
     text = _PUNCTUATION.sub(" ", text.translate(_DIGITS))
     text = " ".join(normalize(word) for word in text.split())
     return _POLITE.sub("", text)
@@ -101,7 +118,7 @@ def _target(name: str, system: str) -> tuple[str, Args] | None:
 
 def match(text: str, system: str) -> Instant | None:
     """The one tool call a simple sentence asks for, or None."""
-    text = _clean(text)
+    text = clean(text)
     persian = any("\u0600" <= letter <= "\u06ff" for letter in text)
     done = "انجام شد." if persian else "Done."
 
@@ -119,6 +136,21 @@ def match(text: str, system: str) -> Instant | None:
         now = datetime.now().strftime("%H:%M")
         told = f"ساعت {now} است." if persian else f"It is {now}."
         return Instant("system_info", {}, told, persian)
+    if _match(_SCREENSHOT, text):
+        return Instant("save_screenshot", {}, done, persian)
+    if found := _match(_NOTE, text):
+        return Instant("add_note", {"text": found["text"]}, done, persian)
+    if found := _match(_REMINDER, text):
+        minutes = int(found["minutes"])
+        if not 1 <= minutes <= 10080:
+            return None
+        about = found["text"] or ("وقت تمام شد" if persian else "Time is up")
+        told = (
+            f"باشه، {minutes} دقیقه دیگه خبرت می‌کنم."
+            if persian
+            else f"I will remind you in {minutes} minutes."
+        )
+        return Instant("set_reminder", {"minutes": minutes, "text": about}, told, persian)
     if (found := _match(_OPEN, text)) and (target := _target(found["name"], system)):
         return Instant(*target, done, persian)
     return None

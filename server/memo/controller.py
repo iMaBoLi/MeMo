@@ -17,6 +17,7 @@ from memo import (
     importing,
     permissions,
     preferences,
+    routines,
     settings_file,
 )
 from memo.assistant import Assistant
@@ -30,7 +31,9 @@ from memo.llm.speech import LocalTranscriber
 from memo.models import CATALOG, Model
 from memo.tools import all_tools
 from memo.tools.memory import Memory
-from memo.tools.screen import screen_tool
+from memo.tools.notes import note_tools
+from memo.tools.reminders import Reminders
+from memo.tools.screen import screen_tool, screenshot_tool
 from memo.wake import split_names
 
 HISTORY_SHOWN = 200
@@ -76,6 +79,7 @@ class Controller:
         self._engine: engine.Engine | None = None
         self._microphone: Microphone | None = None
         self._listening = True
+        self._timers = threading.Event()  # set to end the reminder thread
         self.visible = True  # whether the window is on screen; it updates less when not
         self.on_attention = lambda: None  # set by the window, to come to the front
         # Set by the window: show a file picker and return the chosen paths.
@@ -336,7 +340,13 @@ class Controller:
         self.close()
         self._phase, self._error = "setup", ""
 
+    def open_commands_file(self) -> None:
+        path = load_settings().data_dir / "config" / "commands.json"
+        routines.create(path)
+        webbrowser.open(path.as_uri())
+
     def close(self) -> None:
+        self._timers.set()
         if self._microphone:
             self._microphone.stop()
             self._microphone = None
@@ -380,6 +390,16 @@ class Controller:
         finally:
             self._import = None
 
+    def _ring(self, reminders: Reminders, stop: threading.Event) -> None:
+        while not stop.wait(1):
+            try:
+                due = reminders.due()
+            except (OSError, ValueError):
+                log.warning("Could not read the reminders", exc_info=True)
+                return
+            for text in due:
+                self._emit("reminder", text=text)
+
     def _memory(self) -> Memory:
         return Memory(load_settings().data_dir / "data" / "memory.json")
 
@@ -402,12 +422,12 @@ class Controller:
 
     def _emit(self, kind: str, **data: Any) -> None:
         self._events.append({"kind": kind, **data})
-        if kind == "wake" and self._prefs["WAKE_SOUND"] == "on":
+        if kind == "reminder" or (kind == "wake" and self._prefs["WAKE_SOUND"] == "on"):
             try:
                 chime()
             except Exception:  # no speaker is not a reason to fail
                 log.warning("Could not play the wake sound", exc_info=True)
-        if kind in ("wake", "confirm"):
+        if kind in ("wake", "confirm", "reminder"):
             self.on_attention()
 
     def _begin(self, phase: str) -> None:
@@ -482,7 +502,12 @@ class Controller:
         )
         memory = Memory(settings.data_dir / "data" / "memory.json")
         tools = all_tools()
-        for tool in (screen_tool(llm), *memory.tools()):
+        data = settings.data_dir / "data"
+        reminders = Reminders(data / "reminders.json")
+        commands = settings.data_dir / "config" / "commands.json"
+        routines.create(commands)
+        extra = (screen_tool(llm), screenshot_tool(data / "screenshots"), *memory.tools())
+        for tool in (*extra, *reminders.tools(), *note_tools(data / "notes.txt")):
             tools[tool.name] = tool
         audit = AuditLog(settings.data_dir / "logs" / "audit.log")
         self._assistant = Assistant(
@@ -493,7 +518,10 @@ class Controller:
             memory,
             settings.language,
             allowed=lambda tools: permissions.apply(tools, self._levels),
+            routines=lambda text: routines.steps(commands, text),
         )
+        self._timers = threading.Event()
+        threading.Thread(target=self._ring, args=(reminders, self._timers), daemon=True).start()
         # Live text only with local speech recognition: online it would spend the rate limit.
         partial = self._assistant.partial if llm.transcribes_locally else None
         self._microphone = Microphone(self._assistant.recording, Segmenter(), partial)

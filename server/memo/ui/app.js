@@ -40,6 +40,10 @@ function handle(event) {
   if (event.kind === "transcript") say(event.text, "you");
   else if (event.kind === "reply" || event.kind === "done") say(event.text, "reply");
   else if (event.kind === "error") say(event.text, "error");
+  else if (event.kind === "reminder") {
+    show("home");
+    say(`Reminder: ${event.text}`, "reminder");
+  }
   else if (event.kind === "stopped") say("Stopped.", "action");
   else if (event.kind === "action") {
     say(`${readable(event.tool)} ${Object.values(event.args).flat().join(" ").slice(0, 80)}`, "action");
@@ -334,7 +338,8 @@ function answer(approved) {
 // The command panel: type a command from any page, with suggestions and what was typed before.
 const EXAMPLES = [
   "کروم رو باز کن", "سایت یوتیوب رو باز کن", "صدا رو بذار روی ۴۰", "آهنگ بعدی", "پخش کن",
-  "صفحه رو قفل کن", "الان ساعت چنده؟", "ماشین حساب رو باز کن", "open chrome", "volume 50",
+  "صفحه رو قفل کن", "الان ساعت چنده؟",
+  "تایمر ۱۰ دقیقه", "۲۰ دقیقه دیگه یادم بنداز آب بخورم", "یادداشت کن ", "اسکرین شات بگیر", "حالت کار", "ماشین حساب رو باز کن", "open chrome", "volume 50",
 ];
 const RECENT = 8;
 let picked = -1; // the highlighted suggestion; -1 means run what was typed
@@ -499,6 +504,7 @@ $("settings-load").onclick = async () => {
   // Give the restart a moment, then show the loaded choices.
   if (result) setTimeout(fillSettings, 600);
 };
+$("open-commands").onclick = () => api.open_commands_file();
 $("open-data").onclick = () => api.open_data_folder();
 darkSystem.onchange = () => state && applyLook();
 $("settings-form").onsubmit = async (event) => {

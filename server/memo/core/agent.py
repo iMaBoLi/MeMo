@@ -41,7 +41,9 @@ class Agent:
         notify: Notify,
         facts: Callable[[], list[str]] = list,
         allowed: Callable[[dict[str, Tool]], dict[str, Tool]] = dict,
+        routines: Callable[[str], list[tuple[str, Args]]] = lambda text: [],
     ) -> None:
+        self._routines = routines  # the user's own commands
         self._llm = llm
         self._tools = tools
         self._audit = audit
@@ -57,6 +59,8 @@ class Agent:
 
     async def handle(self, text: str) -> str:
         """Carry out one spoken request and return the reply."""
+        if steps := self._routines(text):
+            return await self._run_routine(text, steps)
         if (quick := instant.match(text, current_os())) and quick.tool in self._tools:
             return await self._instantly(text, quick)
         system = self._system_message()
@@ -109,6 +113,20 @@ class Agent:
         else:
             ok, _ = await self._execute(function)
             reply = quick.reply if ok else quick.refusal(switched_off=False)
+        self._keep([{"role": "user", "content": text}, {"role": "assistant", "content": reply}])
+        return reply
+
+    async def _run_routine(self, text: str, steps: list[tuple[str, Args]]) -> str:
+        failed = 0
+        for name, args in steps:  # each one passes the same permission checks
+            ok, _ = await self._execute({"name": name, "arguments": json.dumps(args)})
+            failed += not ok
+        persian = any("\u0600" <= letter <= "\u06ff" for letter in text)
+        if failed:
+            count = f"{failed} of {len(steps)}"
+            reply = f"{failed} مورد انجام نشد." if persian else f"{count} steps did not work."
+        else:
+            reply = "انجام شد." if persian else "Done."
         self._keep([{"role": "user", "content": text}, {"role": "assistant", "content": reply}])
         return reply
 

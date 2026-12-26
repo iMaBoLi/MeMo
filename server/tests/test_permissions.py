@@ -6,6 +6,9 @@ from memo.core.audit import AuditLog
 from memo.tools import all_tools
 from memo.tools.base import Risk, Tool, obj
 from memo.tools.memory import Memory
+from memo.tools.notes import note_tools
+from memo.tools.reminders import Reminders
+from memo.tools.screen import screenshot_tool
 
 
 def levels(**chosen):
@@ -13,7 +16,9 @@ def levels(**chosen):
 
 
 def test_every_tool_belongs_to_a_group(tmp_path):
-    names = {*all_tools(), "see_screen", *(t.name for t in Memory(tmp_path / "m").tools())}
+    added = [*Memory(tmp_path / "m").tools(), *note_tools(tmp_path / "n")]
+    added += [*Reminders(tmp_path / "r").tools(), screenshot_tool(tmp_path)]
+    names = {*all_tools(), "see_screen", *(tool.name for tool in added)}
     assert names == {tool for group in permissions.GROUPS for tool in group.tools}
 
 
