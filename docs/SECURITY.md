@@ -24,5 +24,6 @@ MeMo controls a computer; breaking into it means breaking into the whole system.
 - Keys live only in `.env`, which Git ignores.
 - This repository is public; do not put personal information in it.
 - Every executed action is logged, without passwords or keys.
-- MeMo does not store recorded audio.
+- MeMo does not receive or store audio. The phone browser's speech recognition may send it to the browser vendor.
+- Command output and file names found by tools are sent to the AI provider.
 - A Stop button is always available.

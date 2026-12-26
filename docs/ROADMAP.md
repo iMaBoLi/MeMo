@@ -8,7 +8,8 @@
 - [x] Core tools with risk levels
 - [x] AI model connection and agent loop with confirmations
 - [x] Server with device pairing
-- [ ] Phone web app: live voice and typed commands
+- [x] Phone web app: live voice and typed commands
+- [ ] Test on a real computer, phone, and AI provider
 
 ## Phase 2: More capabilities
 - [ ] Read and edit files

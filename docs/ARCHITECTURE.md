@@ -1,15 +1,15 @@
 # Architecture
 
-> This is a **proposal** and may change as the open decisions are settled.
+> Describes the first version; it may change as the open decisions are settled.
 
 ## Components
 
-| Component | Responsibility | Proposal |
+| Component | Responsibility | Choice |
 |---|---|---|
 | Phone client | Capture voice, show replies, collect confirmations | PWA (no app store needed) |
 | Computer server | Authentication, receiving commands, running the agent loop | Python, FastAPI, WebSocket |
 | Speech to text | Turn Persian speech into text | Browser speech recognition first; Whisper later if needed |
-| Assistant brain | Understand the request and choose a tool | Language model with tool calling |
+| Assistant brain | Understand the request and choose a tool | Any OpenAI-compatible model with tool calling |
 | Tools | Do the work on the computer | One independent module per capability |
 | Text to speech | Read replies aloud | Browser speech synthesis |
 
@@ -44,7 +44,7 @@ docs/
 
 ## Remote access
 
-Proposal: **Tailscale**, so the computer is never exposed directly to the internet. Phone browsers require HTTPS for microphone access, which `tailscale serve` provides.
+**Tailscale**, so the computer is never exposed directly to the internet. Phone browsers require HTTPS for microphone access, which `tailscale serve` provides.
 
 ## Open decisions
 

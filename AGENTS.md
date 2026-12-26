@@ -7,6 +7,16 @@ Read these before changing anything:
 3. [docs/SECURITY.md](docs/SECURITY.md)
 4. [docs/ROADMAP.md](docs/ROADMAP.md) — shows where the work stopped.
 
+## Commands
+
+Run inside `server/`:
+
+```
+uv run pytest
+uv run ruff check .
+uv run ruff format .
+```
+
 ## Workflow
 
 - Talk to the project owner in Persian (Farsi). Everything inside the repository is written in English.

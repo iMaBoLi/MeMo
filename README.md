@@ -2,7 +2,9 @@
 
 A personal AI assistant: speak to your **phone** and MeMo carries out the request on your **computer**.
 
-> **Status:** early development. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** first working version. See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+To install and run it, follow [docs/SETUP.md](docs/SETUP.md).
 
 ## Example requests
 
@@ -21,6 +23,7 @@ Phone (voice) → speech to text → AI model → tools on the computer → repl
 
 | File | Topic |
 |---|---|
+| [docs/SETUP.md](docs/SETUP.md) | Installation and use |
 | [AGENTS.md](AGENTS.md) | Starting point for coding agents |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture and technologies |
 | [docs/CODING_RULES.md](docs/CODING_RULES.md) | Coding rules |
