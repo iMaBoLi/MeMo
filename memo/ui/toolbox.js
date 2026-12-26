@@ -37,6 +37,13 @@ async function featureAction(action, args) {
     $("feature-text").textContent = result.output;
     $("feature-output").scrollIntoView({ block: "nearest" });
   }
+  if (result.language) {
+    // True: the words of the current language changed; a code: another was chosen.
+    const code = result.language === true ? state.prefs.UI_LANGUAGE : result.language;
+    state.prefs.UI_LANGUAGE = code;
+    setLanguage(code);
+    await loadLanguage(code);
+  }
   if (result.open) {
     const found = ((await api.features()) || []).find((one) => one.id === result.open);
     if (found) openFeature = found;

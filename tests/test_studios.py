@@ -597,3 +597,41 @@ def test_cleanup_offers_only_own_old_files_and_removes_on_request(home, features
     assert feature.page()
     use(feature, "clean", key="downloads")
     assert [p.name for p in removed] == ["old.bin"] and (home / "secret.txt").exists()
+
+
+def test_a_language_can_be_added_and_corrected_without_code(home, features):
+    from memo.features import localization
+
+    studio = features["localization"]
+    use(studio, "add", code="de", name="Deutsch", rtl=False)
+    use(studio, "translate", lines="Search | Suchen")
+    assert studio.hub.controller.ui_language("de")["strings"] == {"Search": "Suchen"}
+    assert "de" in [one["code"] for one in studio.hub.controller.ui_languages()]
+    assert use(studio, "use", code="de")["language"] == "de"
+    assert studio.hub.controller._prefs["UI_LANGUAGE"] == "de"
+    assert not studio.run("translate", {"lines": "Use {{name}} anywhere to insert a variable."
+                                                 " | x"})["ok"]
+    path = use(studio, "export", path="de.json")["output"]
+    assert "1 translations" in use(studio, "import", path=path)["message"]
+    use(studio, "open", code="fa")
+    use(studio, "translate", lines="Search | بگرد")
+    assert studio.hub.controller.ui_language("fa")["strings"]["Search"] == "بگرد"
+    use(studio, "search", words="search")
+    assert studio.page()
+    assert localization.check(localization.builtin()) == ([], [])
+
+
+def test_quality_finds_broken_modules_and_unnamed_controls(home, features, monkeypatch):
+    from memo.features import quality
+
+    assert quality.dependencies(["httpx>=999"])[0][1] is False
+    assert quality.accessibility('<html lang="en"><img src=x><button></button>'
+                                 "<label>a<input></label></html>") == [
+        "Picture without a description (line 1)", "Button without a name (line 1)"]
+    centre = features["quality"]
+    monkeypatch.setattr(features["cleanup"], "page", lambda: 1 / 0)
+    use(centre, "check")
+    health = dict((name, ok) for name, ok, _ in centre.results[0][1])
+    assert health["cleanup"] is False and health["network"] is True
+    assert centre.page()
+    assert "FAIL cleanup" in Path(use(centre, "export")["output"]).read_text("utf-8")

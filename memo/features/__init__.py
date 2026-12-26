@@ -25,6 +25,7 @@ from memo.features import (
     insights,
     knowledge,
     launcher,
+    localization,
     mediastudio,
     meeting,
     mission,
@@ -35,6 +36,7 @@ from memo.features import (
     presentations,
     profiles,
     projects,
+    quality,
     reports,
     rules,
     sandbox,
@@ -81,4 +83,6 @@ FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, s
             suggestions.Suggestions,
             software.Software,
             network.Network,
-            cleanup.Cleanup)
+            cleanup.Cleanup,
+            localization.Localization,
+            quality.Quality)

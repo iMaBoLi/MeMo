@@ -23,6 +23,7 @@ from memo.core.commands_log import CommandLog
 from memo.core.local_api import PORT, LocalApi, read_token
 from memo.core.schedules import ScheduleProblem, Schedules
 from memo.core.undo import UndoProblem
+from memo.features import localization
 from memo.features.hub import Hub
 from memo.settings import config, permissions, preferences, settings_file
 from memo.settings.config import Settings, load_settings
@@ -278,6 +279,13 @@ class Controller:
         )
         self._restart({"MEMO_AI": "local", "LOCAL_MODEL": best.llm, "STT_MODEL": best.speech})
         self.install()
+
+    def ui_languages(self) -> list[dict]:
+        """The languages the window can be shown in."""
+        return localization.languages(load_settings().data_dir)
+
+    def ui_language(self, code: str) -> dict:
+        return localization.load(load_settings().data_dir, str(code))
 
     def set_preference(self, name: str, value: str) -> None:
         """Save one choice from the settings screen and apply it at once."""

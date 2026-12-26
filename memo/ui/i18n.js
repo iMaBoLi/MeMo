@@ -1352,13 +1352,42 @@ const PERSIAN = {
   "Disable": "غیرفعال کردن",
   "Stop this program from starting by itself?": "این برنامه دیگر خودکار اجرا نشود؟",
   "Enable": "فعال کردن",
+  "Localization studio": "استودیوی ترجمه",
+  "Translate the window, correct words and add languages": "ترجمهٔ رابط، اصلاح واژه‌ها و افزودن زبان",
+  "fa": "fa",
+  "Use this language": "استفاده از این زبان",
+  "Use English": "استفاده از انگلیسی",
+  "Word or sentence": "واژه یا جمله",
+  "Add language": "افزودن زبان",
+  "Language code (like de or ar)": "کد زبان (مثل de یا ar)",
+  "Name of the language": "نام زبان",
+  "Written right to left": "راست‌به‌چپ نوشته می‌شود",
+  "Translation file": "فایل ترجمه",
+  "A translation file is JSON: the name, the direction and the words.": "فایل ترجمه JSON است: نام، جهت نوشتار و واژه‌ها.",
+  "Missing words: write the translation after the |": "واژه‌های ترجمه‌نشده: ترجمه را بعد از | بنویسید",
+  "Correct the translation": "اصلاح ترجمه",
+  "Keep the words in {braces} unchanged.": "واژه‌های داخل {braces} را تغییر ندهید.",
+  "Choose a language.": "یک زبان انتخاب کنید.",
+  "Quality centre": "مرکز کنترل کیفیت",
+  "Tests, module health, dependencies, speed and accessibility": "آزمون‌ها، سلامت ماژول‌ها، وابستگی‌ها، سرعت و دسترس‌پذیری",
+  "Checks of this installation. Tests on Windows and on Linux have to be run on each system.": "بررسی همین نصب. آزمون‌های ویندوز و لینوکس باید روی همان سیستم اجرا شوند.",
+  "Check now": "بررسی کن",
+  "Run the tests": "اجرای آزمون‌ها",
+  "Save report": "ذخیرهٔ گزارش",
+  "No problems found.": "مشکلی پیدا نشد.",
+  "Modules": "ماژول‌ها",
+  "Dependencies": "وابستگی‌ها",
+  "Versions": "نسخه‌ها",
+  "Page drawing time": "زمان رسم صفحه‌ها",
+  "Accessibility": "دسترس‌پذیری",
 };
 
 let uiLanguage = "en";
+let words = {}; // the table of the chosen language
 
 // Translate one string, filling in {blanks}.
 function t(text, values = {}) {
-  const found = (uiLanguage === "fa" && PERSIAN[text]) || text;
+  const found = (uiLanguage !== "en" && Object.hasOwn(words, text) && words[text]) || text;
   return found.replace(/\{(\w+)\}/g, (blank, name) => (name in values ? values[name] : blank));
 }
 
@@ -1372,7 +1401,7 @@ function translateText(node) {
   // Written again by the app since it was translated: that is the new original.
   if (!kept || node.data !== kept.shown) kept = { english: node.data, shown: node.data };
   const key = kept.english.replace(/\s+/g, " ").trim();
-  const found = uiLanguage === "fa" && Object.hasOwn(PERSIAN, key) ? PERSIAN[key] : null;
+  const found = uiLanguage !== "en" && Object.hasOwn(words, key) ? words[key] : null;
   kept.shown = found === null ? kept.english : kept.english.replace(kept.english.trim(), () => found);
   originals.set(node, kept);
   if (node.data !== kept.shown) node.data = kept.shown;
@@ -1384,7 +1413,8 @@ function translateAttributes(element) {
     const saved = `data-en-${name}`;
     const english = element.getAttribute(saved) ?? element.getAttribute(name);
     element.setAttribute(saved, english);
-    element.setAttribute(name, uiLanguage === "fa" ? PERSIAN[english] ?? english : english);
+    element.setAttribute(name, uiLanguage !== "en" && Object.hasOwn(words, english)
+      ? words[english] : english);
   }
 }
 
@@ -1400,17 +1430,20 @@ function translateTree(root) {
 
 // Text added later is translated as it arrives.
 new MutationObserver((changes) => {
-  if (uiLanguage !== "fa") return;
+  if (uiLanguage === "en") return;
   for (const change of changes) {
     if (change.type === "characterData") translateText(change.target);
     else change.addedNodes.forEach(translateTree);
   }
 }).observe(document.body, { childList: true, characterData: true, subtree: true });
 
-function setLanguage(language) {
-  if (language === uiLanguage) return;
+// table: {rtl, strings} of an added or corrected language; Persian is built in.
+function setLanguage(language, table) {
+  if (language === uiLanguage && !table) return;
   uiLanguage = language;
+  words = { ...(language === "fa" ? PERSIAN : {}), ...(table?.strings || {}) };
   document.documentElement.lang = language;
-  document.documentElement.dir = language === "fa" ? "rtl" : "ltr";
+  const rtl = table ? table.rtl : language === "fa";
+  document.documentElement.dir = rtl ? "rtl" : "ltr";
   translateTree(document.body);
 }

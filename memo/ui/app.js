@@ -390,6 +390,19 @@ function applyLook() {
   applyTheme(state.look || {});
   $("theme-toggle").querySelector("use").setAttribute("href", theme === "dark" ? "#i-sun" : "#i-moon");
   setLanguage(UI_LANGUAGE);
+  loadLanguage(UI_LANGUAGE);
+}
+
+// The files of the Localization studio add to and correct what is built in.
+async function loadLanguage(code) {
+  if (!api.ui_languages) return;
+  const select = document.querySelector('[data-pref="UI_LANGUAGE"]');
+  const found = (await api.ui_languages()) || [];
+  select.replaceChildren(...found.map((one) => new Option(one.name, one.code)));
+  select.value = code;
+  if (code === "en") return;
+  const table = await api.ui_language(code);
+  if (table && state.prefs.UI_LANGUAGE === code) setLanguage(code, table);
 }
 
 // What the Themes page chose, on top of the settings; an empty look changes nothing.
