@@ -27,7 +27,7 @@ def use(feature, action, **args):
     return result
 
 
-def call(features, name, **args):
+def call(features, name, /, **args):
     tools = {t.name: t for f in features.values() for t in f.tools()}
     return asyncio.run(tools[name].run(tools[name].validate(args)))
 
@@ -448,3 +448,41 @@ def test_a_file_without_an_ending_is_sorted_by_its_content(home):
 
     (home / "scan").write_bytes(b"%PDF-1.7")
     assert kind_of(home / "scan") == "Documents"
+
+
+def test_the_knowledge_graph_is_built_from_notes_and_can_be_corrected(home, features,
+                                                                     monkeypatch):
+    graph = features["graph"]
+    data = graph.hub.data_dir / "data"
+    data.mkdir(parents=True, exist_ok=True)
+    (data / "notes.txt").write_text(
+        "2026-01-02 10:00  Sara Ahmadi works on [[Atlas]] #python\n"
+        "2026-01-03 10:00  Ali Rezaei reviews [[Atlas]]\n", "utf-8")
+    near, further = graph.related("sara ahmadi")
+    assert {e["b"] for e in near} | {e["a"] for e in near} >= {"Atlas", "python"}
+    assert ("Ali Rezaei", "Atlas") in further
+    use(graph, "search", words="atlas")
+    page = graph.page()
+    assert any(b["type"] == "graph" for b in page)
+    use(graph, "cut", a="Atlas", b="Ali Rezaei")
+    assert not any("Ali Rezaei" in (e["a"], e["b"]) for e in graph.related("Atlas")[0])
+    use(graph, "rename", name="Atlas 2")
+    assert graph.related("Atlas 2")[0]
+    monkeypatch.setattr(graph.hub, "ask", lambda *_: '[["Atlas 2", "Budget", 0]]')
+    assert "1 connections" in use(graph, "extract")["message"]
+    assert "Budget" in call(features, "connections", name="Atlas 2")
+
+
+def test_the_timeline_gathers_and_filters_events(home, features):
+    timeline = features["timeline"]
+    use(features["projects"], "create", name="Atlas")
+    use(timeline, "add", date="2026-03-01", text="kick off", project="Atlas")
+    use(timeline, "add", date="2026-04-01", text="other thing")
+    assert [r.text for r in timeline.select(project="Atlas")] == ["kick off"]
+    assert [r.text for r in timeline.select(since="2026-03-15", kind="Added")] == ["other thing"]
+    use(timeline, "show", words="kick")
+    assert timeline.page()
+    assert "kick off" in call(features, "search_timeline", words="kick")
+    use(timeline, "remove", date="2026-03-01", text="kick off")
+    assert not timeline.select(words="kick")
+    assert not timeline.run("show", {"from": "soon"})["ok"]

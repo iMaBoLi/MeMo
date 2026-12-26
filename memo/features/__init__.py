@@ -20,6 +20,7 @@ from memo.features import (
     flows,
     focus,
     gitmanager,
+    graph,
     knowledge,
     launcher,
     mediastudio,
@@ -41,6 +42,7 @@ from memo.features import (
     templates,
     terminal,
     textactions,
+    timeline,
     translate,
     websearch,
     workspaces,
@@ -67,4 +69,6 @@ FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, s
             sandbox.Sandbox,
             apistudio.ApiStudio,
             database.Database,
-            archive.Archive)
+            archive.Archive,
+            graph.KnowledgeGraph,
+            timeline.Timeline)

@@ -175,5 +175,10 @@ def table(headers: list[str], rows: list[list]) -> Block:
     return {"type": "table", "headers": headers, "rows": rows}
 
 
+def graph(nodes: list[dict], links: list, action: str) -> Block:
+    """A map of connected names; choosing one runs the action with its label."""
+    return {"type": "graph", "nodes": nodes, "links": links, "action": action}
+
+
 def image(src: str, caption: str = "") -> Block:
     return {"type": "image", "src": src, "caption": caption}

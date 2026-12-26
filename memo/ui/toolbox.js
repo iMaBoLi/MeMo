@@ -169,6 +169,62 @@ const BLOCKS = {
     if (!block.items.length) list.append(emptyRow(t(block.empty)));
     return list;
   },
+  graph: (block) => {
+    const svg = (name, attributes) => {
+      const made = document.createElementNS("http://www.w3.org/2000/svg", name);
+      for (const [key, value] of Object.entries(attributes)) made.setAttribute(key, value);
+      return made;
+    };
+    const box = element("div", "", "card graph");
+    box.dataset.raw = "";
+    const picture = svg("svg", { viewBox: "0 0 1000 640" });
+    const spot = (node) => [node.x * 1000, node.y * 640];
+    for (const [a, b] of block.links) {
+      const [x1, y1] = spot(block.nodes[a]);
+      const [x2, y2] = spot(block.nodes[b]);
+      picture.append(svg("line", { x1, y1, x2, y2 }));
+    }
+    for (const node of block.nodes) {
+      const [x, y] = spot(node);
+      const group = svg("g", { tabindex: 0, role: "button" });
+      if (node.picked) group.classList.add("picked");
+      const label = svg("text", { x, y: y - 12 - node.size, "text-anchor": "middle" });
+      label.textContent = node.label;
+      group.append(svg("circle", { cx: x, cy: y, r: 7 + node.size * 2 }), label);
+      group.onclick = () => featureAction(block.action, { label: node.label });
+      group.onkeydown = (event) => {
+        if (event.key === "Enter") group.onclick();
+      };
+      picture.append(group);
+    }
+    // The wheel zooms, dragging moves.
+    const view = [0, 0, 1000, 640];
+    const show = () => picture.setAttribute("viewBox", view.join(" "));
+    picture.onwheel = (event) => {
+      event.preventDefault();
+      const scale = event.deltaY > 0 ? 1.15 : 1 / 1.15;
+      const width = Math.min(2000, Math.max(200, view[2] * scale));
+      const height = width * 0.64;
+      view[0] += (view[2] - width) / 2;
+      view[1] += (view[3] - height) / 2;
+      view[2] = width;
+      view[3] = height;
+      show();
+    };
+    let from = null;
+    picture.onpointerdown = (event) => { from = [event.clientX, event.clientY]; };
+    picture.onpointerup = picture.onpointerleave = () => { from = null; };
+    picture.onpointermove = (event) => {
+      if (!from) return;
+      const ratio = view[2] / picture.clientWidth;
+      view[0] -= (event.clientX - from[0]) * ratio;
+      view[1] -= (event.clientY - from[1]) * ratio;
+      from = [event.clientX, event.clientY];
+      show();
+    };
+    box.append(picture);
+    return box;
+  },
   chart: (block) => {
     const figure = element("figure", "", "card chart");
     figure.append(element("figcaption", t(block.title)));

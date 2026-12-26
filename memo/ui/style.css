@@ -517,3 +517,10 @@ body[data-contrast="high"][data-theme="light"] { --bg: #fff; --panel: #fff; --ra
 body[data-contrast="high"] button.primary { color: var(--bg); background: var(--accent); }
 body[data-contrast="high"] :focus-visible { outline-width: 4px; }
 @media (forced-colors: active) { .card, button, input, select { border: 1px solid CanvasText; } }
+
+.graph svg { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; }
+.graph line { stroke: var(--line); stroke-width: 1.5; }
+.graph g { cursor: pointer; }
+.graph circle { fill: var(--accent); }
+.graph g.picked circle, .graph g:hover circle, .graph g:focus circle { fill: #22d3ee; }
+.graph text { fill: currentColor; font-size: 18px; }

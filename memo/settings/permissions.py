@@ -116,6 +116,8 @@ GROUPS = (
           ("http_request", "database_query")),
     Group("archive", "Archives", "Look at folder sizes, pack and extract archives",
           ("analyze_folder", "extract_archive", "compress_files")),
+    Group("history", "Knowledge graph and timeline", "Look up connections and past events",
+          ("connections", "search_timeline")),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )
