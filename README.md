@@ -43,7 +43,7 @@ On Ubuntu 22.04 or newer, run this in any terminal:
 
 It works as a normal user (it asks for the password to install system packages) or as root, with or without a desktop. MeMo itself needs a desktop and does not run as root; after building in a plain root shell, give the folder to your user with `chown -R USER dist/MeMo`.
 
-The result is the folder `dist/MeMo`; run `MeMo.exe` (on Linux, `MeMo`) in it. Everything MeMo downloads or creates stays in that folder, so you can move the whole folder anywhere you can write to. Typing and keyboard control on Linux need an X11 session, not Wayland.
+The result is the folder `dist/MeMo`; run `MeMo.exe` in it, on Windows and on Linux alike (each build runs only on the system that made it). Everything MeMo downloads or creates stays in that folder, so you can move the whole folder anywhere you can write to. Typing and keyboard control on Linux need an X11 session, not Wayland.
 
 | Folder | Contents |
 |---|---|

@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent.parent  # the project folder
 CPP_RUNTIME = ("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll")
 STAGE = HERE / "build" / "stage"
 TARGET = HERE / "dist" / "MeMo"
-PROGRAM = "MeMo.exe" if sys.platform == "win32" else "MeMo"
+PROGRAM = "MeMo.exe"  # on Linux too, where it is a Linux program with that name
 # A folder rather than one file: a one-file program unpacks itself into the temp
 # folder on every start, which is slower and leaves files elsewhere.
 OPTIONS = [
@@ -54,7 +54,10 @@ def options() -> list[str]:
 def build() -> Path:
     shutil.rmtree(STAGE, ignore_errors=True)
     subprocess.run([sys.executable, "-m", "PyInstaller", *options()], cwd=HERE, check=True)
-    return STAGE / "MeMo"
+    folder = STAGE / "MeMo"
+    if not (folder / PROGRAM).exists():  # only Windows adds the ".exe" by itself
+        (folder / "MeMo").rename(folder / PROGRAM)
+    return folder
 
 
 def check_environment(system: str = sys.platform) -> dict[str, str]:
@@ -88,6 +91,7 @@ def install(folder: Path, target: Path = TARGET) -> None:
     shutil.rmtree(target / "_internal", ignore_errors=True)
     shutil.copytree(folder / "_internal", target / "_internal", symlinks=True)
     shutil.copy2(folder / PROGRAM, target / PROGRAM)
+    (target / "MeMo").unlink(missing_ok=True)  # the Linux program of an earlier build
 
 
 if __name__ == "__main__":

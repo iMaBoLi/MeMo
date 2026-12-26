@@ -67,7 +67,7 @@ cat > dist/MeMo/MeMo.desktop <<ENTRY
 [Desktop Entry]
 Type=Application
 Name=MeMo
-Exec="$PWD/dist/MeMo/MeMo"
+Exec="$PWD/dist/MeMo/MeMo.exe"
 Icon=$PWD/dist/MeMo/_internal/memo/ui/icon.png
 Categories=Utility;
 ENTRY
@@ -81,4 +81,4 @@ elif [ "$(id -u)" -eq 0 ]; then
     printf '\nMeMo itself does not run as root. To use it as another user: chown -R USER dist/MeMo\n'
 fi
 
-printf '\n\033[1;32mReady: %s\033[0m\n' "$PWD/dist/MeMo/MeMo"
+printf '\n\033[1;32mReady: %s\033[0m\n' "$PWD/dist/MeMo/MeMo.exe"
