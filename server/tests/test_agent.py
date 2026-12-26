@@ -104,3 +104,20 @@ def test_llm_retries_when_busy(monkeypatch):
 
     llm = LLMClient("https://x.example", "k", "m", httpx.MockTransport(handler))
     assert asyncio.run(llm.complete([], []))["content"] == "hi" and not statuses
+
+
+@pytest.mark.parametrize("status,text", [(429, ""), (403, ""), (400, "API key not valid")])
+def test_next_key_is_used_when_one_fails(status, text):
+    used = []
+
+    def handler(request):
+        key = request.headers["authorization"].removeprefix("Bearer ")
+        used.append(key)
+        if key == "a":
+            return httpx.Response(status, text=text)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "hi"}}]})
+
+    llm = LLMClient("https://x.example", "a, b", "m", httpx.MockTransport(handler))
+    for _ in range(2):
+        assert asyncio.run(llm.complete([], []))["content"] == "hi"
+    assert used == ["a", "b", "b"]  # stays on the key that works

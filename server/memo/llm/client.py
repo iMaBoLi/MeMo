@@ -19,6 +19,23 @@ TRANSCRIBE_PROMPT = (
 class LLMError(Exception):
     """A provider failure whose message is safe to show to the user."""
 
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def split_keys(text: str) -> list[str]:
+    """API keys separated by commas, without duplicates."""
+    return list(dict.fromkeys(key.strip() for key in text.split(",") if key.strip()))
+
+
+def _key_failed(response: httpx.Response) -> bool:
+    """Whether another API key might succeed where this one did not."""
+    if response.status_code in (401, 403, 429):
+        return True
+    # Gemini answers an invalid key with 400 rather than 401.
+    return response.status_code == 400 and "API key" in response.text
+
 
 class LLMClient:
     def __init__(
@@ -27,28 +44,39 @@ class LLMClient:
         api_key: str,
         model: str,
         transport: httpx.AsyncBaseTransport | None = None,
+        transcribe_model: str | None = None,
+        thinking: str = "",
     ) -> None:
+        self._keys = split_keys(api_key) or [""]
+        self._key = 0
         self._model = model
+        self._transcribe_model = transcribe_model or model
+        self._thinking = thinking
         self._http = httpx.AsyncClient(
-            base_url=base_url.rstrip("/") + "/",
-            headers={"Authorization": f"Bearer {api_key}"} if api_key else {},
-            timeout=60,
-            transport=transport,
+            base_url=base_url.rstrip("/") + "/", timeout=60, transport=transport
         )
 
-    async def complete(self, messages: list[Message], tools: list[dict[str, Any]]) -> Message:
+    async def complete(
+        self,
+        messages: list[Message],
+        tools: list[dict[str, Any]],
+        model: str | None = None,
+    ) -> Message:
         """Return the assistant message for the conversation."""
-        body: dict[str, Any] = {"model": self._model, "messages": messages}
+        body: dict[str, Any] = {"model": model or self._model, "messages": messages}
         if tools:
             body["tools"] = tools
+        # The setting is chosen for the main model; other models keep their default.
+        if self._thinking and body["model"] == self._model:
+            body["reasoning_effort"] = self._thinking
         try:
             response = await self._post(body)
             response.raise_for_status()
             return response.json()["choices"][0]["message"]
         except httpx.HTTPStatusError as error:
             status = error.response.status_code
-            hint = " Rate limit reached; wait a moment." if status == 429 else ""
-            raise LLMError(f"The AI provider returned HTTP {status}.{hint}") from error
+            hint = " Every API key has reached its rate limit." if status == 429 else ""
+            raise LLMError(f"The AI provider returned HTTP {status}.{hint}", status) from error
         except httpx.HTTPError as error:
             raise LLMError("Could not reach the AI provider.") from error
         except (ValueError, KeyError, IndexError, TypeError) as error:
@@ -60,15 +88,30 @@ class LLMClient:
             {"type": "text", "text": TRANSCRIBE_PROMPT.format(language=language)},
             {"type": "input_audio", "input_audio": {"data": wav_base64, "format": "wav"}},
         ]
-        reply = await self.complete([{"role": "user", "content": content}], [])
+        messages = [{"role": "user", "content": content}]
+        try:
+            reply = await self.complete(messages, [], self._transcribe_model)
+        except LLMError as error:
+            # The fast model may not be available to this account.
+            if error.status not in (400, 404) or self._transcribe_model == self._model:
+                raise
+            self._transcribe_model = self._model
+            reply = await self.complete(messages, [])
         text = str(reply.get("content") or "").strip()
         return "" if text.rstrip(".") == "NONE" else text
 
     async def _post(self, body: dict[str, Any]) -> httpx.Response:
-        """Send a request, retrying briefly when the provider is busy."""
-        for delay in RETRY_DELAYS:
-            response = await self._http.post("chat/completions", json=body)
-            if response.status_code not in RETRY_STATUSES:
+        """Try each key in turn; wait and retry only when all of them are busy."""
+        delays = iter(RETRY_DELAYS)
+        while True:
+            for _ in self._keys:
+                key = self._keys[self._key]
+                headers = {"Authorization": f"Bearer {key}"} if key else {}
+                response = await self._http.post("chat/completions", json=body, headers=headers)
+                if not _key_failed(response):
+                    break
+                self._key = (self._key + 1) % len(self._keys)
+            delay = next(delays, None)
+            if response.status_code not in RETRY_STATUSES or delay is None:
                 return response
             await asyncio.sleep(delay)
-        return await self._http.post("chat/completions", json=body)

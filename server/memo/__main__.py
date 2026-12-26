@@ -13,7 +13,7 @@ from memo.config import Settings, load_settings
 from memo.core.audit import AuditLog
 from memo.llm.client import LLMClient
 from memo.network import ensure_certificate, lan_addresses
-from memo.setup import pair, run_setup
+from memo.setup import ask_api_keys, pair, run_setup
 from memo.tools import all_tools
 from memo.tools.memory import Memory
 from memo.tools.screen import screen_tool
@@ -33,6 +33,7 @@ def main() -> None:
     commands.add_parser("start", help="set up if needed, then run the server")
     commands.add_parser("setup", help="set the API key and pair a phone")
     commands.add_parser("serve", help="run the server")
+    commands.add_parser("keys", help="add more API keys")
     commands.add_parser("devices", help="list paired devices")
     for name, description in (("pair", "pair a phone"), ("revoke", "remove a phone")):
         commands.add_parser(name, help=description).add_argument("name")
@@ -46,7 +47,9 @@ def main() -> None:
         run_setup(store)
     settings = load_settings()  # setup may have changed .env
 
-    if options.command == "pair":
+    if options.command == "keys":
+        ask_api_keys(settings)
+    elif options.command == "pair":
         pair(settings, store, options.name)
     elif options.command == "revoke":
         print("Revoked." if store.revoke(options.name) else "No such device.")
@@ -60,7 +63,13 @@ def serve(settings: Settings, store: DeviceStore) -> None:
     if not settings.llm_api_key:
         sys.exit("No API key. Run: uv run memo setup")
     logging.basicConfig(level=logging.INFO)
-    llm = LLMClient(settings.llm_base_url, settings.llm_api_key, settings.llm_model)
+    llm = LLMClient(
+        settings.llm_base_url,
+        settings.llm_api_key,
+        settings.llm_model,
+        transcribe_model=settings.transcribe_model,
+        thinking=settings.thinking,
+    )
     memory = Memory(settings.data_dir / "memory.json")
     tools = all_tools()
     for tool in (screen_tool(llm), *memory.tools()):

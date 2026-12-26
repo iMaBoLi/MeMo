@@ -22,7 +22,7 @@ def test_pair_shows_home_network_link(tmp_path, monkeypatch, capsys):
 def test_qr_is_shown_until_a_phone_connects(tmp_path, monkeypatch):
     shown = []
     monkeypatch.setattr(setup, "pair", lambda settings, store, name: shown.append(store.pair(name)))
-    monkeypatch.setattr(setup, "ask_api_key", lambda settings: None)
+    monkeypatch.setattr(setup, "ask_api_keys", lambda settings: None)
     store = DeviceStore(tmp_path / "devices.json")
     setup.run_setup(store)
     setup.run_setup(store)  # never connected, for example the window was closed
@@ -30,3 +30,13 @@ def test_qr_is_shown_until_a_phone_connects(tmp_path, monkeypatch):
     store.mark_connected("phone")
     setup.run_setup(store)
     assert len(shown) == 2
+
+
+def test_several_keys_are_saved(tmp_path, monkeypatch):
+    answers = iter(["one", "bad", "two", "one", ""])
+    monkeypatch.setattr(setup.getpass, "getpass", lambda prompt: next(answers))
+    monkeypatch.setattr(setup, "check_key", lambda url, key: "no" if key == "bad" else None)
+    monkeypatch.setattr(setup, "ROOT", tmp_path)
+    monkeypatch.setenv("LLM_API_KEY", "")
+    setup.ask_api_keys(load_settings())
+    assert (tmp_path / ".env").read_text() == "LLM_API_KEY=one,two\n"

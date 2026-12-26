@@ -9,6 +9,7 @@ import segno
 
 from memo.api.auth import DeviceStore
 from memo.config import ROOT, Settings, load_settings
+from memo.llm.client import split_keys
 from memo.network import lan_addresses
 
 
@@ -40,18 +41,26 @@ def check_key(base_url: str, key: str) -> str | None:
     return f"The key was not accepted (HTTP {response.status_code})."
 
 
-def ask_api_key(settings: Settings) -> None:
-    print("Get a Gemini API key from https://aistudio.google.com/apikey")
+def ask_api_keys(settings: Settings) -> None:
+    """Add one or more keys to the ones already saved."""
+    keys = split_keys(settings.llm_api_key)
+    print("Get Gemini API keys from https://aistudio.google.com/apikey")
+    print(f"Saved keys: {len(keys)}. Paste one key at a time; input stays hidden.")
     while True:
-        key = getpass.getpass("Paste the key (it stays hidden), then press Enter: ").strip()
+        prompt = "Key (empty to finish): " if keys else "Key: "
+        key = getpass.getpass(prompt).strip()
         if not key:
+            if keys:
+                return
             continue
-        problem = check_key(settings.llm_base_url, key)
-        if problem is None:
-            write_env(ROOT / ".env", {"LLM_API_KEY": key})
-            print("Key saved.")
-            return
-        print(problem)
+        if key in keys:
+            print("That key is already saved.")
+        elif problem := check_key(settings.llm_base_url, key):
+            print(problem)
+        else:
+            keys.append(key)
+            write_env(ROOT / ".env", {"LLM_API_KEY": ",".join(keys)})
+            print(f"Saved. Keys: {len(keys)}.")
 
 
 def pair(settings: Settings, store: DeviceStore, name: str) -> None:
@@ -76,7 +85,7 @@ def pair(settings: Settings, store: DeviceStore, name: str) -> None:
 def run_setup(store: DeviceStore) -> None:
     settings = load_settings()
     if not settings.llm_api_key:
-        ask_api_key(settings)
+        ask_api_keys(settings)
     if store.has_connected_phone():
         print("Your phone is already paired. For a new QR code: uv run memo pair phone")
     else:
