@@ -2,9 +2,11 @@
 
 import logging
 import os
+import subprocess
 import sys
 from pathlib import Path
 
+from memo.ai.download import DownloadError
 from memo.settings.config import data_folder, migrate
 
 UI = Path(__file__).resolve().parent / "ui" / "index.html"
@@ -18,12 +20,35 @@ def is_admin() -> bool:
     return os.geteuid() == 0
 
 
-def alert(message: str) -> None:
+def alert(message: str, icon: int = 0x10) -> None:
     if sys.platform == "win32":
         import ctypes
 
-        ctypes.windll.user32.MessageBoxW(None, message, "MeMo", 0x10)
+        ctypes.windll.user32.MessageBoxW(None, message, "MeMo", icon)
     print(message)
+
+
+def notify(message: str) -> None:
+    alert(message, 0x40)  # the information icon
+
+
+def prepare_window() -> bool:
+    """On Windows, get the component that draws the window if it is not there."""
+    if sys.platform != "win32":
+        return True
+    from memo.system import windows_runtime
+
+    if windows_runtime.has_webview2():
+        return True
+    notify(
+        "MeMo needs Microsoft Edge WebView2 to show its window. "
+        "Press OK to download and install it; MeMo then opens by itself."
+    )
+    try:
+        windows_runtime.install_webview2(data_folder() / "data")
+    except (DownloadError, OSError, subprocess.SubprocessError):
+        logging.exception("Could not install WebView2")
+    return windows_runtime.has_webview2()
 
 
 def set_up_logging() -> None:
@@ -58,6 +83,10 @@ def main() -> None:
     instance = SingleInstance()
     if not instance.first:
         return  # the running MeMo has been asked to show itself
+    if not prepare_window():
+        alert("Could not install WebView2. Check your internet connection and start MeMo again.")
+        instance.close()
+        sys.exit(1)
     if "MEMO_DATA_DIR" not in os.environ:
         try:
             migrate(Path.home() / ".memo", data_folder())

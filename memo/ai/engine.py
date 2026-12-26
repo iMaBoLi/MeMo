@@ -22,6 +22,7 @@ import httpx
 
 from memo.ai import hardware
 from memo.ai.download import Progress, download
+from memo.system.windows_runtime import copy_cpp_runtime
 
 ASSISTANT_MODEL = "memo-assistant"
 BUILD = "b13722"
@@ -116,6 +117,8 @@ def ensure_engine(data_dir: Path, gpu: bool, progress: Progress) -> Path:
     archive.unlink()
     partial.rename(folder)
     if program := _find_server(folder):
+        if sys.platform == "win32":
+            copy_cpp_runtime(program.parent)
         return program
     raise EngineError("The AI engine package does not contain the server program.")
 
@@ -142,6 +145,8 @@ class Engine:
         self.url = f"http://127.0.0.1:{port}"
         self.api_key = secrets.token_urlsafe(24)  # keeps other local programs out
         self.log = log
+        if sys.platform == "win32":
+            copy_cpp_runtime(program.parent)
         command = [str(program), "-m", str(weights)]
         if vision:
             command += ["--mmproj", str(vision)]

@@ -8,9 +8,11 @@ import os
 import shutil
 import subprocess
 import sys
+from importlib import metadata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent  # the project folder
+CPP_RUNTIME = ("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll")
 STAGE = HERE / "build" / "stage"
 TARGET = HERE / "dist" / "MeMo"
 PROGRAM = "MeMo.exe" if sys.platform == "win32" else "MeMo"
@@ -29,11 +31,23 @@ OPTIONS = [
 ]
 
 
+def cpp_runtime() -> list[Path]:
+    """The Visual C++ DLLs to ship, so the user's Windows does not need them installed."""
+    found = {}
+    for file in metadata.files("msvc-runtime") or []:
+        if file.name.lower().endswith(".dll"):
+            found.setdefault(file.name.lower(), Path(file.locate()).resolve())
+    if missing := [name for name in CPP_RUNTIME if name not in found]:
+        raise SystemExit(f"The Visual C++ runtime is incomplete: {', '.join(missing)}")
+    return list(found.values())
+
+
 def options() -> list[str]:
     extra = []
     if sys.platform == "win32":
         extra = ["--collect-all=_sounddevice_data", "--hidden-import=pystray._win32"]
         extra.append(f"--icon={HERE / 'memo' / 'ui' / 'icon.ico'}")
+        extra += [f"--add-binary={dll}{os.pathsep}." for dll in cpp_runtime()]
     return [*OPTIONS, *extra, f"--distpath={STAGE}", f"--paths={HERE}", "scripts/memo_app.py"]
 
 
