@@ -15,13 +15,13 @@ $version = (Select-String -Path (Join-Path $root 'memo\__init__.py') -Pattern '"
 
 # Each step is one command line, run in the project folder.
 $steps = @(
-    @{ Title = 'Tools'; Note = 'uv, the Python manager'
+    @{ Title = 'Tools'; Seconds = 8; Note = 'uv, the Python manager'
        Command = 'where uv >nul 2>nul || powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/install.ps1 | iex" && uv --version' }
-    @{ Title = 'Libraries'; Note = 'Python 3.12 and everything MeMo uses'
+    @{ Title = 'Libraries'; Seconds = 60; Note = 'Python 3.12 and everything MeMo uses'
        Command = 'uv python install 3.12 && uv sync --python 3.12' }
-    @{ Title = 'Tests'; Note = 'Check that the code works'
+    @{ Title = 'Tests'; Seconds = 10; Note = 'Check that the code works'
        Command = 'uv run pytest -q' }
-    @{ Title = 'Program'; Note = 'Build MeMo.exe and let it test itself'
+    @{ Title = 'Program'; Seconds = 120; Note = 'Build MeMo.exe and let it test itself'
        Command = 'uv run --with pyinstaller python scripts\build_exe.py' }
 )
 
@@ -32,25 +32,81 @@ function Close-RunningMeMo {
         Stop-Process -Force -ErrorAction SilentlyContinue
 }
 
-# Run the steps one after another, their output straight into this terminal.
+# Start one step; everything it prints goes to the log, not to the screen.
+function Start-Command($command) {
+    $info = New-Object Diagnostics.ProcessStartInfo
+    $info.FileName = $env:ComSpec
+    $info.Arguments = "/d /s /c `"($command) >> `"$logFile`" 2>&1`""
+    $info.WorkingDirectory = $root
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    [Diagnostics.Process]::Start($info)
+}
+
+# How far the whole build is, in percent. Inside a step it only creeps: tools do not say.
+function Get-Percent($index, $seconds) {
+    $within = [Math]::Min(95, 100 * $seconds / ($seconds + $steps[$index].Seconds))
+    [int][Math]::Floor((100 * $index + $within) / $steps.Count)
+}
+
+function Format-Clock($span) { '{0:00}:{1:00}' -f [Math]::Floor($span.TotalMinutes), $span.Seconds }
+
+# One line, redrawn in place: spinner, title, a bar with a moving light, percent and time.
+function Show-Line($frame, $index, $span) {
+    $percent = Get-Percent $index $span.TotalSeconds
+    $filled = [int][Math]::Floor($percent * 24 / 100)
+    $light = $frame % ($filled + 1)
+    $before = [Math]::Min($light, $filled)
+    Write-Host -NoNewline "`r  $(('|', '/', '-', '\')[$frame % 4]) " -ForegroundColor Cyan
+    Write-Host -NoNewline ('{0,-16} ' -f $steps[$index].Title)
+    Write-Host -NoNewline ([string][char]0x2588 * $before) -ForegroundColor Magenta
+    if ($light -lt $filled) {
+        Write-Host -NoNewline ([string][char]0x2588) -ForegroundColor White
+        Write-Host -NoNewline ([string][char]0x2588 * ($filled - $light - 1)) -ForegroundColor Cyan
+    }
+    Write-Host -NoNewline ([string][char]0x2591 * (24 - $filled)) -ForegroundColor DarkGray
+    Write-Host -NoNewline (' {0,3}%  {1}  ' -f $percent, (Format-Clock $span)) -ForegroundColor Gray
+}
+
+# Run the steps one after another, showing progress only.
 function Build-InTerminal {
-    Write-Host "MeMo Builder, version $version" -ForegroundColor Cyan
+    [Console]::OutputEncoding = [Text.Encoding]::UTF8
+    $animate = -not [Console]::IsOutputRedirected
+    Set-Content -Path $logFile -Value '' -NoNewline
+    $block = [string][char]0x2588
+    $top = [string][char]0x2580
+    $low = [string][char]0x2584
+    Write-Host ''
+    Write-Host "  $block$top$low$top$block $block$top$top $block$top$low$top$block $block$top$block" -ForegroundColor Magenta
+    Write-Host "  $block $top $block $block$block$low $block $top $block $block$low$block" -ForegroundColor Cyan
+    Write-Host "  Builder, version $version`n" -ForegroundColor DarkGray
     Close-RunningMeMo
+    $total = [Diagnostics.Stopwatch]::StartNew()
     for ($i = 0; $i -lt $steps.Count; $i++) {
-        Write-Host "`n[$($i + 1)/$($steps.Count)] $($steps[$i].Title): $($steps[$i].Note)" -ForegroundColor Cyan
-        $info = New-Object Diagnostics.ProcessStartInfo
-        $info.FileName = $env:ComSpec
-        $info.Arguments = "/d /s /c `"$($steps[$i].Command)`""
-        $info.WorkingDirectory = $root
-        $info.UseShellExecute = $false
-        $process = [Diagnostics.Process]::Start($info)
-        $process.WaitForExit()
+        $watch = [Diagnostics.Stopwatch]::StartNew()
+        $process = Start-Command $steps[$i].Command
+        $frame = 0
+        try {
+            while (-not $process.WaitForExit(100)) {
+                if ($animate) { Show-Line $frame $i $watch.Elapsed; $frame++ }
+            }
+        } finally {
+            # Ctrl+C: the hidden step must not go on by itself.
+            if (-not $process.HasExited) { & taskkill.exe /F /T /PID $process.Id | Out-Null }
+        }
+        if ($animate) { Write-Host -NoNewline "`r$(' ' * 72)`r" }
         if ($process.ExitCode -ne 0) {
-            Write-Host "`n$($steps[$i].Title) failed. The reason is above." -ForegroundColor Red
+            Write-Host "  X $($steps[$i].Title) failed.`n" -ForegroundColor Red
+            Get-Content $logFile -Tail 5 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+            Write-Host "`n  Full log: $logFile"
             exit 1
         }
+        Write-Host -NoNewline "  $([char]0x221A) " -ForegroundColor Green
+        Write-Host -NoNewline ('{0,-16} ' -f $steps[$i].Title)
+        Write-Host (Format-Clock $watch.Elapsed) -ForegroundColor DarkGray
     }
-    Write-Host "`nDone: $output\MeMo.exe" -ForegroundColor Green
+    Write-Host "`n  $([char]0x221A) MeMo is ready  in $(Format-Clock $total.Elapsed)" -ForegroundColor Green
+    Write-Host "  $output\MeMo.exe`n"
 }
 
 # A window needs a desktop session and a single-threaded apartment.
@@ -130,10 +186,23 @@ if ($Terminal -or -not $canShowWindow) {
       </Grid.ColumnDefinitions>
       <StackPanel x:Name="Steps" Margin="0,0,16,0"/>
       <Border Grid.Column="1" Background="#141821" BorderBrush="#262D3D" BorderThickness="1"
-              CornerRadius="14" Padding="10">
-        <TextBox x:Name="Log" IsReadOnly="True" Background="Transparent" BorderThickness="0"
-                 Foreground="#B8C0D4" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"
-                 VerticalScrollBarVisibility="Auto"/>
+              CornerRadius="14" Padding="16">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+          <Grid Width="200" Height="200">
+            <Ellipse Stroke="#1C2230" StrokeThickness="8"/>
+            <Ellipse x:Name="Spinner" Stroke="{StaticResource Accent}" StrokeThickness="8"
+                     StrokeDashArray="19 56.4" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5">
+              <Ellipse.RenderTransform><RotateTransform/></Ellipse.RenderTransform>
+            </Ellipse>
+            <TextBlock x:Name="Percent" Text="0%" FontSize="42" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Grid>
+          <TextBlock x:Name="Stage" Text="Ready to build" FontSize="18" Margin="0,18,0,0"
+                     HorizontalAlignment="Center"/>
+          <StackPanel x:Name="Wave" Orientation="Horizontal" Height="36" Margin="0,14,0,8"
+                      HorizontalAlignment="Center"/>
+          <TextBlock x:Name="Elapsed" Foreground="#8B93A7" HorizontalAlignment="Center"/>
+        </StackPanel>
       </Border>
     </Grid>
 
@@ -151,7 +220,7 @@ if ($Terminal -or -not $canShowWindow) {
 
 $window = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
 $ui = @{}
-foreach ($name in 'Logo', 'Version', 'Progress', 'Steps', 'Log', 'Start', 'Open', 'Status') {
+foreach ($name in 'Logo', 'Version', 'Progress', 'Steps', 'Spinner', 'Percent', 'Stage', 'Wave', 'Elapsed', 'Start', 'Open', 'Status') {
     $ui[$name] = $window.FindName($name)
 }
 $icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri](Join-Path $root 'memo\ui\icon.ico'))
@@ -206,72 +275,106 @@ function Set-Mark($index, $state) {
 }
 0..($steps.Count - 1) | ForEach-Object { Set-Mark $_ 'wait' }
 
+# The voice wave under the ring.
+$bars = @()
+foreach ($i in 0..20) {
+    $bar = New-Object Windows.Shapes.Rectangle
+    $bar.Width = 5
+    $bar.Height = 36
+    $bar.RadiusX = 2.5
+    $bar.RadiusY = 2.5
+    $bar.Margin = '2,0'
+    $bar.Fill = $window.FindResource('Accent')
+    $bar.RenderTransformOrigin = '0.5,0.5'
+    $bar.RenderTransform = New-Object Windows.Media.ScaleTransform(1, 0.15)
+    [void]$ui.Wave.Children.Add($bar)
+    $bars += $bar
+}
+
+function New-Loop($from, $to, $seconds, $delay) {
+    $loop = New-Object Windows.Media.Animation.DoubleAnimation($from, $to, [Windows.Duration][TimeSpan]::FromSeconds($seconds))
+    $loop.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+    $loop.BeginTime = [TimeSpan]::FromSeconds($delay)
+    $loop
+}
+
+function Set-Motion($on) {
+    $turn = $null
+    if ($on) { $turn = New-Loop 0 360 1.4 0 }
+    $ui.Spinner.RenderTransform.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, $turn)
+    for ($i = 0; $i -lt $bars.Count; $i++) {
+        $move = $null
+        if ($on) {
+            $move = New-Loop 0.15 1 0.5 (($i * 7 % 11) / 20)
+            $move.AutoReverse = $true
+        }
+        $bars[$i].RenderTransform.BeginAnimation([Windows.Media.ScaleTransform]::ScaleYProperty, $move)
+    }
+}
+
 $script:index = 0
 $script:process = $null
-$script:read = 0
+$script:failed = $false
+$script:watch = $null
+$script:total = $null
 
 function Start-Step {
     Set-Mark $script:index 'run'
+    $ui.Stage.Text = $steps[$script:index].Note
     $ui.Status.Text = "Step $($script:index + 1) of $($steps.Count): $($steps[$script:index].Title)"
-    Set-Content -Path $logFile -Value '' -NoNewline
-    $script:read = 0
-    $info = New-Object Diagnostics.ProcessStartInfo
-    $info.FileName = $env:ComSpec
-    $info.Arguments = "/d /s /c `"($($steps[$script:index].Command)) > `"$logFile`" 2>&1`""
-    $info.WorkingDirectory = $root
-    $info.UseShellExecute = $false
-    $info.CreateNoWindow = $true
-    $script:process = [Diagnostics.Process]::Start($info)
+    $script:watch = [Diagnostics.Stopwatch]::StartNew()
+    $script:process = Start-Command $steps[$script:index].Command
 }
 
-# Show what the running step has written since the last look.
-function Read-Log {
-    $stream = [IO.File]::Open($logFile, 'Open', 'Read', 'ReadWrite')
-    try {
-        [void]$stream.Seek($script:read, 'Begin')
-        $text = (New-Object IO.StreamReader($stream, [Text.Encoding]::UTF8)).ReadToEnd()
-        $script:read = $stream.Length
-    } finally {
-        $stream.Close()
-    }
-    if ($text) {
-        $ui.Log.AppendText($text)
-        $ui.Log.ScrollToEnd()
-    }
+function Show-Progress($percent) {
+    $ui.Percent.Text = "$percent%"
+    $ui.Progress.Value = $percent * $steps.Count / 100
 }
 
 function Stop-Build($message) {
     $timer.Stop()
+    Set-Motion $false
     $script:process = $null
     $ui.Status.Text = $message
     $ui.Start.IsEnabled = $true
+}
+
+function Stop-Failed($title, $message) {
+    $script:failed = $true
+    $ui.Stage.Text = $title
+    Stop-Build $message
+    $ui.Start.Content = 'Try again'
+    $ui.Open.Content = 'Open log'
+    $ui.Open.IsEnabled = $true
 }
 
 $timer = New-Object Windows.Threading.DispatcherTimer
 $timer.Interval = [TimeSpan]::FromMilliseconds(250)
 $timer.Add_Tick({
     try {
-        $finished = $script:process.HasExited
-        Read-Log
-        if (-not $finished) { return }
+        $ui.Elapsed.Text = Format-Clock $script:total.Elapsed
+        if (-not $script:process.HasExited) {
+            Show-Progress (Get-Percent $script:index $script:watch.Elapsed.TotalSeconds)
+            return
+        }
         if ($script:process.ExitCode -ne 0) {
             Set-Mark $script:index 'fail'
-            Stop-Build "$($steps[$script:index].Title) failed. The reason is at the end of the log."
-            $ui.Start.Content = 'Try again'
+            Stop-Failed "$($steps[$script:index].Title) failed" 'The reason is at the end of the log.'
             return
         }
         Set-Mark $script:index 'done'
         $script:index++
-        $ui.Progress.Value = $script:index
+        Show-Progress ([int](100 * $script:index / $steps.Count))
         if ($script:index -lt $steps.Count) {
             Start-Step
             return
         }
+        $ui.Stage.Text = 'MeMo is ready'
         Stop-Build "Done: $output\MeMo.exe"
         $ui.Start.Content = 'Build again'
         $ui.Open.IsEnabled = $true
     } catch {
-        Stop-Build "The build stopped: $_"
+        Stop-Failed 'The build stopped' "$_"
     }
 })
 
@@ -279,19 +382,26 @@ $ui.Start.Add_Click({
     try {
         $ui.Start.IsEnabled = $false
         $ui.Open.IsEnabled = $false
-        $ui.Log.Clear()
-        $ui.Progress.Value = 0
+        $ui.Open.Content = 'Open folder'
+        $script:failed = $false
+        Show-Progress 0
         0..($steps.Count - 1) | ForEach-Object { Set-Mark $_ 'wait' }
         $script:index = 0
         Close-RunningMeMo
+        Set-Content -Path $logFile -Value '' -NoNewline
+        $script:total = [Diagnostics.Stopwatch]::StartNew()
+        Set-Motion $true
         Start-Step
         $timer.Start()
     } catch {
-        Stop-Build "The build could not start: $_"
+        Stop-Failed 'The build could not start' "$_"
     }
 })
 
-$ui.Open.Add_Click({ Start-Process explorer.exe "/select,`"$output\MeMo.exe`"" })
+$ui.Open.Add_Click({
+    if ($script:failed) { Start-Process notepad.exe "`"$logFile`"" }
+    else { Start-Process explorer.exe "/select,`"$output\MeMo.exe`"" }
+})
 
 $window.Add_Closing({
     if ($script:process -and -not $script:process.HasExited) {
