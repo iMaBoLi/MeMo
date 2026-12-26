@@ -1,7 +1,10 @@
-# The window that builds MeMo.exe. Run: powershell -ExecutionPolicy Bypass -STA -File build.ps1
+# Builds MeMo.exe.
+#   In the terminal:  powershell -ExecutionPolicy Bypass -File build.ps1 -Terminal
+#   With a window:    powershell -ExecutionPolicy Bypass -STA -File build.ps1
+# It works as a normal user or as administrator. Without a desktop it stays in the terminal.
 # Keep this file ASCII: Windows PowerShell 5.1 reads it in the local code page.
+param([switch]$Terminal)
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $root = $PSScriptRoot
 $output = Join-Path $root 'dist\MeMo'
@@ -21,6 +24,49 @@ $steps = @(
     @{ Title = 'Program'; Note = 'Build MeMo.exe and let it test itself'
        Command = 'uv run --with pyinstaller python scripts\build_exe.py' }
 )
+
+# A running MeMo locks the files that are about to be replaced (this folder only).
+function Close-RunningMeMo {
+    Get-Process MeMo, python, pythonw -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -like (Join-Path $root '.venv\*') -or $_.Path -eq (Join-Path $output 'MeMo.exe') } |
+        Stop-Process -Force -ErrorAction SilentlyContinue
+}
+
+# Run the steps one after another, their output straight into this terminal.
+function Build-InTerminal {
+    Write-Host "MeMo Builder, version $version" -ForegroundColor Cyan
+    Close-RunningMeMo
+    for ($i = 0; $i -lt $steps.Count; $i++) {
+        Write-Host "`n[$($i + 1)/$($steps.Count)] $($steps[$i].Title): $($steps[$i].Note)" -ForegroundColor Cyan
+        $info = New-Object Diagnostics.ProcessStartInfo
+        $info.FileName = $env:ComSpec
+        $info.Arguments = "/d /s /c `"$($steps[$i].Command)`""
+        $info.WorkingDirectory = $root
+        $info.UseShellExecute = $false
+        $process = [Diagnostics.Process]::Start($info)
+        $process.WaitForExit()
+        if ($process.ExitCode -ne 0) {
+            Write-Host "`n$($steps[$i].Title) failed. The reason is above." -ForegroundColor Red
+            exit 1
+        }
+    }
+    Write-Host "`nDone: $output\MeMo.exe" -ForegroundColor Green
+}
+
+# A window needs a desktop session and a single-threaded apartment.
+$canShowWindow = [Environment]::UserInteractive -and -not $env:SSH_CONNECTION -and
+    [Threading.Thread]::CurrentThread.GetApartmentState() -eq 'STA'
+if (-not $Terminal -and $canShowWindow) {
+    try {
+        Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+    } catch {
+        $canShowWindow = $false  # for example Windows Server Core
+    }
+}
+if ($Terminal -or -not $canShowWindow) {
+    Build-InTerminal
+    exit 0
+}
 
 [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -199,13 +245,6 @@ function Stop-Build($message) {
     $script:process = $null
     $ui.Status.Text = $message
     $ui.Start.IsEnabled = $true
-}
-
-# A running MeMo locks the files that are about to be replaced (this folder only).
-function Close-RunningMeMo {
-    Get-Process MeMo, python, pythonw -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -like (Join-Path $root '.venv\*') -or $_.Path -eq (Join-Path $output 'MeMo.exe') } |
-        Stop-Process -Force -ErrorAction SilentlyContinue
 }
 
 $timer = New-Object Windows.Threading.DispatcherTimer

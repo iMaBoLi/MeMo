@@ -27,19 +27,21 @@ Typed commands skip the speech model.
 
 ## Build
 
-On Windows 10 or 11, open a terminal in the project folder, run this and press **Build MeMo** in the window that opens:
+On Windows 10 or 11, open a terminal in the project folder and run:
 
 ```bat
-powershell -ExecutionPolicy Bypass -STA -File build.ps1
+powershell -ExecutionPolicy Bypass -File build.ps1 -Terminal
 ```
 
-It installs what is missing (uv, Python, the libraries), runs the tests and builds MeMo, showing each step. Only an internet connection is needed. The built MeMo needs no other program: it ships the Visual C++ runtime, downloads its own AI engine, and on a Windows without WebView2 downloads and installs it.
+For a window with a **Build MeMo** button instead, use `-STA -File build.ps1` in place of `-File build.ps1 -Terminal`. Either way it installs what is missing (uv, Python, the libraries), runs the tests and builds MeMo, showing each step. Only an internet connection is needed. The built MeMo needs no other program: it ships the Visual C++ runtime, downloads its own AI engine, and on a Windows without WebView2 downloads and installs it.
 
-On Ubuntu 22.04 or newer, run this in a terminal on the desktop, without `sudo` (it asks for the password to install system packages):
+On Ubuntu 22.04 or newer, run this in any terminal:
 
 ```bash
 ./build-linux.sh
 ```
+
+It works as a normal user (it asks for the password to install system packages) or as root, with or without a desktop. MeMo itself needs a desktop and does not run as root; after building in a plain root shell, give the folder to your user with `chown -R USER dist/MeMo`.
 
 The result is the folder `dist/MeMo`; run `MeMo.exe` (on Linux, `MeMo`) in it. Everything MeMo downloads or creates stays in that folder, so you can move the whole folder anywhere you can write to. Typing and keyboard control on Linux need an X11 session, not Wayland.
 

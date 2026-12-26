@@ -57,11 +57,25 @@ def build() -> Path:
     return STAGE / "MeMo"
 
 
+def check_environment(system: str = sys.platform) -> dict[str, str]:
+    """Let the self-test open its window where there is no desktop, and as root."""
+    env = dict(os.environ)
+    if system != "linux":
+        return env
+    if not env.get("DISPLAY") and not env.get("WAYLAND_DISPLAY"):
+        env["QT_QPA_PLATFORM"] = "offscreen"  # draw the window in memory
+    if os.geteuid() == 0:  # the browser engine inside refuses its sandbox as root
+        env["QTWEBENGINE_DISABLE_SANDBOX"] = "1"
+    return env
+
+
 def check(folder: Path) -> None:
     """Let the built program test its own parts."""
     report = HERE / "selftest.txt"
     report.unlink(missing_ok=True)
-    done = subprocess.run([str(folder / PROGRAM), "--selftest"], cwd=HERE, timeout=900)
+    done = subprocess.run(
+        [str(folder / PROGRAM), "--selftest"], cwd=HERE, env=check_environment(), timeout=900
+    )
     if report.is_file():
         print(report.read_text(encoding="utf-8"))
     if done.returncode != 0:
