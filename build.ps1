@@ -54,7 +54,14 @@ function Format-Clock($span) { '{0:00}:{1:00}' -f [Math]::Floor($span.TotalMinut
 # One line, redrawn in place: spinner, title, a bar with a moving light, percent and time.
 function Show-Line($frame, $index, $span) {
     $percent = Get-Percent $index $span.TotalSeconds
-    $filled = [int][Math]::Floor($percent * 24 / 100)
+    # Narrower than the window: a wrapped line cannot be redrawn.
+    $columns = [Console]::WindowWidth
+    if ($columns -lt 34) {
+        Write-Host -NoNewline "`r$percent%  "
+        return
+    }
+    $width = [Math]::Max(0, [Math]::Min(24, $columns - 35))
+    $filled = [int][Math]::Floor($percent * $width / 100)
     $light = $frame % ($filled + 1)
     $before = [Math]::Min($light, $filled)
     Write-Host -NoNewline "`r  $(('|', '/', '-', '\')[$frame % 4]) " -ForegroundColor Cyan
@@ -64,14 +71,15 @@ function Show-Line($frame, $index, $span) {
         Write-Host -NoNewline ([string][char]0x2588) -ForegroundColor White
         Write-Host -NoNewline ([string][char]0x2588 * ($filled - $light - 1)) -ForegroundColor Cyan
     }
-    Write-Host -NoNewline ([string][char]0x2591 * (24 - $filled)) -ForegroundColor DarkGray
+    Write-Host -NoNewline ([string][char]0x2591 * ($width - $filled)) -ForegroundColor DarkGray
     Write-Host -NoNewline (' {0,3}%  {1}  ' -f $percent, (Format-Clock $span)) -ForegroundColor Gray
 }
 
 # Run the steps one after another, showing progress only.
 function Build-InTerminal {
     [Console]::OutputEncoding = [Text.Encoding]::UTF8
-    $animate = -not [Console]::IsOutputRedirected
+    # Other hosts, such as PowerShell ISE, cannot redraw a line: they get one line per step.
+    $animate = $Host.Name -eq 'ConsoleHost' -and -not [Console]::IsOutputRedirected
     Set-Content -Path $logFile -Value '' -NoNewline
     $block = [string][char]0x2588
     $top = [string][char]0x2580
@@ -94,7 +102,7 @@ function Build-InTerminal {
             # Ctrl+C: the hidden step must not go on by itself.
             if (-not $process.HasExited) { & taskkill.exe /F /T /PID $process.Id | Out-Null }
         }
-        if ($animate) { Write-Host -NoNewline "`r$(' ' * 72)`r" }
+        if ($animate) { Write-Host -NoNewline "`r$(' ' * [Math]::Max(0, [Console]::WindowWidth - 1))`r" }
         if ($process.ExitCode -ne 0) {
             Write-Host "  X $($steps[$i].Title) failed.`n" -ForegroundColor Red
             Get-Content $logFile -Tail 5 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }

@@ -13,11 +13,13 @@ fail() { printf '\n\033[1;31m%s\033[0m\n' "$1" >&2; exit 1; }
 command -v apt-get >/dev/null || fail "This script is for Ubuntu and other systems with apt."
 
 # Root installs packages itself; anyone else goes through sudo (asked for before the animation).
+# Nothing may ask a question: it would be drawn over the progress screen.
 as_root() {
+    local quiet=(env DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1)
     if [ "$(id -u)" -eq 0 ]; then
-        env DEBIAN_FRONTEND=noninteractive "$@"
+        "${quiet[@]}" "$@"
     else
-        sudo -n "$@"
+        sudo -n "${quiet[@]}" "$@"
     fi
 }
 
@@ -113,9 +115,24 @@ banner() {
 
 clock() { printf '%02d:%02d' $(($1 / 60)) $(($1 % 60)); }
 
+# The width of the terminal now; it can change while building.
+columns() {
+    local size
+    size=$(stty size 2>/dev/null </dev/tty) || size=""
+    size=${size#* }
+    if [[ "$size" =~ ^[0-9]+$ ]] && [ "$size" -gt 0 ]; then echo "$size"; else echo "${COLUMNS:-80}"; fi
+}
+
 # One line, redrawn in place: spinner, title, bar with a moving light, percent, wave, time.
+# It must stay narrower than the terminal: a wrapped line cannot be redrawn.
 draw() { # frame index title seconds
-    local frame=$1 index=$2 title=$3 seconds=$4 width=20 bar="" wave="" i
+    local frame=$1 index=$2 title=$3 seconds=$4 bar="" wave="" i cols waves=6 width
+    cols=$(columns)
+    if [ "$cols" -lt 66 ]; then waves=0; fi
+    # Besides the bar the line holds 32 characters, and the wave 8 more.
+    width=$((cols - 33 - (waves ? 8 : 0)))
+    if [ "$width" -gt 20 ]; then width=20; fi
+    if [ "$width" -lt 0 ]; then width=0; fi
     local within=$((seconds * 100 / (seconds + ESTIMATES[index])))
     if [ "$within" -gt 95 ]; then within=95; fi
     local percent=$(((index * 100 + within) / ${#STEPS[@]}))
@@ -129,10 +146,15 @@ draw() { # frame index title seconds
             bar+=$'\033[38;5;'"${COLORS[i * ${#COLORS[@]} / width]}"'m█'
         fi
     done
-    for ((i = 0; i < 6; i++)); do
+    for ((i = 0; i < waves; i++)); do
         wave+=${WAVE[(frame + i * 2) % ${#WAVE[@]}]}
     done
-    printf '\r  \033[38;5;45m%s\033[0m %-16s %s\033[0m %3d%%  \033[38;5;99m%s\033[0m  \033[2m%s\033[0m\033[K' \
+    if [ "$waves" -gt 0 ]; then wave="  "$'\033[38;5;99m'"$wave"; fi
+    if [ "$cols" -lt 34 ]; then
+        printf '\r%s %3d%%\033[K' "${SPIN[frame % ${#SPIN[@]}]}" "$percent"
+        return
+    fi
+    printf '\r  \033[38;5;45m%s\033[0m %-16s %s\033[0m %3d%%%s  \033[0;2m%s\033[0m\033[K' \
         "${SPIN[frame % ${#SPIN[@]}]}" "$title" "$bar" "$percent" "$wave" "$(clock "$seconds")"
 }
 
@@ -143,7 +165,7 @@ kill_tree() {
     kill "$1" 2>/dev/null || true
 }
 
-restore() { if [ "$ANIMATE" -eq 1 ]; then printf '\033[?25h'; fi; }
+restore() { if [ "$ANIMATE" -eq 1 ]; then printf '\033[?7h\033[?25h'; fi; }
 trap restore EXIT
 trap '[ -z "$pid" ] || kill_tree "$pid"; printf "\n  Stopped.\n"; exit 130' INT TERM
 
@@ -166,6 +188,7 @@ run_step() { # index
     pid=""
     if [ "$ANIMATE" -eq 1 ]; then printf '\r\033[K'; fi
     if [ "$status" -ne 0 ]; then
+        restore
         printf '  \033[1;31m✗\033[0m %s failed.\n\n' "$title"
         tail -n 5 "$LOG" | cut -c1-200 | sed 's/^/    /'
         printf '\n  Full log: %s\n' "$LOG"
@@ -182,11 +205,13 @@ if [ ${#missing[@]} -gt 0 ] && [ "$(id -u)" -ne 0 ]; then
     command -v sudo >/dev/null || fail "Installing packages needs sudo, or run this script as root."
     sudo -v || fail "Could not get permission to install the system packages."
 fi
-if [ "$ANIMATE" -eq 1 ]; then printf '\033[?25l'; fi
+# No cursor, and no wrapping even if the window shrinks in the middle of a line.
+if [ "$ANIMATE" -eq 1 ]; then printf '\033[?25l\033[?7l'; fi
 for index in "${!STEPS[@]}"; do
     run_step "$index"
 done
 
+restore
 printf '\n  \033[1;32m✓ MeMo is ready\033[0m  in %s\n  \033[1m%s\033[0m\n\n' "$(clock "$SECONDS")" "$OUTPUT"
 if [ "$(id -u)" -eq 0 ] && [ -z "${SUDO_UID:-}" ]; then
     printf '  MeMo itself does not run as root. For another user: chown -R USER dist/MeMo\n\n'
