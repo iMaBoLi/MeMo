@@ -8,7 +8,8 @@
 - [x] Core tools with risk levels
 - [x] AI model connection and agent loop with confirmations
 - [x] Voice from the computer's microphone (replaced the phone app)
-- [x] Desktop window with first-run download, and a Windows `.exe` built by GitHub Actions
+- [x] Desktop window with first-run download
+- [ ] Windows `.exe`: the build workflow is ready but runs only when the owner asks
 - [ ] Test on a real computer and AI provider
 
 ## Phase 2: More capabilities

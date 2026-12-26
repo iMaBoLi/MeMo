@@ -1,9 +1,7 @@
 name: Build MeMo.exe
 
+# Run by hand only, when the owner asks for a new MeMo.exe.
 on:
-  push:
-    branches: [main]
-    paths: ["server/**", ".github/workflows/release.yml"]
   workflow_dispatch:
 
 permissions:

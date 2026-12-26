@@ -15,9 +15,7 @@ English speech uses Whisper `small`, downloaded the first time you use it.
 
 No other app is needed.
 
-**Windows:** download [MeMo.exe](https://github.com/iMaBoLi/MeMo/releases/latest/download/MeMo.exe) and run it. It is not code-signed, so Windows SmartScreen warns once: choose **More info → Run anyway**.
-
-**From source:** download the project, then double-click `start.bat` (Windows) or run `sh start.sh` (Linux, macOS).
+Download the project, then double-click `start.bat` (Windows) or run `sh start.sh` (Linux, macOS).
 
 The first time, MeMo shows what it has to download (about 4 GB) and a button to start. Everything is kept in `~/.memo`. Settings are in the window.
 
