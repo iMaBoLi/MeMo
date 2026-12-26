@@ -7,67 +7,109 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>MeMo</h1>
-    <span id="status">Starting…</span>
-    <button id="open-settings">Settings</button>
-  </header>
+  <svg hidden>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 6v12l8-6zM16 6v12M20 6v12"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 6l-9 6 9 6zM6 6v12"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6l9 6-9 6zM18 6v12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  </svg>
 
-  <section id="setup" hidden>
-    <h2>Welcome to MeMo</h2>
-    <p>MeMo needs to download a few things once. After that it works on this computer.</p>
-    <ul id="needs"></ul>
-    <p id="error" class="error"></p>
-    <progress id="progress" max="1" value="0" hidden></progress>
-    <p id="progress-text"></p>
-    <button id="install" class="primary">Download and start</button>
-  </section>
+  <nav>
+    <div class="logo" title="MeMo">M</div>
+    <button data-view="home" class="active"><svg><use href="#i-home"/></svg>Home</button>
+    <button data-view="settings"><svg><use href="#i-settings"/></svg>Settings</button>
+  </nav>
 
-  <section id="main" hidden>
-    <ul id="log" aria-live="polite"></ul>
-    <form id="compose">
-      <input id="text" dir="auto" placeholder="Type a command" autocomplete="off">
-      <button class="primary">Send</button>
-      <button id="mic" type="button">Microphone</button>
-      <button id="stop" type="button">Stop</button>
-    </form>
-  </section>
+  <main>
+    <header>
+      <h1 id="title">Home</h1>
+      <span id="status" class="chip">Starting…</span>
+    </header>
+
+    <section id="view-home" class="view">
+      <div id="setup" class="setup" hidden>
+        <div class="card">
+          <h2>Welcome to MeMo</h2>
+          <p class="muted">A few things are downloaded once. After that everything runs on this computer.</p>
+          <ul id="needs"></ul>
+          <p id="error" class="error"></p>
+          <progress id="progress" max="1" value="0" hidden></progress>
+          <p id="progress-text" class="muted"></p>
+          <button id="install" class="primary wide">Download and start</button>
+        </div>
+      </div>
+
+      <div id="home" class="home" hidden>
+        <div class="stage">
+          <button id="orb" class="orb" aria-label="Microphone on or off"><svg><use href="#i-mic"/></svg></button>
+          <p id="orb-title" class="orb-title"></p>
+          <p id="orb-hint" class="muted" dir="auto"></p>
+          <div class="quick">
+            <button data-quick="previous" title="Previous"><svg><use href="#i-prev"/></svg></button>
+            <button data-quick="play_pause" title="Play or pause"><svg><use href="#i-play"/></svg></button>
+            <button data-quick="next" title="Next"><svg><use href="#i-next"/></svg></button>
+            <button data-quick="mute" title="Mute"><svg><use href="#i-mute"/></svg></button>
+            <button data-quick="volume_30" title="Volume 30%"><svg><use href="#i-volume"/></svg>30</button>
+            <button data-quick="volume_70" title="Volume 70%"><svg><use href="#i-volume"/></svg>70</button>
+            <button data-quick="lock" title="Lock the screen"><svg><use href="#i-lock"/></svg></button>
+          </div>
+        </div>
+        <div class="chat card">
+          <ul id="log" aria-live="polite"></ul>
+          <p id="empty" class="muted">What you say and what MeMo does appears here.<br><bdi>«کروم رو باز کن»</bdi> · <bdi>"Lower the volume"</bdi></p>
+          <form id="compose">
+            <input id="text" dir="auto" placeholder="Or type a command" autocomplete="off">
+            <button class="primary icon" title="Send"><svg><use href="#i-send"/></svg></button>
+            <button id="stop" type="button" class="icon danger" title="Stop"><svg><use href="#i-stop"/></svg></button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view" hidden>
+      <form id="settings-form" class="card form">
+        <label>AI
+          <select name="MEMO_AI">
+            <option value="local">On this computer (private, no limits)</option>
+            <option value="gemini">Gemini (online)</option>
+          </select>
+        </label>
+        <label>Command model
+          <select name="LOCAL_MODEL">
+            <option value="qwen3.5-4b">Qwen3.5 4B</option>
+            <option value="qwen3.5-2b">Qwen3.5 2B (lighter)</option>
+          </select>
+        </label>
+        <label>Spoken language
+          <select name="MEMO_LANGUAGE">
+            <option>Persian</option>
+            <option>English</option>
+          </select>
+        </label>
+        <label>Gemini API keys (online mode, comma separated)
+          <input name="LLM_API_KEY" type="password" autocomplete="off">
+        </label>
+        <button class="primary">Save and restart</button>
+      </form>
+    </section>
+  </main>
 
   <dialog id="confirm">
     <h2 id="confirm-title"></h2>
+    <span id="confirm-risk" class="chip"></span>
     <pre id="confirm-args"></pre>
-    <p>Say yes or no (بله / نه), or choose:</p>
-    <button id="deny">Deny</button>
-    <button id="approve" class="primary">Approve</button>
-  </dialog>
-
-  <dialog id="settings">
-    <form id="settings-form" method="dialog">
-      <h2>Settings</h2>
-      <label>AI
-        <select name="MEMO_AI">
-          <option value="local">On this computer</option>
-          <option value="gemini">Gemini (online)</option>
-        </select>
-      </label>
-      <label>Command model
-        <select name="LOCAL_MODEL">
-          <option value="qwen3.5-4b">Qwen3.5 4B</option>
-          <option value="qwen3.5-2b">Qwen3.5 2B (lighter)</option>
-        </select>
-      </label>
-      <label>Spoken language
-        <select name="MEMO_LANGUAGE">
-          <option>Persian</option>
-          <option>English</option>
-        </select>
-      </label>
-      <label>Gemini API keys (online mode, comma separated)
-        <input name="LLM_API_KEY" type="password" autocomplete="off">
-      </label>
-      <button value="save" class="primary">Save</button>
-      <button value="cancel">Cancel</button>
-    </form>
+    <p class="muted">Say yes or no (<bdi>بله / نه</bdi>), or choose:</p>
+    <div class="actions">
+      <button id="deny">Deny</button>
+      <button id="approve" class="primary">Approve</button>
+    </div>
   </dialog>
 
   <script src="app.js"></script>
