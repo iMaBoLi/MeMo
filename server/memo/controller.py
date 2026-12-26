@@ -9,7 +9,16 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from memo import __version__, autostart, config, hardware, importing, permissions, preferences
+from memo import (
+    __version__,
+    autostart,
+    config,
+    hardware,
+    importing,
+    permissions,
+    preferences,
+    settings_file,
+)
 from memo.assistant import Assistant
 from memo.audio import Microphone, Segmenter, chime, input_devices
 from memo.config import STT_MODEL, STT_MODEL_EN, Settings, load_settings
@@ -71,6 +80,8 @@ class Controller:
         self.on_attention = lambda: None  # set by the window, to come to the front
         # Set by the window: show a file picker and return the chosen paths.
         self.pick_paths: Callable[[bool], list[str]] = lambda folder: []
+        # Set by the window: ask where to save a file ("" when cancelled).
+        self.pick_save: Callable[[str], str] = lambda name: ""
         self._import: tuple[int, int] | None = None  # (bytes done, bytes to do)
         self._transcriber: LocalTranscriber | None = None
         self._prefs = preferences.load()
@@ -256,6 +267,29 @@ class Controller:
         folder = load_settings().data_dir
         folder.mkdir(parents=True, exist_ok=True)
         webbrowser.open(folder.as_uri())
+
+    def export_settings(self) -> str:
+        """Save a copy of the settings; return what happened."""
+        if not (path := self.pick_save("memo-settings.json")):
+            return ""
+        try:
+            settings_file.export(Path(path))
+        except OSError as error:
+            return f"Could not save the settings: {error.strerror}"
+        return "Settings saved."
+
+    def load_settings_file(self) -> str:
+        """Take over the settings of a file the user picks, and restart with them."""
+        if self._phase in ("downloading", "loading") or not (paths := self.pick_paths(False)):
+            return ""
+        try:
+            count = settings_file.load(Path(paths[0]))
+        except settings_file.SettingsProblem as error:
+            return str(error)
+        self._prefs, self._levels = preferences.load(), permissions.load()
+        self._restart({})
+        self.open()
+        return f"Loaded {count} settings."
 
     def install(self) -> None:
         self._begin("downloading")

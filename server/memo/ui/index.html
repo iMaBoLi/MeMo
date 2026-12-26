@@ -227,6 +227,14 @@
         </form>
 
         <div class="card group">
+          <h2>Settings file</h2>
+          <div class="row"><span>Everything is in <code>config/settings.json</code><small>A saved copy never contains your API keys</small></span>
+            <div class="toolbar"><button id="settings-export">Save a copy</button><button id="settings-load">Load a file</button></div>
+          </div>
+          <p id="settings-result" class="muted" role="status"></p>
+        </div>
+
+        <div class="card group">
           <h2>About</h2>
           <div class="row"><span>MeMo <span id="version"></span><small id="data-path"></small></span><button id="open-data">Open data folder</button></div>
         </div>

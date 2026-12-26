@@ -51,7 +51,7 @@ def main() -> None:
 
     import webview
 
-    from memo import preferences
+    from memo import preferences, settings_file
     from memo.background import SingleInstance, add_tray, show
     from memo.controller import Controller
 
@@ -63,6 +63,10 @@ def main() -> None:
             migrate(Path.home() / ".memo", data_folder())
         except OSError:
             logging.warning("Could not move the files of the earlier MeMo", exc_info=True)
+    try:
+        settings_file.complete()
+    except OSError:
+        logging.warning("Could not write the settings file", exc_info=True)
     controller = Controller()
     hidden = "--background" in sys.argv and sys.platform == "win32"
     window = webview.create_window(
@@ -94,7 +98,14 @@ def main() -> None:
         kind = webview.FileDialog.FOLDER if folder else webview.FileDialog.OPEN
         return list(window.create_file_dialog(kind, allow_multiple=not folder) or [])
 
+    def pick_save(name: str) -> str:
+        chosen = window.create_file_dialog(webview.FileDialog.SAVE, save_filename=name)
+        if not chosen:
+            return ""
+        return chosen if isinstance(chosen, str) else chosen[0]
+
     controller.pick_paths = pick_paths
+    controller.pick_save = pick_save
     controller.open()
     add_tray(window, controller, lambda: preferences.load()["CLOSE_TO_TRAY"] == "on", reveal)
     try:

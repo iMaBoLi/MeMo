@@ -24,6 +24,10 @@ The result is the folder `server\dist\MeMo`; run `MeMo.exe` in it. Everything Me
 - On Windows, closing the window keeps MeMo listening next to the clock.
 - **Models** picks and downloads models that suit the hardware. **Access** switches each kind of action on, to ask, or off.
 
+## Settings
+
+Everything is in `config/settings.json`, written with all options on the first run; you can edit it by hand. In **Settings** you can save a copy (without API keys) and load it again, on this or another computer.
+
 ## Safety
 
 - Risky actions always ask first. For critical ones (shut down, delete or overwrite files, type keys, run programs) a simple «بله» is not enough: click Approve or say «تأیید».

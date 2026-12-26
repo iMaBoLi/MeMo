@@ -72,9 +72,12 @@ def migrate(old: Path, base: Path) -> None:
 
 def read_saved() -> dict[str, str]:
     try:
-        return json.loads(settings_file().read_text(encoding="utf-8"))
+        saved = json.loads(settings_file().read_text(encoding="utf-8-sig"))  # Notepad adds a BOM
     except (OSError, ValueError):
         return {}
+    if not isinstance(saved, dict):
+        return {}
+    return {key: value for key, value in saved.items() if isinstance(value, str)}
 
 
 def save(values: dict[str, str]) -> None:

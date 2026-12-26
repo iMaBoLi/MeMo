@@ -490,6 +490,15 @@ $("memory-add").onsubmit = async (event) => {
   $("memory-text").value = "";
   showFacts();
 };
+$("settings-export").onclick = async () => {
+  $("settings-result").textContent = await api.export_settings();
+};
+$("settings-load").onclick = async () => {
+  const result = await api.load_settings_file();
+  $("settings-result").textContent = result;
+  // Give the restart a moment, then show the loaded choices.
+  if (result) setTimeout(fillSettings, 600);
+};
 $("open-data").onclick = () => api.open_data_folder();
 darkSystem.onchange = () => state && applyLook();
 $("settings-form").onsubmit = async (event) => {
