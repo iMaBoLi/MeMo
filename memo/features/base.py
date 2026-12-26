@@ -104,6 +104,18 @@ class Feature:
         """Global shortcuts wanted now: {combination: function}."""
         return {}
 
+    def windows(self) -> dict[str, dict]:
+        """Desktop windows wanted now: name -> {x, y, width, height, ...}."""
+        return {}
+
+    def window_view(self, name: str) -> dict[str, Any]:
+        """What one of those windows draws."""
+        return {}
+
+    def window_act(self, name: str, action: str, value: str = "") -> str:
+        """A click or command inside one of them; the answer is shown there."""
+        return ""
+
     def run(self, action: str, args: dict[str, Any]) -> dict[str, Any]:
         """An action of the page. Answers {"ok", "message", "output"}."""
         method = getattr(self, f"act_{action}", None)

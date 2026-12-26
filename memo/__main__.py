@@ -79,6 +79,7 @@ def main() -> None:
     from memo.controller import Controller
     from memo.settings import preferences, settings_file
     from memo.system.background import SingleInstance, add_tray, show
+    from memo.system.overlays import Overlays
 
     instance = SingleInstance()
     if not instance.first:
@@ -134,6 +135,22 @@ def main() -> None:
             return ""
         return chosen if isinstance(chosen, str) else chosen[0]
 
+    overlays = Overlays(controller, webview)
+
+    def closing() -> bool:
+        # With something on the desktop, closing the window only hides it (Windows has
+        # the tray for this). "Open MeMo" on the floating assistant brings it back.
+        if sys.platform == "win32" or not overlays.active():
+            return True
+        if preferences.load()["CLOSE_TO_TRAY"] != "on":
+            return True
+        window.hide()
+        controller.visible = False
+        return False
+
+    window.events.closing += closing
+    window.events.closed += overlays.close
+
     controller.pick_paths = pick_paths
     controller.pick_save = pick_save
     controller.open()
@@ -142,8 +159,9 @@ def main() -> None:
         # The window keeps its own files (cache, recent commands) here too.
         storage = str(data_folder() / "data" / "webview")
         icon = str(UI.with_name("icon.png"))  # MeMo.exe carries its own; this is for Linux
-        webview.start(private_mode=False, storage_path=storage, icon=icon)
+        webview.start(overlays.start, private_mode=False, storage_path=storage, icon=icon)
     finally:
+        overlays.close()
         controller.close()
         instance.close()
 

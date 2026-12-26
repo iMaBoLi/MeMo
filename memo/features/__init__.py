@@ -15,6 +15,7 @@ from memo.features import (
     conversion,
     database,
     design,
+    desktop,
     developer,
     diagnostics,
     doctor,
@@ -91,4 +92,5 @@ FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, s
             quality.Quality,
             imagestudio.ImageStudio,
             design.Design,
-            integrations.Integrations)
+            integrations.Integrations,
+            desktop.Desktop)
