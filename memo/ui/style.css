@@ -1,3 +1,12 @@
+/* Bundled fonts under one name: Persian letters come from Vazirmatn, the rest from
+   Google Sans, so the app looks the same whatever the computer has installed.
+   Both faces must keep the same font-weight, or the browser stops combining them. */
+@font-face { font-family: "MeMo"; src: url("fonts/GoogleSans.woff2") format("woff2");
+  font-weight: 100 900; font-display: block; }
+@font-face { font-family: "MeMo"; src: url("fonts/Vazirmatn.woff2") format("woff2");
+  font-weight: 100 900; font-display: block;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+
 :root {
   --bg: #0b0d12;
   --panel: #141821;
@@ -9,6 +18,7 @@
   --accent-2: #22d3ee;
   --danger: #fb7185;
   --ok: #34d399;
+  --font: "MeMo", sans-serif;
   color-scheme: dark;
   /* Motion: every animation and transition uses these, so the app moves one way. */
   --fast: .15s;
@@ -19,7 +29,8 @@
 body { margin: 0; height: 100vh; display: flex; overflow: hidden; color: var(--text);
   background: radial-gradient(900px 500px at 30% -10%, color-mix(in srgb, var(--accent) 18%, transparent) 0%,
     transparent 70%), var(--bg);
-  font: 14px/1.6 "Segoe UI", Vazirmatn, system-ui, sans-serif; }
+  font: 14px/1.6 var(--font); }
+code, pre, samp, textarea { font-family: var(--font); }
 [hidden] { display: none !important; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8;
   stroke-linecap: round; stroke-linejoin: round; flex: none; }
@@ -207,7 +218,7 @@ body[data-motion="off"] *, body[data-motion="off"] *::backdrop { animation: none
 
 /* Command panel */
 .head-actions { display: flex; align-items: center; gap: 10px; }
-kbd { font: 11px/1.6 ui-monospace, Consolas, monospace; color: var(--muted); background: var(--bg);
+kbd { font: 11px/1.6 var(--font); color: var(--muted); background: var(--bg);
   border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 0 6px; }
 #palette { width: min(640px, 94vw); margin-top: 8vh; padding: 2px; border: 0; border-radius: 20px;
   background: conic-gradient(from var(--angle), var(--accent), var(--accent-2), var(--panel) 45%, var(--accent));
@@ -218,7 +229,7 @@ kbd { font: 11px/1.6 ui-monospace, Consolas, monospace; color: var(--muted); bac
 #palette-form > svg { width: 24px; height: 24px; color: var(--accent-2); }
 /* The box and the grey completion behind it share one grid cell and one font. */
 .typing { flex: 1; min-width: 0; display: grid; max-height: 30vh; overflow-y: auto; }
-#palette-ghost, #palette-text { grid-area: 1 / 1; font: 19px/1.6 "Segoe UI", Vazirmatn, system-ui, sans-serif;
+#palette-ghost, #palette-text { grid-area: 1 / 1; font: 19px/1.6 var(--font);
   padding: 0; border: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 #palette-ghost { color: var(--muted); opacity: .55; pointer-events: none; }
 #palette-ghost .typed { visibility: hidden; }
