@@ -1,0 +1,60 @@
+"""Things the user asked MeMo to remember between sessions."""
+
+import json
+from pathlib import Path
+
+from memo.tools.base import Args, Risk, Tool, ToolError, obj
+
+MAX_FACTS = 50
+MAX_LENGTH = 300
+
+
+class Memory:
+    def __init__(self, path: Path) -> None:
+        self._path = path
+
+    def facts(self) -> list[str]:
+        if not self._path.is_file():
+            return []
+        return json.loads(self._path.read_text(encoding="utf-8"))
+
+    def _save(self, facts: list[str]) -> None:
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        self._path.write_text(json.dumps(facts, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def tools(self) -> list[Tool]:
+        async def remember(args: Args) -> str:
+            fact = " ".join(args["fact"].split())
+            facts = self.facts()
+            if not fact or len(fact) > MAX_LENGTH:
+                raise ToolError("The fact is empty or too long.")
+            if len(facts) >= MAX_FACTS:
+                raise ToolError("Memory is full. Forget something first.")
+            self._save([*facts, fact])
+            return "Remembered."
+
+        async def forget(args: Args) -> str:
+            facts = self.facts()
+            if args["number"] > len(facts):
+                raise ToolError("There is no memory with that number.")
+            removed = facts.pop(args["number"] - 1)
+            self._save(facts)
+            return f"Forgot: {removed}"
+
+        return [
+            # Confirmed, so that text read from a file cannot plant lasting instructions.
+            Tool(
+                "remember",
+                "Save a lasting preference or fact the user asks you to remember.",
+                obj(["fact"], fact={"type": "string"}),
+                Risk.MEDIUM,
+                remember,
+            ),
+            Tool(
+                "forget",
+                "Delete a saved memory by its number.",
+                obj(["number"], number={"type": "integer", "minimum": 1}),
+                Risk.MEDIUM,
+                forget,
+            ),
+        ]

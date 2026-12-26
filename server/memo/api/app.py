@@ -11,12 +11,17 @@ from memo.config import ROOT
 from memo.core.audit import AuditLog
 from memo.llm.client import LLMClient
 from memo.tools.base import Tool
+from memo.tools.memory import Memory
 
 AUTH_SECONDS = 10
 
 
 def create_app(
-    store: DeviceStore, llm: LLMClient, tools: dict[str, Tool], audit: AuditLog
+    store: DeviceStore,
+    llm: LLMClient,
+    tools: dict[str, Tool],
+    audit: AuditLog,
+    memory: Memory | None = None,
 ) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -36,7 +41,7 @@ def create_app(
             await socket.close(code=4401)
             return
         await socket.send_json({"type": "ready"})
-        await Session(socket, token, store, llm, tools, audit).run()
+        await Session(socket, token, store, llm, tools, audit, memory).run()
 
     client = ROOT / "client"
     if client.is_dir():

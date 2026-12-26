@@ -13,6 +13,7 @@ from memo.core.agent import Agent
 from memo.core.audit import AuditLog
 from memo.llm.client import LLMClient, LLMError
 from memo.tools.base import Args, Risk, Tool
+from memo.tools.memory import Memory
 
 log = logging.getLogger(__name__)
 
@@ -30,6 +31,7 @@ class Session:
         llm: LLMClient,
         tools: dict[str, Tool],
         audit: AuditLog,
+        memory: Memory | None = None,
     ) -> None:
         self._socket = socket
         self._token = token
@@ -38,7 +40,8 @@ class Session:
         self._pending: dict[str, asyncio.Future[bool]] = {}
         self._current: asyncio.Task[None] | None = None
         device = store.verify(token) or "unknown"
-        self._agent = Agent(llm, tools, audit, device, self._confirm, self._notify)
+        facts = memory.facts if memory else list
+        self._agent = Agent(llm, tools, audit, device, self._confirm, self._notify, facts)
 
     async def _send(self, kind: str, **data: Any) -> None:
         await self._socket.send_json({"type": kind, **data})

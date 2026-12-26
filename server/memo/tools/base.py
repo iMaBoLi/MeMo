@@ -18,7 +18,7 @@ class ToolError(Exception):
     """A failure whose message is safe to show to the user and the model."""
 
 
-_TYPES: dict[str, type] = {"string": str, "integer": int, "array": list}
+_TYPES: dict[str, type] = {"string": str, "integer": int, "boolean": bool, "array": list}
 
 
 @dataclass(frozen=True)

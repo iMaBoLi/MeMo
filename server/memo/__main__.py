@@ -14,6 +14,8 @@ from memo.core.audit import AuditLog
 from memo.llm.client import LLMClient
 from memo.setup import pair, run_setup
 from memo.tools import all_tools
+from memo.tools.memory import Memory
+from memo.tools.screen import screen_tool
 
 
 def is_admin() -> bool:
@@ -58,7 +60,12 @@ def serve(settings: Settings, store: DeviceStore) -> None:
         sys.exit("No API key. Run: uv run memo setup")
     logging.basicConfig(level=logging.INFO)
     llm = LLMClient(settings.llm_base_url, settings.llm_api_key, settings.llm_model)
-    app = create_app(store, llm, all_tools(), AuditLog(settings.data_dir / "audit.log"))
+    memory = Memory(settings.data_dir / "memory.json")
+    tools = all_tools()
+    for tool in (screen_tool(llm), *memory.tools()):
+        tools[tool.name] = tool
+    audit = AuditLog(settings.data_dir / "audit.log")
+    app = create_app(store, llm, tools, audit, memory)
     uvicorn.run(app, host=settings.host, port=settings.port)
 
 

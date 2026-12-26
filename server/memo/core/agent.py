@@ -36,6 +36,7 @@ class Agent:
         device: str,
         confirm: Confirm,
         notify: Notify,
+        facts: Callable[[], list[str]] = list,
     ) -> None:
         self._llm = llm
         self._tools = tools
@@ -43,11 +44,16 @@ class Agent:
         self._device = device
         self._confirm = confirm
         self._notify = notify
+        self._facts = facts
         self._turns: list[list[Message]] = []
 
     async def handle(self, text: str) -> str:
         """Carry out one spoken request and return the reply."""
-        system = {"role": "system", "content": SYSTEM_PROMPT.format(os=current_os())}
+        prompt = SYSTEM_PROMPT.format(os=current_os())
+        if facts := self._facts():
+            numbered = "\n".join(f"{number}. {fact}" for number, fact in enumerate(facts, 1))
+            prompt += f"\nThe user asked you to remember:\n{numbered}"
+        system = {"role": "system", "content": prompt}
         history = [message for turn in self._turns for message in turn]
         # A turn joins the history only once complete, so a cancelled request never
         # leaves a tool call without its result (providers reject such histories).
