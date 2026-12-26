@@ -69,6 +69,25 @@ class Hub:
             except Exception:
                 log.warning("%s failed", feature.id, exc_info=True)
 
+    def tighten(self, levels: dict[str, str]) -> dict[str, str]:
+        """The user's permissions made stricter by what is running; never wider."""
+        order = ("normal", "ask", "off")
+        found = dict(levels)
+        for feature in self.features.values():
+            for group, level in feature.limits().items():
+                if order.index(level) > order.index(found.get(group, "normal")):
+                    found[group] = level
+        return found
+
+    def routine(self, sentence: str) -> list:
+        for feature in self.features.values():
+            try:
+                if steps := feature.routine(sentence):
+                    return steps
+            except Exception:
+                log.warning("%s failed", feature.id, exc_info=True)
+        return []
+
     def allowed_tools(self) -> dict:
         """The tools as the permissions allow them now; empty until MeMo is ready."""
         controller = self.controller

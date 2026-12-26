@@ -85,3 +85,30 @@ class Meter:
             "memory_total": memory_total,
             "disk_free": disk_free,
         }
+
+
+def battery() -> int | None:
+    """Charge in percent; None on a computer without a battery."""
+    if sys.platform == "win32":
+        import ctypes
+
+        class Power(ctypes.Structure):
+            _fields_ = [(name, ctypes.c_byte) for name in ("ac", "flag", "percent", "saver")]
+            _fields_ += [("life", ctypes.c_ulong), ("full", ctypes.c_ulong)]
+
+        power = Power()
+        if ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(power)):
+            return power.percent if 0 <= power.percent <= 100 else None
+        return None
+    for found in Path("/sys/class/power_supply").glob("BAT*/capacity"):
+        try:
+            return int(found.read_text())
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def free_disk_gb(folder: Path) -> float:
+    while not folder.exists():
+        folder = folder.parent
+    return shutil.disk_usage(folder).free / 1e9

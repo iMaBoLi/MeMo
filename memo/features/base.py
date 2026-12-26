@@ -77,6 +77,14 @@ class Feature:
     def observe(self, kind: str, data: dict[str, Any]) -> None:
         """Called with every event the window also gets."""
 
+    def limits(self) -> dict[str, str]:
+        """Permission groups this feature makes stricter right now ("ask" or "off")."""
+        return {}
+
+    def routine(self, sentence: str) -> list[tuple[str, dict]]:
+        """Tool calls the sentence stands for, when it is one the user defined here."""
+        return []
+
     def run(self, action: str, args: dict[str, Any]) -> dict[str, Any]:
         """An action of the page. Answers {"ok", "message", "output"}."""
         method = getattr(self, f"act_{action}", None)

@@ -702,7 +702,8 @@ class Controller:
 
     def _allowed(self, tools: dict) -> dict:
         return permissions.apply(
-            control.hands_free(tools, self._prefs["AUTOPILOT"] == "on"), self._levels
+            control.hands_free(tools, self._prefs["AUTOPILOT"] == "on"),
+            self._hub.tighten(self._levels),
         )
 
     def _emit(self, kind: str, **data: Any) -> None:
@@ -816,7 +817,7 @@ class Controller:
             memory,
             settings.language,
             allowed=self._allowed,
-            routines=lambda text: routines.steps(commands, text),
+            routines=lambda text: self._hub.routine(text) or routines.steps(commands, text),
         )
         self._timers = threading.Event()
         threading.Thread(target=self._ring, args=(reminders, self._timers), daemon=True).start()
