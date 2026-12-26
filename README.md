@@ -2,7 +2,7 @@
 
 <p align="center">
   <img src="memo/ui/icon.svg" alt="MeMo icon" width="72"><br>
-  <b>Version 1.0.0</b> · Windows 10/11 and Ubuntu 22.04+ · runs on your computer
+  <b>Version 1.0.1</b> · Windows 10/11 and Ubuntu 22.04+ · runs on your computer
 </p>
 
 A personal AI assistant for your computer: call its name, speak Persian or English, and it does the job. Both AI models run on the computer: no account, no usage limits.
