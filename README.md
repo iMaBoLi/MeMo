@@ -24,6 +24,15 @@ The result is the folder `server\dist\MeMo`; run `MeMo.exe` in it. Everything Me
 - On Windows, closing the window keeps MeMo listening next to the clock.
 - **Models** picks and downloads models that suit the hardware. **Access** switches each kind of action on, to ask, or off.
 
+## Models
+
+| Command model | Download | Memory |
+|---|---|---|
+| Qwen3.5 0.8B / 2B / 4B / 9B | 0.7 to 6.6 GB | 4 to 16 GB |
+| Qwen3.5 2B / 4B / 9B **Uncensored** | 1.9 to 6.5 GB | 6 to 16 GB |
+
+The uncensored ones are [abliterated by huihui-ai](https://huggingface.co/huihui-ai): they do not refuse requests. Choose them on the **Models** page. What MeMo may do, and what it asks about first, is the same with every model.
+
 ## Handy commands
 
 | Say or type | What happens |

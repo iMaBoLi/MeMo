@@ -47,6 +47,24 @@ def _llm(
     )
 
 
+def _uncensored(size: str, revision: str, weights: int, vision: int, ram_gb: int) -> Model:
+    """A Qwen3.5 with its refusals removed ("abliterated" by huihui-ai).
+
+    Never recommended automatically; MeMo's own confirmations apply to it unchanged.
+    """
+    name = f"Huihui-Qwen3.5-{size}-abliterated"
+    return Model(
+        f"qwen3.5-{size.lower()}-uncensored",
+        "llm",
+        f"Qwen3.5 {size} Uncensored",
+        f"mradermacher/{name}-GGUF",
+        revision,
+        ((f"{name}.Q4_K_M.gguf", weights), (f"{name}.mmproj-f16.gguf", vision)),
+        ram_gb,
+        "Does not refuse requests; risky actions still ask you first",
+    )
+
+
 CATALOG = {
     model.id: model
     for model in (
@@ -58,6 +76,9 @@ CATALOG = {
              2740937888, 672423616, 8, "Balanced accuracy and speed"),
         _llm("qwen3.5-9b", "9B", "3885219b6810b007914f3a7950a8d1b469d598a5",
              5680522464, 918166080, 16, "Most accurate; wants a graphics card"),
+        _uncensored("2B", "7f5aee7d2dc4df18bd67eab85ea81e0bc2e98a2c", 1270809024, 668227200, 6),
+        _uncensored("4B", "9d3aebb998fcf084086a3d1c60c31035fcfbf8e1", 2707514688, 672423552, 8),
+        _uncensored("9B", "419ca34f424adbd9276c09e0271cb6b718e8da1d", 5627045248, 918166016, 16),
         Model(
             "persian-turbo",
             "stt",
