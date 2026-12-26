@@ -9,5 +9,7 @@ if errorlevel 1 (
     powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/install.ps1 | iex"
     set "PATH=%USERPROFILE%\.local\bin;%PATH%"
 )
+rem A MeMo that is still running locks its files, so close it first (this folder only).
+powershell -NoProfile -Command "Get-Process memo -ErrorAction SilentlyContinue | Where-Object { $_.Path -like (Join-Path (Get-Location) '.venv\*') } | ForEach-Object { taskkill /F /T /PID $_.Id }"
 uv run --no-dev memo start
 pause
