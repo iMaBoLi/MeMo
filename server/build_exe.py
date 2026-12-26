@@ -33,6 +33,7 @@ def options() -> list[str]:
     extra = []
     if sys.platform == "win32":
         extra = ["--collect-all=_sounddevice_data", "--hidden-import=pystray._win32"]
+        extra.append(f"--icon={HERE / 'memo' / 'ui' / 'icon.ico'}")
     return [*OPTIONS, *extra, f"--distpath={STAGE}", "memo_app.py"]
 
 

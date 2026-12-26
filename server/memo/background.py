@@ -9,11 +9,13 @@ import socket
 import sys
 import threading
 from collections.abc import Callable
+from pathlib import Path
 
 log = logging.getLogger(__name__)
 
 PORT = 47653  # on this computer only; marks that MeMo is running
 SHOW = b"show"
+ICON = Path(__file__).resolve().parent / "ui" / "icon.png"
 
 
 class SingleInstance:
@@ -69,12 +71,9 @@ def add_tray(
     if sys.platform != "win32":
         return
     import pystray
-    from PIL import Image, ImageDraw
+    from PIL import Image
 
-    image = Image.new("RGBA", (64, 64))
-    draw = ImageDraw.Draw(image)
-    draw.ellipse((2, 2, 62, 62), fill=(124, 108, 255))
-    draw.ellipse((20, 20, 44, 44), fill=(255, 255, 255))
+    image = Image.open(ICON)
     quitting = threading.Event()
 
     def quit_app() -> None:

@@ -68,10 +68,7 @@ $steps = @(
     </Grid.RowDefinitions>
 
     <StackPanel Orientation="Horizontal">
-      <Border Width="52" Height="52" CornerRadius="16" Background="{StaticResource Accent}">
-        <TextBlock Text="M" FontSize="26" FontWeight="Bold" HorizontalAlignment="Center"
-                   VerticalAlignment="Center"/>
-      </Border>
+      <Image x:Name="Logo" Width="56" Height="56"/>
       <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
         <TextBlock Text="MeMo Builder" FontSize="22" FontWeight="SemiBold"/>
         <TextBlock x:Name="Version" Foreground="#8B93A7"/>
@@ -109,9 +106,12 @@ $steps = @(
 
 $window = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
 $ui = @{}
-foreach ($name in 'Version', 'Progress', 'Steps', 'Log', 'Start', 'Open', 'Status') {
+foreach ($name in 'Logo', 'Version', 'Progress', 'Steps', 'Log', 'Start', 'Open', 'Status') {
     $ui[$name] = $window.FindName($name)
 }
+$icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri](Join-Path $server 'memo\ui\icon.ico'))
+$window.Icon = $icon
+$ui.Logo.Source = [Windows.Media.Imaging.BitmapFrame]::Create([Uri](Join-Path $server 'memo\ui\icon.png'))
 $ui.Version.Text = "Version $version"
 $ui.Status.Text = 'Needs an internet connection. The first build takes several minutes.'
 $brush = New-Object Windows.Media.BrushConverter

@@ -50,4 +50,14 @@ uv run pytest -q
 step 5 "Build MeMo and let it test itself"
 uv run --with pyinstaller python build_exe.py
 
+# A menu entry with the icon; copy it to ~/.local/share/applications to see MeMo in the menu.
+cat > dist/MeMo/MeMo.desktop <<ENTRY
+[Desktop Entry]
+Type=Application
+Name=MeMo
+Exec="$PWD/dist/MeMo/MeMo"
+Icon=$PWD/dist/MeMo/_internal/memo/ui/icon.png
+Categories=Utility;
+ENTRY
+
 printf '\n\033[1;32mReady: %s\033[0m\n' "$PWD/dist/MeMo/MeMo"

@@ -46,9 +46,7 @@ button:active:not(:disabled) { transform: scale(.97); }
 
 nav { width: 84px; flex: none; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 8px;
   padding: 16px 8px; border-right: 1px solid var(--line); }
-.logo { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
-  font-weight: 800; font-size: 20px; margin-bottom: 12px;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.logo { width: 46px; height: 46px; margin-bottom: 12px; flex: none; }
 nav button { flex-direction: column; gap: 2px; width: 100%; font-size: 11px; background: none;
   border-color: transparent; color: var(--muted); padding: 8px 0; }
 nav button.active { background: var(--raised); color: var(--text); border-color: var(--line); }

@@ -111,7 +111,8 @@ def main() -> None:
     try:
         # The window keeps its own files (cache, recent commands) here too.
         storage = str(data_folder() / "data" / "webview")
-        webview.start(private_mode=False, storage_path=storage)
+        icon = str(UI.with_name("icon.png"))  # MeMo.exe carries its own; this is for Linux
+        webview.start(private_mode=False, storage_path=storage, icon=icon)
     finally:
         controller.close()
         instance.close()
