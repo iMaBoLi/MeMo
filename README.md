@@ -8,7 +8,13 @@ A personal AI assistant for your computer: call its name, speak Persian or Engli
 
 On Windows 10 or 11, double-click `build.bat` and press **Build MeMo** in the window that opens. It installs what is missing (uv, Python, the libraries), runs the tests and builds MeMo, showing each step. Only an internet connection is needed.
 
-The result is the folder `server\dist\MeMo`; run `MeMo.exe` in it. Everything MeMo downloads or creates stays in that folder, so you can move the whole folder anywhere you can write to:
+On Ubuntu 22.04 or newer, run this in a terminal on the desktop, without `sudo` (it asks for the password to install system packages):
+
+```bash
+./build-linux.sh
+```
+
+The result is the folder `server/dist/MeMo`; run `MeMo.exe` (on Linux, `MeMo`) in it. Everything MeMo downloads or creates stays in that folder, so you can move the whole folder anywhere you can write to. Typing and keyboard control on Linux need an X11 session, not Wayland.
 
 | Folder | Contents |
 |---|---|
