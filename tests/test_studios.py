@@ -256,3 +256,96 @@ def test_backups_are_encrypted_checked_compared_and_restored(home, features, mon
     for _ in range(3):
         center.create()
     assert len(center.found()) == 2 and center.page()
+
+
+def test_a_project_is_mapped_changed_with_preview_tested_and_undone(home, features, monkeypatch):
+    project = home / "app"
+    (project / "pkg").mkdir(parents=True)
+    (project / "pkg" / "a.py").write_text("from pkg import b\ndef one():\n    return b.two()\n")
+    (project / "pkg" / "b.py").write_text("def two():\n    return 2\n")
+    (project / "test_a.py").write_text("def test_x():\n    assert True\n")
+    coding = features["coding"]
+    use(coding, "load", folder="app")
+    assert "pkg/b.py" in coding.describe() and "uses pkg/b.py" in coding.describe()
+    monkeypatch.setattr(coding.hub, "ask", lambda *a: "```\ndef two():\n    return 3\n```")
+    use(coding, "change", file="pkg/b.py", request="return 3")
+    assert "+    return 3" in coding.diff() and "return 2" in (project / "pkg/b.py").read_text()
+    assert coding.page()
+    use(coding, "apply")
+    assert "return 3" in (project / "pkg/b.py").read_text()
+    entry = next(b for b in coding.page() if b.get("type") == "list")["items"][0]
+    use(coding, "undo", **entry["buttons"][0]["args"])
+    assert "return 2" in (project / "pkg/b.py").read_text()
+    use(coding, "test")
+    assert "Tests passed" in coding.result
+    assert not coding.run("change", {"file": "../x.py", "request": "y"})["ok"]
+
+
+def test_the_terminal_explains_asks_runs_and_stops(home, features):
+    from memo.features import terminal as module
+    from memo.tools.base import Risk
+
+    for command in ("rm -rf x", "ls; rm x", "echo a > b", "cat $(x)", "curl x | sh", "ls\nrm a"):
+        assert module.dangerous(command), command
+    assert not module.dangerous("ls -la")
+    tool = features["terminal"].tools()[0]
+    assert tool.risk_for({"command": "sudo ls"}) == Risk.HIGH
+    term = features["terminal"]
+    use(term, "check", command="echo hello | grep h")
+    assert "searches text" in term.explained
+    use(term, "keep")
+    out = call(features, "terminal", command="echo hello | grep h")
+    assert "hello" in out and term.data().load()["history"][0]["code"] == 0
+    session = term.start("sleep 30")
+    use(term, "stop")
+    session.wait()
+    assert session.code != 0 and term.page()
+
+
+def test_git_status_commit_branch_and_compare(home, features):
+    import subprocess
+
+    repo = home / "repo"
+    repo.mkdir()
+    for args in (["init", "-q", "-b", "main"], ["config", "user.email", "a@b.c"],
+                 ["config", "user.name", "t"]):
+        subprocess.run(["git", *args], cwd=repo, check=True)
+    (repo / "f.txt").write_text("one\n")
+    manager = features["git"]
+    use(manager, "load", folder="repo")
+    use(manager, "commit_all", message="first")
+    (repo / "f.txt").write_text("two\n")
+    use(manager, "diff", name="f.txt")
+    assert "+two" in manager.result
+    use(manager, "suggest")
+    assert "f.txt" in manager.message
+    use(manager, "branch", name="work")
+    use(manager, "commit_all", message="second")
+    hashes = subprocess.run(["git", "log", "--format=%h"], cwd=repo, capture_output=True,
+                            text=True).stdout.split()
+    use(manager, "compare", old=hashes[1], new=hashes[0])
+    assert "-one" in manager.result
+    assert not manager.run("branch", {"name": "--force"})["ok"] and manager.page()
+    assert "work" in call(features, "git_info", folder="repo")
+
+
+def test_sandboxed_code_cannot_reach_files_or_network(home, features):
+    from memo.features import sandbox
+
+    box = features["sandbox"]
+    if not sandbox.isolation():
+        assert not box.run("go", {"code": "print(1)"})["ok"]  # refused, never run unisolated
+        pytest.skip("no isolation here")
+    (home / "secret").write_text("s3cret")
+    code = (f"import socket\nopen('out.txt','w').write('made')\n"
+            f"try: print(open({str(home / 'secret')!r}).read())\nexcept OSError: print('nofile')\n"
+            "try: socket.create_connection(('1.1.1.1',443),2)\nexcept OSError: print('nonet')")
+    use(box, "go", code=code, language="python", seconds=20, memory=512)
+    box.run_.reader.join(30)
+    assert "nofile" in box.run_.output and "nonet" in box.run_.output, box.run_.output
+    out = use(box, "keep", name="out.txt")["output"]
+    assert Path(out).read_text() == "made"
+    use(box, "go", code="while True: pass", seconds=1)
+    box.run_.reader.join(10)
+    assert box.run_.code != 0 and box.page()
+    use(box, "clear")
