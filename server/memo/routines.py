@@ -23,6 +23,18 @@ def create(path: Path) -> None:
         path.write_text(json.dumps(EXAMPLE, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def sentences(path: Path) -> list[str]:
+    """The first sentence of each of the user's commands."""
+    if not path.is_file():
+        return []
+    try:
+        found = json.loads(path.read_text(encoding="utf-8-sig"))
+        return [str(command["say"][0]) for command in found]
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        log.warning("Could not read %s", path, exc_info=True)
+        return []
+
+
 def steps(path: Path, sentence: str) -> list[tuple[str, Args]]:
     """What the sentence asks to open, or nothing when it is not one of the commands."""
     if not path.is_file():

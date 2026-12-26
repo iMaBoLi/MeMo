@@ -50,6 +50,8 @@ The uncensored ones are [abliterated by huihui-ai](https://huggingface.co/huihui
 | «اسکرین شات بگیر» | Saved in `data/screenshots` |
 | «حالت کار» | Your own command from `config/commands.json` |
 
+Press **Ctrl+K** (or type `/`) for the command panel: ready commands by group, completion with **Tab**, a mark that shows whether a command runs instantly or goes to the AI, pinned favorites (**Ctrl+D**), and several commands at once with **Shift+Enter**.
+
 Your own commands open apps and web pages with one sentence:
 
 ```json

@@ -1,7 +1,8 @@
 import asyncio
 import json
+import re
 
-from memo import instant, routines
+from memo import instant, library, routines
 from memo.tools.notes import note_tools
 from memo.tools.reminders import Reminders
 
@@ -37,3 +38,13 @@ def test_the_users_own_commands(tmp_path):
     assert routines.steps(path, "something else") == []
     path.write_text(json.dumps({"broken": 1}))
     assert routines.steps(path, "حالت کار") == []
+
+
+def test_the_panel_offers_commands_in_both_languages():
+    entries = library.entries()
+    assert all(entry["english"] and entry["persian"] and entry["title"] for entry in entries)
+    blank = re.compile(r"[{}]")
+    for name in ("Open Chrome", "Set the volume", "Set a timer", "Take a screenshot"):
+        entry = next(entry for entry in entries if entry["title"] == name)
+        for language in ("english", "persian"):
+            assert instant.match(blank.sub("", entry[language]), "windows"), entry[language]

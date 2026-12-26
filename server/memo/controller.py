@@ -15,6 +15,8 @@ from memo import (
     config,
     hardware,
     importing,
+    instant,
+    library,
     permissions,
     preferences,
     routines,
@@ -32,6 +34,7 @@ from memo.models import CATALOG, Model
 from memo.tools import all_tools
 from memo.tools.memory import Memory
 from memo.tools.notes import note_tools
+from memo.tools.process import current_os
 from memo.tools.reminders import Reminders
 from memo.tools.screen import screen_tool, screenshot_tool
 from memo.wake import split_names
@@ -301,6 +304,23 @@ class Controller:
     def command(self, text: str) -> None:
         if self._assistant:
             self._assistant.command(str(text))
+
+    def library(self) -> list[dict[str, str]]:
+        """What the command panel suggests: the user's own commands, then the ready ones."""
+        own = routines.sentences(load_settings().data_dir / "config" / "commands.json")
+        mine = [
+            {"group": "Mine", "icon": "i-star", "title": text, "english": text, "persian": text}
+            for text in own
+        ]
+        return mine + library.entries()
+
+    def preview(self, text: str) -> str:
+        """How a typed command would run: at once ("instant"), or through the AI ("ai")."""
+        text = str(text).strip()
+        if not text:
+            return ""
+        own = routines.steps(load_settings().data_dir / "config" / "commands.json", text)
+        return "instant" if own or instant.match(text, current_os()) else "ai"
 
     def answer(self, request: str, approved: bool) -> None:
         if self._assistant:

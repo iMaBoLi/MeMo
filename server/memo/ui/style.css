@@ -207,24 +207,41 @@ body[data-motion="off"] *, body[data-motion="off"] *::backdrop { animation: none
 .head-actions { display: flex; align-items: center; gap: 10px; }
 kbd { font: 11px/1.6 ui-monospace, Consolas, monospace; color: var(--muted); background: var(--bg);
   border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 0 6px; }
-#palette { width: min(600px, 94vw); margin-top: 12vh; padding: 2px; border: 0; border-radius: 20px;
+#palette { width: min(640px, 94vw); margin-top: 8vh; padding: 2px; border: 0; border-radius: 20px;
   background: conic-gradient(from var(--angle), var(--accent), var(--accent-2), var(--panel) 45%, var(--accent));
   box-shadow: 0 0 60px color-mix(in srgb, var(--accent) 45%, transparent), 0 30px 80px #000a; }
 .palette { background: var(--panel); border-radius: 18px; overflow: hidden; }
-#palette-form { display: flex; align-items: center; gap: 12px; padding: 16px 18px;
+#palette-form { display: flex; align-items: center; gap: 12px; padding: 14px 18px;
   border-bottom: 1px solid var(--line); }
-#palette-form svg { width: 24px; height: 24px; color: var(--accent-2); }
-#palette-text { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 0;
-  font-size: 19px; caret-color: var(--accent-2); }
-#palette-list { list-style: none; margin: 0; padding: 8px; max-height: 45vh; overflow-y: auto; }
-#palette-list:empty { display: none; }
-#palette-list li { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px;
+#palette-form > svg { width: 24px; height: 24px; color: var(--accent-2); }
+/* The box and the grey completion behind it share one grid cell and one font. */
+.typing { flex: 1; min-width: 0; display: grid; max-height: 30vh; overflow-y: auto; }
+#palette-ghost, #palette-text { grid-area: 1 / 1; font: 19px/1.6 "Segoe UI", Vazirmatn, system-ui, sans-serif;
+  padding: 0; border: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+#palette-ghost { color: var(--muted); opacity: .55; pointer-events: none; }
+#palette-ghost .typed { visibility: hidden; }
+#palette-text { background: none; outline: none; resize: none; overflow: hidden; border-radius: 0;
+  caret-color: var(--accent-2); }
+#palette-groups { display: flex; gap: 6px; padding: 10px 12px 4px; overflow-x: auto; }
+#palette-groups button { flex: none; border-radius: 99px; padding: 2px 12px; font-size: 12px;
+  background: none; color: var(--muted); }
+#palette-groups button.active { background: var(--accent); border-color: transparent; color: #fff; }
+#palette-list { list-style: none; margin: 0; padding: 8px; height: min(330px, 40vh); overflow-y: auto; }
+#palette-list li { display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-radius: 10px;
   cursor: pointer; border: 1px solid transparent; transition: background var(--fast), border-color var(--fast); }
+#palette-list li > svg { color: var(--accent-2); }
+#palette-list li small { display: block; color: var(--muted); font-size: 11px; line-height: 1.3; }
 #palette-list li:hover { background: var(--raised); }
 #palette-list li.active { background: color-mix(in srgb, var(--accent) 22%, transparent);
   border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
-.palette-help { display: flex; gap: 16px; padding: 8px 18px; font-size: 12px; color: var(--muted);
-  border-top: 1px solid var(--line); }
+#palette-list li.none { justify-content: center; color: var(--muted); cursor: default; }
+.pin { background: none; border: 0; padding: 4px; color: var(--muted); opacity: 0; }
+.pin svg { width: 16px; height: 16px; }
+#palette-list li:hover .pin, #palette-list li.active .pin { opacity: .8; }
+#palette-list .pin.on { opacity: 1; color: #f59e0b; }
+.pin.on svg { fill: currentColor; }
+.palette-help { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 18px; font-size: 12px;
+  color: var(--muted); border-top: 1px solid var(--line); }
 .palette-help kbd { margin-right: 4px; }
 @property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 #palette[open] { animation: pop var(--slow) var(--ease), spin 4s linear infinite; }
