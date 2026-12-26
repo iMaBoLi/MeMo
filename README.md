@@ -4,7 +4,7 @@ A personal AI assistant for your computer: call its name, speak Persian or Engli
 
 ## Build
 
-On Windows 10 or 11, double-click `build.bat`. It installs what is missing (uv, Python, the libraries), runs the tests and builds MeMo. Only an internet connection is needed.
+On Windows 10 or 11, double-click `build.bat` and press **Build MeMo** in the window that opens. It installs what is missing (uv, Python, the libraries), runs the tests and builds MeMo, showing each step. Only an internet connection is needed.
 
 The result is the folder `server\dist\MeMo`; run `MeMo.exe` in it. Everything MeMo downloads or creates stays in that folder, so you can move the whole folder anywhere you can write to:
 
