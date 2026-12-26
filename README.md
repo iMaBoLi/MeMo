@@ -4,7 +4,17 @@ A personal AI assistant: speak to your **phone** and MeMo carries out the reques
 
 > **Status:** first working version. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
-To install and run it, follow [docs/SETUP.md](docs/SETUP.md).
+**Quick start:** run `start.bat` (Windows) or `sh start.sh` (Linux, macOS). Details: [docs/SETUP.md](docs/SETUP.md).
+
+## Features
+
+- Live voice in Persian or English, powered by Gemini
+- Open apps and web pages, control volume and media, lock, shut down
+- Find, read, write, and trash files
+- Type text and press keyboard shortcuts
+- Look at the screen and answer questions about it
+- Remember your preferences
+- Confirmation on the phone for risky actions
 
 ## Example requests
 

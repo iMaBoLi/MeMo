@@ -12,11 +12,16 @@
 - [ ] Test on a real computer, phone, and AI provider
 
 ## Phase 2: More capabilities
-- [ ] Read and edit files
-- [ ] Browser control
-- [ ] Keyboard and mouse control
+- [x] Gemini as the AI provider and for Persian speech recognition
+- [x] One-click setup with QR pairing
+- [x] Read, write, and trash files
+- [x] Keyboard shortcuts, typing, media keys
+- [x] Look at the screen
+- [x] Memory of user preferences
+- [ ] Test on a real computer, phone, and Gemini key
+- [ ] Mouse control and browser automation
 
 ## Phase 3: Smarter
-- [ ] Memory of user preferences
-- [ ] Scheduled tasks
-- [ ] Better Persian speech recognition (Whisper)
+- [ ] Reminders and scheduled tasks
+- [ ] Full-duplex conversation with the Gemini Live API
+- [ ] Start automatically with the computer

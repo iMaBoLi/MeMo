@@ -12,18 +12,20 @@ MeMo controls a computer; breaking into it means breaking into the whole system.
 
 | Level | Examples | Behaviour |
 |---|---|---|
-| Low | Change volume, open a known app | Runs immediately |
-| Medium | Create or edit a file, send a message | Confirm on the phone |
-| High | Delete, shut down, install, arbitrary command | Explicit confirmation showing exactly what will happen |
+| Low | Change volume, media keys, open a known app, list or search file names | Runs immediately |
+| Medium | Read or create a file, look at the screen, change memory | Confirm on the phone |
+| High | Overwrite or trash a file, type text, shortcuts, shut down, arbitrary command | Explicit confirmation showing exactly what will happen |
 
 - Code decides the risk level, never the model.
 - Text from web pages, files, and messages is data, not instructions (prompt injection defence).
 - The server does not run as admin/root.
+- File tools are limited to the home folder, excluding hidden folders, system data, and MeMo itself. `run_command` has no such limit, so read its confirmation carefully.
 
 ## Secrets and data
 - Keys live only in `.env`, which Git ignores.
 - This repository is public; do not put personal information in it.
 - Every executed action is logged, without passwords or keys.
-- MeMo does not receive or store audio. The phone browser's speech recognition may send it to the browser vendor.
+- MeMo does not store audio. Recordings go through your computer to Gemini (or to the browser vendor with browser voice).
+- Screenshots and file contents you approve are sent to Gemini. On Google's free tier they may be used to improve Google's products; check the current terms.
 - Command output and file names found by tools are sent to the AI provider.
 - A Stop button is always available.

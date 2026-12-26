@@ -8,7 +8,7 @@
 |---|---|---|
 | Phone client | Capture voice, show replies, collect confirmations | PWA (no app store needed) |
 | Computer server | Authentication, receiving commands, running the agent loop | Python, FastAPI, WebSocket |
-| Speech to text | Turn Persian speech into text | Browser speech recognition first; Whisper later if needed |
+| Speech to text | Turn Persian speech into text | Gemini audio (default) or the browser's recognition |
 | Assistant brain | Understand the request and choose a tool | Gemini (`gemini-helium`) through its OpenAI-compatible API |
 | Tools | Do the work on the computer | One independent module per capability |
 | Text to speech | Read replies aloud | Browser speech synthesis |
@@ -16,8 +16,8 @@
 ## Request flow
 
 1. The user talks to the phone.
-2. Speech is turned into text and shown to the user.
-3. The text is sent to the computer over a secure channel.
+2. The phone sends each sentence (audio or text) to the computer over a secure channel.
+3. Audio is transcribed by Gemini and the text is shown to the user.
 4. The model picks from the registered tools.
 5. The tool's risk level is checked; if needed, the phone is asked to confirm.
 6. The tool runs, the result is logged and returned.
@@ -52,5 +52,5 @@ docs/
 - [ ] Phone: Android or iPhone?
 - [x] AI provider: Gemini
 - [ ] Monthly budget
-- [ ] Speech to text: is browser recognition good enough, or is Whisper needed?
+- [x] Speech to text: Gemini, with browser recognition as an option
 - [ ] Home network only, or from anywhere?
