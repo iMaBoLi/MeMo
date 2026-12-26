@@ -233,7 +233,7 @@ class Controller:
 
     def history(self) -> list[dict[str, Any]]:
         """The latest executed actions, newest first."""
-        path = load_settings().data_dir / "audit.log"
+        path = load_settings().data_dir / "logs" / "audit.log"
         if not path.is_file():
             return []
         with path.open(encoding="utf-8") as file:
@@ -241,7 +241,7 @@ class Controller:
         return [json.loads(line) for line in reversed(lines) if line.startswith("{")]
 
     def clear_history(self) -> None:
-        (load_settings().data_dir / "audit.log").unlink(missing_ok=True)
+        (load_settings().data_dir / "logs" / "audit.log").unlink(missing_ok=True)
 
     def facts(self) -> list[str]:
         return self._memory().facts()
@@ -347,7 +347,7 @@ class Controller:
             self._import = None
 
     def _memory(self) -> Memory:
-        return Memory(load_settings().data_dir / "memory.json")
+        return Memory(load_settings().data_dir / "data" / "memory.json")
 
     def _apply_preferences(self) -> None:
         prefs = self._prefs
@@ -428,7 +428,7 @@ class Controller:
                 program,
                 weights,
                 vision,
-                settings.data_dir / "engine.log",
+                settings.data_dir / "logs" / "engine.log",
                 gpu,
                 sleep_after=int(self._prefs["IDLE_UNLOAD"]) * 60,
             )
@@ -446,11 +446,11 @@ class Controller:
             transcriber=transcriber,
             timeout=300 if settings.local else 60,
         )
-        memory = Memory(settings.data_dir / "memory.json")
+        memory = Memory(settings.data_dir / "data" / "memory.json")
         tools = all_tools()
         for tool in (screen_tool(llm), *memory.tools()):
             tools[tool.name] = tool
-        audit = AuditLog(settings.data_dir / "audit.log")
+        audit = AuditLog(settings.data_dir / "logs" / "audit.log")
         self._assistant = Assistant(
             llm,
             tools,

@@ -6,7 +6,15 @@ A personal AI assistant for your computer: call its name, speak Persian or Engli
 
 On Windows 10 or 11, double-click `build.bat`. It installs what is missing (uv, Python, the libraries), runs the tests and builds MeMo. Only an internet connection is needed.
 
-The models are not inside the program; MeMo downloads them on first run.
+The result is the folder `server\dist\MeMo`; run `MeMo.exe` in it. Everything MeMo downloads or creates stays in that folder, so you can move the whole folder anywhere you can write to:
+
+| Folder | Contents |
+|---|---|
+| `config` | `settings.json` |
+| `data` | memory and other things you saved |
+| `models` | the AI models (downloaded on first run) |
+| `engine` | the program that runs them |
+| `logs` | actions and errors |
 
 ## Use
 

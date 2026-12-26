@@ -153,6 +153,7 @@ class Engine:
         if not gpu and sys.platform != "darwin":
             command += ["--gpu-layers", "0"]
         environment = {**os.environ, "LLAMA_API_KEY": self.api_key}
+        log.parent.mkdir(parents=True, exist_ok=True)
         with log.open("wb") as output:
             self.process = subprocess.Popen(
                 command,

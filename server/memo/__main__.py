@@ -5,7 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-from memo.config import data_folder
+from memo.config import data_folder, migrate
 
 UI = Path(__file__).resolve().parent / "ui" / "index.html"
 
@@ -27,7 +27,7 @@ def alert(message: str) -> None:
 
 
 def set_up_logging() -> None:
-    folder = data_folder()
+    folder = data_folder() / "logs"
     folder.mkdir(parents=True, exist_ok=True)
     # A windowed .exe has no console; anything printed goes to the log.
     if sys.stdout is None or sys.stderr is None:
@@ -36,7 +36,11 @@ def set_up_logging() -> None:
 
 
 def main() -> None:
-    set_up_logging()
+    try:
+        set_up_logging()
+    except OSError:
+        alert("MeMo keeps its files next to itself. Move it to a folder you can write to.")
+        sys.exit(1)
     if "--selftest" in sys.argv:
         from memo.selftest import run
 
@@ -54,6 +58,11 @@ def main() -> None:
     instance = SingleInstance()
     if not instance.first:
         return  # the running MeMo has been asked to show itself
+    if "MEMO_DATA_DIR" not in os.environ:
+        try:
+            migrate(Path.home() / ".memo", data_folder())
+        except OSError:
+            logging.warning("Could not move the files of the earlier MeMo", exc_info=True)
     controller = Controller()
     hidden = "--background" in sys.argv and sys.platform == "win32"
     window = webview.create_window(
@@ -89,7 +98,9 @@ def main() -> None:
     controller.open()
     add_tray(window, controller, lambda: preferences.load()["CLOSE_TO_TRAY"] == "on", reveal)
     try:
-        webview.start()
+        # The window keeps its own files (cache, recent commands) here too.
+        storage = str(data_folder() / "data" / "webview")
+        webview.start(private_mode=False, storage_path=storage)
     finally:
         controller.close()
         instance.close()

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from send2trash import send2trash
 
-from memo.config import ROOT
+from memo.config import protected_paths
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
 
 MAX_RESULTS = 30
@@ -52,10 +52,16 @@ def resolve(text: str) -> Path:
     parts = path.relative_to(home).parts
     if any(part.startswith(".") or part.lower() in skipped for part in parts):
         raise ToolError("Hidden and system folders are off limits.")
-    # MeMo's own folder holds the API key and the code that enforces these rules.
-    if any(folder.exists() and folder.samefile(ROOT) for folder in (path, *path.parents)):
+    # MeMo's own files hold the API key and the code that enforces these rules.
+    protected = [item for item in protected_paths() if item.exists()]
+    if any(part.exists() and part.samefile(item) for item in protected for part in chain(path)):
         raise ToolError("MeMo's own files are off limits.")
     return path
+
+
+def chain(path: Path) -> tuple[Path, ...]:
+    """A path and every folder above it."""
+    return (path, *path.parents)
 
 
 async def list_folder(args: Args) -> str:
@@ -101,6 +107,8 @@ async def trash_file(args: Args) -> str:
     path = resolve(args["path"])
     if path == Path.home().resolve() or not path.exists():
         raise ToolError("That file or folder cannot be removed.")
+    if any(item.exists() and item.resolve().is_relative_to(path) for item in protected_paths()):
+        raise ToolError("That folder contains MeMo itself.")
     try:
         await asyncio.to_thread(send2trash, path)
     except OSError as error:

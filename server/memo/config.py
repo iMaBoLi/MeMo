@@ -1,7 +1,18 @@
-"""Settings: defaults, then settings.json, then the environment."""
+"""Settings and where things are kept: defaults, then settings.json, then the environment.
+
+Everything MeMo downloads or creates stays next to the program:
+
+    MeMo.exe
+    config/    settings.json
+    data/      memory and other things the user saved
+    models/    the AI models
+    engine/    the program that runs them
+    logs/      actions and errors
+"""
 
 import json
 import os
+import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,8 +23,8 @@ from memo.models import CATALOG
 from memo.wake import DEFAULT_NAMES  # noqa: F401 - used by preferences
 
 FROZEN = getattr(sys, "frozen", False)  # running as MeMo.exe
-# What file tools must never touch: the program itself.
-ROOT = Path(sys.executable) if FROZEN else Path(__file__).resolve().parents[2]
+SOURCE = Path(__file__).resolve().parents[2]  # the checkout, when not built
+FOLDERS = ("config", "data", "models", "engine", "logs")
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 DEFAULT_MODEL = "gemini-helium"
 FAST_MODEL = "gemini-3.5-flash-lite"
@@ -24,12 +35,44 @@ SAVED = ("MEMO_AI", "LLM_API_KEY", "LOCAL_MODEL", "STT_MODEL", "LOCAL_GPU", "MEM
 
 
 def data_folder() -> Path:
-    return Path(os.environ.get("MEMO_DATA_DIR") or Path.home() / ".memo")
+    """The folder that holds all of the folders above."""
+    if chosen := os.environ.get("MEMO_DATA_DIR"):
+        return Path(chosen)
+    return Path(sys.executable).resolve().parent if FROZEN else SOURCE / "portable"
+
+
+def settings_file() -> Path:
+    return data_folder() / "config" / "settings.json"
+
+
+def protected_paths() -> list[Path]:
+    """What file tools must never touch: the program, its settings and its keys."""
+    base = data_folder()
+    kept = [base / name for name in FOLDERS]
+    if not FROZEN:
+        return [SOURCE, *kept]
+    return [Path(sys.executable).resolve(), base / "_internal", *kept]
+
+
+def migrate(old: Path, base: Path) -> None:
+    """Bring over what an earlier MeMo kept in the home folder, once."""
+    moves = {
+        "settings.json": "config/settings.json",
+        "memory.json": "data/memory.json",
+        "audit.log": "logs/audit.log",
+        "models": "models",
+        "engine": "engine",
+    }
+    for name, place in moves.items():
+        source, target = old / name, base / place
+        if source.exists() and not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(source, target)
 
 
 def read_saved() -> dict[str, str]:
     try:
-        return json.loads((data_folder() / "settings.json").read_text(encoding="utf-8"))
+        return json.loads(settings_file().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
@@ -40,7 +83,7 @@ def save(values: dict[str, str]) -> None:
 
 
 def write(merged: dict[str, str]) -> None:
-    path = data_folder() / "settings.json"
+    path = settings_file()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(merged, indent=2), encoding="utf-8")
     os.chmod(path, 0o600)
