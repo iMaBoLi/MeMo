@@ -1,4 +1,4 @@
-# The window that builds MeMo.exe. Started by build.bat.
+# The window that builds MeMo.exe. Run: powershell -ExecutionPolicy Bypass -STA -File build.ps1
 # Keep this file ASCII: Windows PowerShell 5.1 reads it in the local code page.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase

@@ -1,12 +1,39 @@
-# MeMo
+<p align="center"><img src="docs/banner.svg" alt="MeMo" width="880"></p>
 
-Version 1.0.0.
+<p align="center">
+  <img src="memo/ui/icon.svg" alt="MeMo icon" width="72"><br>
+  <b>Version 1.0.0</b> · Windows 10/11 and Ubuntu 22.04+ · runs on your computer
+</p>
 
 A personal AI assistant for your computer: call its name, speak Persian or English, and it does the job. Both AI models run on the computer: no account, no usage limits.
 
+<p align="center"><img src="docs/demo.gif" alt="A spoken command, the command panel, models, access and settings" width="810"></p>
+<p align="center"><sub>The real window, with sample data.</sub></p>
+
+## How it works
+
+```mermaid
+flowchart LR
+  A([You say or type]) --> B[Speech model<br>turns voice into text]
+  B --> C{Simple command?}
+  C -- yes --> E[Runs at once]
+  C -- no --> D[Command model<br>chooses the action]
+  D --> F{Risky?}
+  F -- yes --> G[Asks you first] --> E
+  F -- no --> E
+```
+
+Typed commands skip the speech model.
+
 ## Build
 
-On Windows 10 or 11, double-click `build.bat` and press **Build MeMo** in the window that opens. It installs what is missing (uv, Python, the libraries), runs the tests and builds MeMo, showing each step. Only an internet connection is needed.
+On Windows 10 or 11, open a terminal in the project folder, run this and press **Build MeMo** in the window that opens:
+
+```bat
+powershell -ExecutionPolicy Bypass -STA -File build.ps1
+```
+
+It installs what is missing (uv, Python, the libraries), runs the tests and builds MeMo, showing each step. Only an internet connection is needed. The built MeMo needs no other program: it ships the Visual C++ runtime, downloads its own AI engine, and on a Windows without WebView2 downloads and installs it.
 
 On Ubuntu 22.04 or newer, run this in a terminal on the desktop, without `sudo` (it asks for the password to install system packages):
 
@@ -34,24 +61,58 @@ The result is the folder `dist/MeMo`; run `MeMo.exe` (on Linux, `MeMo`) in it. E
 
 ## Models
 
-| Command model | Download | Memory |
+The first screen recommends a pair for your hardware and lets you pick another. On **Models** you can switch, download without switching, or delete at any time.
+
+### Which models for which computer
+
+| Computer | Command model | Speech model (Persian / English) |
 |---|---|---|
-| Qwen3.5 0.8B / 2B / 4B / 9B | 0.7 to 6.6 GB | 4 to 16 GB |
-| Qwen3.5 2B / 4B / 9B **Uncensored** | 1.9 to 6.5 GB | 6 to 16 GB |
+| Under 6 GB memory | Qwen3.5 0.8B | small / small |
+| 6 GB or more | Qwen3.5 2B | Turbo Persian / small |
+| 8 GB or more, and 8 cores or a 4 GB graphics card | Qwen3.5 4B | Turbo Persian / medium (8 cores), else small |
+| 16 GB or more, and an 8 GB graphics card | Qwen3.5 9B | Turbo Persian / medium (8 cores), else small |
 
-There are also Qwen3.5 27B and 35B-A3B for powerful computers. The first screen lets you pick the command and speech models. On **Models** you can download one without switching to it, delete it, or add any GGUF or faster-whisper model from Hugging Face by its `owner/name`.
+Low free disk space also lowers the recommendation. A graphics card (NVIDIA, AMD or Intel) speeds up the command model; speech recognition runs on the processor.
 
-The uncensored ones are [abliterated by huihui-ai](https://huggingface.co/huihui-ai): they do not refuse requests. Choose them on the **Models** page. What MeMo may do, and what it asks about first, is the same with every model.
+### Command models
+
+All can also look at the screen.
+
+| Model | Download | Memory | Good for |
+|---|---|---|---|
+| Qwen3.5 0.8B | 0.7 GB | 4 GB | Smallest and fastest; often picks the wrong action |
+| Qwen3.5 2B | 1.9 GB | 6 GB | Simple commands |
+| Qwen3.5 4B | 3.4 GB | 8 GB | Balanced accuracy and speed |
+| Qwen3.5 9B | 6.6 GB | 16 GB | Most accurate of the recommended ones |
+| Qwen3.5 27B | 17.7 GB | 32 GB, 24 GB graphics memory | Very accurate |
+| Qwen3.5 35B-A3B | 22.9 GB | 32 GB | The largest |
+| Qwen3.5 2B Uncensored | 1.9 GB | 6 GB | Does not refuse requests |
+| Qwen3.5 4B Uncensored | 3.4 GB | 8 GB | Does not refuse requests |
+| Qwen3.5 9B Uncensored | 6.5 GB | 16 GB | Does not refuse requests |
+
+The uncensored ones are [abliterated by huihui-ai](https://huggingface.co/huihui-ai). What MeMo may do, and what it asks about first, is the same with every model.
+
+### Speech models
+
+| Model | Download | Memory | Languages | Good for |
+|---|---|---|---|---|
+| Whisper large-v3-turbo Persian | 820 MB | 6 GB | Persian | The best choice for Persian |
+| Whisper tiny | 80 MB | 4 GB | Many | Instant; many mistakes |
+| Whisper base | 150 MB | 4 GB | Many | Very light; fair in English |
+| Whisper small | 490 MB | 4 GB | Many | Light and fast; weaker in Persian |
+| Whisper medium | 1.5 GB | 8 GB | Many | General use |
+| Whisper large-v3-turbo | 1.6 GB | 8 GB | Many | Accurate and fairly fast |
+| Whisper large-v3 | 3.1 GB | 16 GB | Many | Largest; slow without an NVIDIA card |
+| Distil-Whisper large-v3 | 1.5 GB | 8 GB | English | Near large-v3 accuracy, much faster |
+
+### Your own models
+
+- On **Models**, add any GGUF model with tool calling, or any faster-whisper model, by its Hugging Face `owner/name`.
+- Already downloaded the files of a model in these tables? Use **Choose a folder** or **Choose files** there.
 
 ## Languages
 
-The window is in English. What you say or type can be in any language of a speech model you downloaded; pick it in **Settings** (or on the first screen).
-
-| Speech model | Languages |
-|---|---|
-| Whisper large-v3-turbo Persian | Persian |
-| Distil-Whisper large-v3 | English |
-| The other Whisper models | Persian, English, Arabic, Turkish, German, French and more, or detected automatically |
+The window is in English. What you say or type can be in any language of a speech model you downloaded; pick it in **Settings** (or on the first screen). The table of speech models above shows which languages each one covers.
 
 ## Handy commands
 
