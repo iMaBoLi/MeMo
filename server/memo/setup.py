@@ -60,11 +60,15 @@ def tailscale_address(port: int) -> str | None:
     """Publish the server inside the user's tailnet and return its HTTPS address."""
     tailscale = shutil.which("tailscale")
     if not tailscale:
+        # The Windows installer does not always add Tailscale to PATH.
+        windows = Path(os.environ.get("ProgramFiles", "")) / "Tailscale" / "tailscale.exe"
+        tailscale = str(windows) if windows.is_file() else None
+    if not tailscale:
         return None
     # Output is left visible: Tailscale may print a link to enable HTTPS.
     if subprocess.run([tailscale, "serve", "--bg", str(port)]).returncode != 0:
         return None
-    status = subprocess.run([tailscale, "status", "--json"], capture_output=True, text=True)
+    status = subprocess.run([tailscale, "status", "--json"], capture_output=True, encoding="utf-8")
     try:
         name = json.loads(status.stdout)["Self"]["DNSName"].rstrip(".")
     except (ValueError, KeyError, TypeError):
@@ -74,8 +78,8 @@ def tailscale_address(port: int) -> str | None:
 
 def pair(settings: Settings, store: DeviceStore, name: str) -> None:
     """Pair a phone and show the link to open, as text and as a QR code."""
-    token = store.pair(name)
     address = tailscale_address(settings.port)
+    token = store.pair(name)
     if address is None:
         print(
             "\nTailscale is not ready, so the phone cannot connect yet. Install it from "
@@ -93,5 +97,8 @@ def run_setup(store: DeviceStore) -> None:
     settings = load_settings()
     if not settings.llm_api_key:
         ask_api_key(settings)
-    if not store.devices():
+    if store.has_connected_phone():
+        print("Your phone is already paired. For a new QR code: uv run memo pair phone")
+    else:
+        # The token is stored only as a hash, so showing a QR again needs a new one.
         pair(settings, store, "phone")

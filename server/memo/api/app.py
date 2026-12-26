@@ -37,9 +37,11 @@ def create_app(
         except (TimeoutError, ValueError, KeyError, TypeError):
             await socket.close(code=4401)
             return
-        if store.verify(token) is None:
+        device = store.verify(token)
+        if device is None:
             await socket.close(code=4401)
             return
+        store.mark_connected(device)
         await socket.send_json({"type": "ready"})
         await Session(socket, token, store, llm, tools, audit, memory).run()
 

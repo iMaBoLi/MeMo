@@ -27,9 +27,26 @@ class DeviceStore:
         self._path.write_text(json.dumps(devices, indent=2), encoding="utf-8")
         os.chmod(self._path, 0o600)
 
+    def _connected(self) -> set[str]:
+        path = self._path.with_name("connected.json")
+        return set(json.loads(path.read_text(encoding="utf-8"))) if path.is_file() else set()
+
+    def _set_connected(self, names: set[str]) -> None:
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        path = self._path.with_name("connected.json")
+        path.write_text(json.dumps(sorted(names)), encoding="utf-8")
+
+    def mark_connected(self, name: str) -> None:
+        self._set_connected(self._connected() | {name})
+
+    def has_connected_phone(self) -> bool:
+        """Whether any paired phone has ever logged in with its current token."""
+        return bool(self._connected() & set(self.devices()))
+
     def pair(self, name: str) -> str:
         """Create a token for a device, replacing any previous one."""
         token = secrets.token_urlsafe(32)
+        self._set_connected(self._connected() - {name})
         self._save({**self.devices(), name: _digest(token)})
         return token
 

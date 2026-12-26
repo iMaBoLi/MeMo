@@ -17,3 +17,16 @@ def test_pair_shows_tailnet_link(tmp_path, monkeypatch, capsys):
     output = capsys.readouterr().out
     token = output.strip().rsplit("#token=", 1)[1]
     assert store.verify(token) == "phone"
+
+
+def test_qr_is_shown_until_a_phone_connects(tmp_path, monkeypatch):
+    shown = []
+    monkeypatch.setattr(setup, "pair", lambda settings, store, name: shown.append(store.pair(name)))
+    monkeypatch.setattr(setup, "ask_api_key", lambda settings: None)
+    store = DeviceStore(tmp_path / "devices.json")
+    setup.run_setup(store)
+    setup.run_setup(store)  # never connected, for example the window was closed
+    assert len(shown) == 2
+    store.mark_connected("phone")
+    setup.run_setup(store)
+    assert len(shown) == 2

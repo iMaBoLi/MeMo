@@ -12,6 +12,8 @@ You need a computer (Windows, Linux, or macOS), a phone, and a Gemini API key fr
 4. The first run installs what it needs, asks for your Gemini key, and shows a QR code.
 5. Scan the QR code with the phone, tap **Start live voice**, and speak.
 
+**No QR code?** It is shown at every start until a phone connects. To get a new one at any time, open a second terminal in `server/` and run `uv run memo pair phone` while the server keeps running.
+
 If Tailscale asks you to enable HTTPS, open the link it prints. The next time, just run `start.bat` or `sh start.sh`.
 
 ## Using the phone app

@@ -58,6 +58,7 @@ def test_confirmation(setup, approved, runs):
     client, store, ran = setup
     with client.websocket_connect("/ws") as socket:
         login(socket, store.pair("phone"))
+        assert store.has_connected_phone()
         socket.send_json({"type": "command", "text": "do it"})
         request = socket.receive_json()
         assert request["type"] == "confirm" and request["risk"] == "high"
