@@ -800,6 +800,14 @@ async function showModels() {
 }
 
 function show(name) {
+  // The old page fades out while the new one comes in, where the browser can do that.
+  const calm = document.body.dataset.motion && document.body.dataset.motion !== "on";
+  if (name !== view && document.startViewTransition && !calm) {
+    document.startViewTransition(() => showPage(name));
+  } else showPage(name);
+}
+
+function showPage(name) {
   view = name;
   for (const button of document.querySelectorAll("nav button")) {
     if (!button.dataset.view) continue;

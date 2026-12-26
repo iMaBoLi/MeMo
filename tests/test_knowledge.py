@@ -100,3 +100,10 @@ def test_apps_are_parsed_found_and_started_without_a_shell(monkeypatch):
     assert found["Programs"][0][0] == "Painter"
     search = app._hub.features["search"].tools()[0]
     assert "Painter" in asyncio.run(search.run({"query": "painter"}))
+
+
+def test_search_also_finds_what_memo_remembers():
+    app = Controller()
+    app.add_fact("اسم گربه من پشمک است")
+    found = app._hub.features["search"].results("گربه")
+    assert found["Memory"][0][0].endswith("پشمک است")

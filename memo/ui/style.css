@@ -478,3 +478,7 @@ body[data-sidebar="collapsed"] nav button:hover::after { content: attr(data-tip)
 .bar { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; font-size: 11px; }
 .bar i { display: block; width: 70%; min-height: 2px; background: var(--accent); border-radius: 4px 4px 0 0; }
 .bar small { white-space: nowrap; overflow: hidden; max-width: 100%; color: var(--muted); }
+
+::view-transition-old(root) { animation: fade-out 120ms ease both; }
+::view-transition-new(root) { animation: fade 180ms ease both; }
+@keyframes fade-out { to { opacity: 0; } }

@@ -73,6 +73,9 @@ class Search(Feature):
                 if matches(words, task["title"])
             ],
             "Notes": [(line, "") for line in reversed(lines) if matches(words, line)],
+            "Memory": [
+                (fact, "") for fact in controller.facts() if matches(words, fact)
+            ],
             "History": [
                 (one["text"], one["time"])
                 for one in controller.command_history()

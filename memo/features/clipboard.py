@@ -5,7 +5,17 @@ import re
 import time
 
 from memo.core.audit import redact
-from memo.features.base import Feature, FeatureError, button, buttons, item, items, note
+from memo.features.base import (
+    Feature,
+    FeatureError,
+    button,
+    buttons,
+    field,
+    form,
+    item,
+    items,
+    note,
+)
 from memo.system import clipboard
 from memo.tools.base import Args, Risk, Tool, obj
 
@@ -44,6 +54,7 @@ class Clipboard(Feature):
         super().__init__(hub)
         self._last = ""
         self._next = 0.0
+        self._query = ""
 
     def _data(self):
         return self.store({"keep": False, "entries": []})
@@ -107,6 +118,7 @@ class Clipboard(Feature):
                 else button("Keep a history", "keep", on=True),
                 button("Delete all", "clear", "Delete this?"),
             ),
+            form("find", "Search", field("query", "Find in copied text", value=self._query)),
             items(
                 [
                     item(
@@ -116,10 +128,14 @@ class Clipboard(Feature):
                         button("Delete", "delete", id=one["id"]),
                     )
                     for one in data["entries"]
+                    if self._query.lower() in one["text"].lower()
                 ],
                 "Nothing is kept.",
             ),
         ]
+
+    def act_find(self, args):
+        self._query = str(args.get("query", ""))[:100]
 
     def act_keep(self, args):
         store = self._data()

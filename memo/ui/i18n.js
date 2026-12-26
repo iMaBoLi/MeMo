@@ -496,6 +496,7 @@ const PERSIAN = {
   "Search your indexed documents and your computer": "جستجو در اسناد نمایه‌شده و رایانه",
   "Installed programs": "برنامه‌های نصب‌شده",
   "Start any installed program": "اجرای هر برنامه نصب‌شده",
+  "Find in copied text": "جستجو در متن‌های کپی‌شده",
   "Accurate English": "انگلیسی دقیق",
   "Accurate and dependable": "دقیق و قابل اعتماد",
   "Accurate in many languages and fairly fast": "دقیق در زبان‌های زیاد و نسبتاً سریع",
