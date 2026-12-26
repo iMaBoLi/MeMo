@@ -69,6 +69,13 @@ class Hub:
             except Exception:
                 log.warning("%s failed", feature.id, exc_info=True)
 
+    def close(self) -> None:
+        for feature in self.features.values():
+            try:
+                feature.close()
+            except Exception:
+                log.warning("%s failed", feature.id, exc_info=True)
+
     def tighten(self, levels: dict[str, str]) -> dict[str, str]:
         """The user's permissions made stricter by what is running; never wider."""
         order = ("normal", "ask", "off")

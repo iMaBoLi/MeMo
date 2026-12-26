@@ -86,6 +86,12 @@ GROUPS = (
         "Start your saved workflows",
         ("run_workflow", "open_workspace", "run_shortcut"),
     ),
+    Group("browser", "Browser agent", "Operate web pages in MeMo's own browser",
+          ("browser_open", "browser_read", "browser_click", "browser_fill", "browser_back")),
+    Group("research", "Web search", "Send searches to the internet", ("web_search",)),
+    Group("agents", "Agents team", "Let specialist agents work together", ("delegate",)),
+    Group("projects", "Projects", "Read and change projects",
+          ("project_report", "update_project")),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )

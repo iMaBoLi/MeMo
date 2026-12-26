@@ -77,6 +77,9 @@ class Feature:
     def observe(self, kind: str, data: dict[str, Any]) -> None:
         """Called with every event the window also gets."""
 
+    def close(self) -> None:
+        """Called once, as MeMo closes."""
+
     def limits(self) -> dict[str, str]:
         """Permission groups this feature makes stricter right now ("ask" or "off")."""
         return {}

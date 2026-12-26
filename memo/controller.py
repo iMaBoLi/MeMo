@@ -573,6 +573,7 @@ class Controller:
 
     def close(self) -> None:
         self._timers.set()
+        self._hub.close()
         if self._api:
             self._api.close()
             self._api = None
