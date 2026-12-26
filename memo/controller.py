@@ -19,10 +19,11 @@ from memo.assistant import Assistant
 from memo.commands import instant, library, routines
 from memo.core.audit import AuditLog
 from memo.core.commands_log import CommandLog
+from memo.core.undo import UndoProblem
 from memo.settings import config, permissions, preferences, settings_file
 from memo.settings.config import Settings, load_settings
 from memo.system import autostart, resources
-from memo.tools import all_tools, control
+from memo.tools import all_tools, control, files
 from memo.tools.memory import Memory
 from memo.tools.notes import note_tools
 from memo.tools.process import current_os
@@ -337,6 +338,17 @@ class Controller:
     def command_history(self) -> list[dict[str, str]]:
         """What was asked, newest first."""
         return self._commands().latest()
+
+    def changes(self) -> list[dict[str, str]]:
+        """File changes that can be taken back, newest first."""
+        keys = ("id", "time", "kind", "path")
+        return [{key: entry[key] for key in keys} for entry in files.journal().entries()]
+
+    def undo(self, change: str) -> dict[str, Any]:
+        try:
+            return {"ok": True, "text": files.journal().undo(str(change), files.resolve)}
+        except (UndoProblem, files.ToolError) as error:
+            return {"ok": False, "text": str(error)}
 
     def dashboard(self) -> dict[str, Any]:
         """What the Home page shows beside the conversation."""

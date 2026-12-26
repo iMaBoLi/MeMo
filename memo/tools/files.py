@@ -2,6 +2,7 @@
 
 import asyncio
 import html
+import logging
 import os
 import re
 import time
@@ -10,8 +11,11 @@ from pathlib import Path
 
 from send2trash import send2trash
 
-from memo.settings.config import protected_paths
+from memo.core import undo
+from memo.settings.config import data_folder, protected_paths
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
+
+log = logging.getLogger(__name__)
 
 MAX_RESULTS = 30
 MAX_ENTRIES = 100
@@ -144,6 +148,17 @@ def chain(path: Path) -> tuple[Path, ...]:
     return (path, *path.parents)
 
 
+def journal() -> undo.Journal:
+    return undo.Journal(data_folder() / "data" / "undo")
+
+
+def _remember(kind: str, path: Path, before: bytes | None = None) -> None:
+    try:
+        journal().record(kind, path, before)
+    except OSError:  # the change itself worked; only undoing it will not be offered
+        log.warning("Could not keep a copy for undo", exc_info=True)
+
+
 async def list_folder(args: Args) -> str:
     folder = resolve(args["path"])
     if not folder.is_dir():
@@ -177,6 +192,8 @@ def write_risk(args: Args) -> Risk:
 
 async def write_file(args: Args) -> str:
     path = resolve(args["path"])
+    existed = path.exists()
+    before = undo.snapshot(path)
     try:
         with path.open("w" if args.get("overwrite") else "x", encoding="utf-8") as file:
             file.write(args["content"])
@@ -184,6 +201,7 @@ async def write_file(args: Args) -> str:
         raise ToolError("The file exists. Set overwrite to replace it.") from error
     except OSError as error:
         raise ToolError(f"Could not write the file: {error.strerror}") from error
+    _remember("replaced" if existed else "created", path, before)
     return f"Saved {path}."
 
 
@@ -193,11 +211,23 @@ async def trash_file(args: Args) -> str:
         raise ToolError("That file or folder cannot be removed.")
     if any(item.exists() and item.resolve().is_relative_to(path) for item in protected_paths()):
         raise ToolError("That folder contains MeMo itself.")
+    before = undo.snapshot(path)
     try:
         await asyncio.to_thread(send2trash, path)
     except OSError as error:
         raise ToolError("Could not move it to the trash.") from error
+    _remember("trashed", path, before)
     return f"Moved {path} to the trash."
+
+
+async def undo_change(args: Args) -> str:
+    entries = journal().entries()
+    if not entries:
+        raise ToolError("There is no file change to undo.")
+    try:
+        return await asyncio.to_thread(journal().undo, entries[0]["id"], resolve)
+    except undo.UndoProblem as error:
+        raise ToolError(str(error)) from error
 
 
 _PATH = {"type": "string"}
@@ -230,6 +260,13 @@ TOOLS = [
         obj(["path"], path=_PATH),
         Risk.HIGH,
         trash_file,
+    ),
+    Tool(
+        "undo_change",
+        "Take back the last change made to a file: a new, replaced or trashed file.",
+        obj(),
+        Risk.MEDIUM,
+        undo_change,
     ),
     Tool(
         "search_files",

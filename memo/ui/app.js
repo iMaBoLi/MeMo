@@ -422,7 +422,27 @@ async function fillSettings() {
 
 let actions = [];
 let commands = [];
+let changes = [];
 let historyTab = "actions";
+
+const CHANGES = { created: "New file", replaced: "Changed file", trashed: "Moved to trash" };
+
+function changeRow(entry) {
+  const row = element("li", "", "entry");
+  const text = element("div", "", "grow");
+  const path = element("small", entry.path);
+  path.dir = "ltr";
+  text.append(element("b", t(CHANGES[entry.kind])), path);
+  const back = element("button", t("Undo"), "small");
+  back.onclick = async () => {
+    if (!(await ask(t("Undo this change?")))) return;
+    const done = await api.undo(entry.id);
+    toast(done.text, done.ok ? "good" : "error");
+    showHistory();
+  };
+  row.append(text, element("small", clock(entry.time)), back);
+  return row;
+}
 
 function emptyRow(text) {
   const row = document.createElement("li");
@@ -471,10 +491,12 @@ function renderHistory() {
   const outcome = $("history-filter").value;
   const acts = historyTab === "actions";
   $("history-filter").hidden = !acts;
-  const found = (acts ? actions : commands).filter((entry) => {
+  $("history-clear").hidden = historyTab === "changes";
+  const list = { actions, commands, changes }[historyTab];
+  const found = list.filter((entry) => {
     const text = acts
       ? `${entry.tool} ${t(readable(entry.tool))} ${Object.values(entry.args).flat().join(" ")}`
-      : entry.text;
+      : entry.text ?? entry.path;
     return text.toLowerCase().includes(wanted) && (!acts || !outcome || entry.outcome === outcome);
   });
   const rows = [];
@@ -483,14 +505,17 @@ function renderHistory() {
     const date = day(entry.time);
     if (date !== last) rows.push(element("li", date, "day"));
     last = date;
-    rows.push(acts ? actionRow(entry) : commandRow(entry));
+    const make = { actions: actionRow, commands: commandRow, changes: changeRow }[historyTab];
+    rows.push(make(entry));
   }
-  const nothing = acts ? "No actions yet." : "No commands yet.";
+  const nothing = { actions: "No actions yet.", commands: "No commands yet.",
+    changes: "No file changes to undo." }[historyTab];
   $("history").replaceChildren(...(rows.length ? rows : [emptyRow(t(nothing))]));
 }
 
 async function showHistory() {
   [actions, commands] = [(await api.history()) || [], (await api.command_history()) || []];
+  changes = (await api.changes()) || [];
   renderHistory();
 }
 

@@ -34,7 +34,12 @@ GROUPS = (
         "Open the contents of text files",
         ("read_file", "search_contents"),
     ),
-    Group("write", "Change files", "Create, replace, trash", ("write_file", "trash_file")),
+    Group(
+        "write",
+        "Change files",
+        "Create, replace, trash",
+        ("write_file", "trash_file", "undo_change"),
+    ),
     Group(
         "control",
         "Mouse and screen control",
