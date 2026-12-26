@@ -1,5 +1,7 @@
 # MeMo
 
+Version 1.0.0.
+
 A personal AI assistant for your computer: call its name, speak Persian or English, and it does the job. Both AI models run on the computer: no account, no usage limits.
 
 ## Build
