@@ -95,6 +95,7 @@ class Controller:
         self._assistant: Assistant | None = None
         self._api: LocalApi | None = None
         self._llm: LLMClient | None = None
+        self._tools: dict = {}
         self._hub = Hub(self)
         self._engine: engine.Engine | None = None
         self._microphone: Microphone | None = None
@@ -315,6 +316,11 @@ class Controller:
         if not found:
             return {"ok": False, "message": "That is not available."}
         return found.run(str(action), args if isinstance(args, dict) else {})
+
+    def pick(self, folder: bool) -> str:
+        """Ask the user for a file or folder; "" when cancelled."""
+        found = self.pick_paths(folder is True)
+        return found[0] if found else ""
 
     def permissions(self) -> list[dict[str, Any]]:
         return [
@@ -694,8 +700,14 @@ class Controller:
             segmenter.min_level = preferences.SENSITIVITY[prefs["MIC_SENSITIVITY"]]
             segmenter.silence = preferences.PAUSE_SECONDS[prefs["PAUSE"]]
 
+    def _allowed(self, tools: dict) -> dict:
+        return permissions.apply(
+            control.hands_free(tools, self._prefs["AUTOPILOT"] == "on"), self._levels
+        )
+
     def _emit(self, kind: str, **data: Any) -> None:
         self._events.append({"kind": kind, **data})
+        self._hub.observe(kind, data)
         if kind == "transcript":
             try:
                 self._commands().add(str(data.get("text", "")))
@@ -795,6 +807,7 @@ class Controller:
             tools[tool.name] = tool
         audit = AuditLog(settings.data_dir / "logs" / "audit.log")
         self._llm = llm
+        self._tools = tools
         self._assistant = Assistant(
             llm,
             tools,
@@ -802,9 +815,7 @@ class Controller:
             lambda kind, data: self._emit(kind, **data),
             memory,
             settings.language,
-            allowed=lambda tools: permissions.apply(
-                control.hands_free(tools, self._prefs["AUTOPILOT"] == "on"), self._levels
-            ),
+            allowed=self._allowed,
             routines=lambda text: routines.steps(commands, text),
         )
         self._timers = threading.Event()

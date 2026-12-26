@@ -115,7 +115,8 @@ class Assistant:
         facts = memory.facts if memory else list
         self._allowed = allowed
         self._agent = Agent(
-            llm, tools, audit, "computer", self._confirm, self._notify, facts, allowed, routines
+            llm, tools, audit, "computer", self._confirm, self._notify, facts, allowed, routines,
+            observe=lambda step: self._emit("step", **step),
         )
         self._sentences = 0  # finished recordings; makes late live text stale
         self._previewing = False
@@ -176,7 +177,29 @@ class Assistant:
         """Whether the next sentence is taken as a command without the name."""
         return not self._names or time.monotonic() < self._awake_until
 
+    @property
+    def idle(self) -> bool:
+        """Nothing is running and nothing waits."""
+        running = self._current and not self._current.done()
+        return not running and self._queue.empty()
+
+    def queued(self) -> list[str]:
+        """Typed commands that wait their turn."""
+        return [item for item, audio in list(self._queue._queue) if not audio]
+
+    def cancel_queued(self, text: str) -> None:
+        self._call(self._drop, text)
+
     # Everything below runs on the loop.
+
+    def _drop(self, text: str) -> None:
+        kept = []
+        while not self._queue.empty():
+            kept.append(self._queue.get_nowait())
+        if (text, False) in kept:
+            kept.remove((text, False))
+        for one in kept:
+            self._queue.put_nowait(one)
 
     def _call(self, function: Callable[..., Any], *args: Any) -> None:
         self._loop.call_soon_threadsafe(function, *args)
@@ -301,6 +324,7 @@ class Assistant:
                     return
                 self._emit("transcript", text=text)
             self._emit("busy")
+            self._emit("mission", text=text)
             self._emit("reply", text=await self._agent.handle(text))
             if audio and self._names:
                 self._awake_until = time.monotonic() + self.follow_up

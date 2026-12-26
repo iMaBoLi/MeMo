@@ -482,3 +482,11 @@ body[data-sidebar="collapsed"] nav button:hover::after { content: attr(data-tip)
 ::view-transition-old(root) { animation: fade-out 120ms ease both; }
 ::view-transition-new(root) { animation: fade 180ms ease both; }
 @keyframes fade-out { to { opacity: 0; } }
+.feature-pre { white-space: pre-wrap; overflow: auto; max-height: 55vh; margin: 0; font: 12.5px/1.6 ui-monospace, monospace; }
+.feature-table { overflow: auto; max-height: 60vh; }
+.feature-table table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.feature-table th, .feature-table td { border-bottom: 1px solid var(--line); padding: 5px 9px; text-align: start; white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+.shot { margin: 0; }
+.shot img { max-width: 100%; border-radius: 10px; display: block; }
+.path-pick { display: flex; gap: 6px; flex: 1; justify-content: flex-end; }
+.path-pick input { flex: 1; max-width: 420px; }

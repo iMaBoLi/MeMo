@@ -3,12 +3,13 @@
 import asyncio
 import json
 import logging
+import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
 from memo.ai.client import LLMClient, LLMError, Message
 from memo.commands import instant
-from memo.core.audit import AuditLog
+from memo.core.audit import AuditLog, redact
 from memo.tools import control, watch
 from memo.tools.base import Args, Risk, Tool, ToolError
 from memo.tools.process import current_os
@@ -86,7 +87,10 @@ class Agent:
         routines: Callable[[str], list[tuple[str, Args]]] = lambda text: [],
         capture: Callable[[], str] = control.capture_url,
         sample: watch.Sample = watch.grab,
+        observe: Callable[[dict[str, Any]], None] = lambda step: None,
     ) -> None:
+        self._observe = observe
+        self._reason = ""  # what the model said before the calls it is making
         self._capture = capture
         self._sample = sample
         self._shown: bytes | None = None  # how the screen looked in the last picture sent
@@ -115,6 +119,7 @@ class Agent:
         """Carry out one spoken request and return the reply."""
         control.reset_monitor()
         self._shown = None
+        self._reason = ""
         if self._paused and _asks_to_resume(text):
             turn = [*self._paused, {"role": "user", "content": RESUME_REQUEST}]
             self._paused = None
@@ -165,6 +170,7 @@ class Agent:
             if calls:
                 message["tool_calls"] = calls
             turn.append(message)
+            self._reason = str(message["content"])[:300]
             if not calls:
                 self._keep(turn)
                 return message["content"] or "Done."
@@ -298,6 +304,25 @@ class Agent:
 
     async def _execute(self, function: dict[str, Any]) -> tuple[bool, str]:
         """Run one tool call; say whether it worked, and what it answered."""
+        started = time.monotonic()
+        ok, result = await self._call_tool(function)
+        try:
+            args = json.loads(function.get("arguments") or "{}")
+        except json.JSONDecodeError:
+            args = {}
+        self._observe(
+            {
+                "tool": str(function.get("name")),
+                "args": redact(args) if isinstance(args, dict) else {},
+                "ok": ok,
+                "ms": int((time.monotonic() - started) * 1000),
+                "result": redact(result[:600]),
+                "reason": self._reason,
+            }
+        )
+        return ok, result
+
+    async def _call_tool(self, function: dict[str, Any]) -> tuple[bool, str]:
         name = str(function.get("name"))
         if name not in self._tools:
             return False, f"Error: there is no tool named '{name}'."

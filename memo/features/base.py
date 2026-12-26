@@ -57,6 +57,7 @@ class Feature:
     title = ""
     summary = ""
     group = "Productivity"
+    live = False  # the page is redrawn while it is open
 
     def __init__(self, hub) -> None:
         self.hub = hub
@@ -72,6 +73,9 @@ class Feature:
 
     def tick(self) -> None:
         """Called once a second while MeMo runs."""
+
+    def observe(self, kind: str, data: dict[str, Any]) -> None:
+        """Called with every event the window also gets."""
 
     def run(self, action: str, args: dict[str, Any]) -> dict[str, Any]:
         """An action of the page. Answers {"ok", "message", "output"}."""
@@ -133,3 +137,16 @@ def items(found: list[Block], empty: str) -> Block:
 
 def chart(title: str, points: list, kind: str = "bar") -> Block:
     return {"type": "chart", "title": title, "points": points, "kind": kind}
+
+
+def text(content: str) -> Block:
+    """Preformatted text that is the user's or the computer's own."""
+    return {"type": "pre", "content": content}
+
+
+def table(headers: list[str], rows: list[list]) -> Block:
+    return {"type": "table", "headers": headers, "rows": rows}
+
+
+def image(src: str, caption: str = "") -> Block:
+    return {"type": "image", "src": src, "caption": caption}

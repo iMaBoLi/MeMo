@@ -1,6 +1,7 @@
 """Client for any OpenAI-compatible chat completions API, local or remote."""
 
 import asyncio
+import time
 from typing import Any
 
 import httpx
@@ -52,6 +53,8 @@ class LLMClient:
     ) -> None:
         self._keys = split_keys(api_key) or [""]
         self._key = 0
+        self.usage = {"requests": 0, "prompt": 0, "completion": 0, "ms": 0}
+        self.last_error = ""
         self._model = model
         self._transcribe_model = transcribe_model or model
         self._thinking = thinking
@@ -83,18 +86,30 @@ class LLMClient:
         # The setting is chosen for the main model; other models keep their default.
         if self._thinking and body["model"] == self._model:
             body["reasoning_effort"] = self._thinking
+        started = time.monotonic()
         try:
             response = await self._post(body)
             response.raise_for_status()
-            return response.json()["choices"][0]["message"]
+            found = response.json()
+            self._count(found, started)
+            return found["choices"][0]["message"]
         except httpx.HTTPStatusError as error:
             status = error.response.status_code
+            self.last_error = f"HTTP {status}"
             hint = " Every API key has reached its rate limit." if status == 429 else ""
             raise LLMError(f"The AI provider returned HTTP {status}.{hint}", status) from error
         except httpx.HTTPError as error:
+            self.last_error = type(error).__name__
             raise LLMError("Could not reach the AI provider.") from error
         except (ValueError, KeyError, IndexError, TypeError) as error:
             raise LLMError("The AI provider sent an unexpected reply.") from error
+
+    def _count(self, found: dict[str, Any], started: float) -> None:
+        used = found.get("usage") or {}
+        self.usage["requests"] += 1
+        self.usage["ms"] += int((time.monotonic() - started) * 1000)
+        for name, key in (("prompt", "prompt_tokens"), ("completion", "completion_tokens")):
+            self.usage[name] += used.get(key) or 0
 
     async def transcribe(self, wav_base64: str, language: str) -> str:
         """Return the words spoken in a WAV recording, or "" if there are none."""

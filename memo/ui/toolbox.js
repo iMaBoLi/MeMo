@@ -61,6 +61,9 @@ function inputFor(spec) {
     input = element("textarea", "");
     input.rows = 4;
     input.dir = "auto";
+  } else if (spec.kind === "file" || spec.kind === "folder") {
+    input = element("input", "");
+    input.dataset.folder = spec.kind === "folder" ? "1" : "";
   } else {
     input = element("input", "", spec.kind === "check" ? "switch" : "");
     input.type = spec.kind === "check" ? "checkbox" : spec.kind;
@@ -72,7 +75,51 @@ function inputFor(spec) {
   return input;
 }
 
+function pathPicker(input) {
+  const row = element("span", "", "path-pick");
+  const browse = element("button", t("Browse"), "small");
+  browse.type = "button";
+  browse.onclick = async () => {
+    const found = await api.pick(input.dataset.folder === "1");
+    if (found) input.value = found;
+  };
+  input.dir = "ltr";
+  row.append(input, browse);
+  return row;
+}
+
 const BLOCKS = {
+  pre: (block) => {
+    const found = element("pre", block.content, "card feature-pre");
+    found.dir = "auto";
+    found.dataset.raw = "";
+    return found;
+  },
+  image: (block) => {
+    const figure = element("figure", "", "card shot");
+    const picture = element("img", "");
+    picture.src = block.src;
+    picture.alt = block.caption;
+    figure.append(picture, element("figcaption", t(block.caption)));
+    return figure;
+  },
+  table: (block) => {
+    const box = element("div", "", "card feature-table");
+    const table = element("table", "");
+    box.dataset.raw = "";
+    const row = (cells, tag) => {
+      const tr = element("tr", "");
+      tr.append(...cells.map((cell) => {
+        const td = element(tag, String(cell ?? ""));
+        td.dir = "auto";
+        return td;
+      }));
+      return tr;
+    };
+    table.append(row(block.headers, "th"), ...block.rows.map((cells) => row(cells, "td")));
+    box.append(table);
+    return box;
+  },
   note: (block) => element("p", t(block.text), "muted"),
   heading: (block) => element("h3", t(block.text)),
   buttons: (block) => {
@@ -84,7 +131,9 @@ const BLOCKS = {
     const found = element("form", "", "card feature-form");
     for (const spec of block.fields) {
       const label = element("label", "", `row ${spec.kind}`);
-      label.append(element("span", t(spec.label)), inputFor(spec));
+      const input = inputFor(spec);
+      const picker = spec.kind === "file" || spec.kind === "folder";
+      label.append(element("span", t(spec.label)), picker ? pathPicker(input) : input);
       found.append(label);
     }
     found.append(element("button", t(block.submit), "primary"));
@@ -158,3 +207,9 @@ $("feature-back").onclick = () => {
 };
 $("feature-refresh").onclick = () => drawFeature();
 $("feature-copy").onclick = () => navigator.clipboard?.writeText($("feature-text").textContent);
+
+// Pages that show something running are redrawn, unless something is being typed.
+setInterval(() => {
+  const busy = $("feature-body").contains(document.activeElement);
+  if (view === "toolbox" && openFeature?.live && !busy && !document.hidden) drawFeature();
+}, 1500);

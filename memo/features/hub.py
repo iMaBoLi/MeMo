@@ -62,8 +62,21 @@ class Hub:
             except Exception:  # one feature must not stop the others
                 log.warning("%s failed", feature.id, exc_info=True)
 
-    def list(self) -> list[dict[str, str]]:
+    def observe(self, kind: str, data: dict[str, Any]) -> None:
+        for feature in self.features.values():
+            try:
+                feature.observe(kind, data)
+            except Exception:
+                log.warning("%s failed", feature.id, exc_info=True)
+
+    def allowed_tools(self) -> dict:
+        """The tools as the permissions allow them now; empty until MeMo is ready."""
+        controller = self.controller
+        return controller._allowed(controller._tools)
+
+    def list(self) -> list[dict[str, Any]]:
         return [
-            {"id": one.id, "title": one.title, "summary": one.summary, "group": one.group}
+            {"id": one.id, "title": one.title, "summary": one.summary, "group": one.group,
+             "live": one.live}
             for one in self.features.values()
         ]

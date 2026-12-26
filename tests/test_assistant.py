@@ -107,7 +107,7 @@ def test_only_sentences_with_the_name_run(tmp_path):
         return event[1].get("text"), seen
 
     assert replies("کروم رو باز کن") == (None, [])
-    assert replies("ممو قفل کن") == ("قفل کن", ["wake", "transcript", "busy"])
+    assert replies("ممو قفل کن") == ("قفل کن", ["wake", "transcript", "busy", "mission"])
     assert replies("صدا رو کم کن")[0] == "صدا رو کم کن"  # follow-up without the name
     assistant.stop()
     assert events.get(timeout=5)[0] == "stopped"
