@@ -11,6 +11,19 @@ const STATUS = {
   error: "Needs attention",
 };
 
+// Why a step on the screen counts as critical (see memo/tools/risk.py).
+const REASONS = {
+  target: "What it would click can delete, pay, send or install.",
+  element: "The button under the pointer can delete, pay, send or install.",
+  window: "This window is sensitive: money, passwords, disks, installing or deleting.",
+  keys: "These keys can delete or start programs.",
+  terminal: "A terminal or the Run window runs whatever is typed.",
+  unknown_window: "I cannot tell which window would receive the typing.",
+  command: "The text is a command that can destroy data.",
+  card: "The text looks like a bank card number.",
+  send: "This would send a message.",
+};
+
 let api = null;
 let state = null;
 let confirmId = null;
@@ -62,6 +75,8 @@ function handle(event) {
         : `A simple yes is not enough: say «${confirm}» or click Approve. Say «${no}» to cancel.`;
     }
     $("confirm-how").textContent = how;
+    $("confirm-why").textContent = REASONS[event.reason] || "";
+    $("confirm-why").hidden = !REASONS[event.reason];
     $("confirm-args").textContent = JSON.stringify(event.args, null, 2);
     $("confirm").showModal();
   } else if (event.kind === "imported") {

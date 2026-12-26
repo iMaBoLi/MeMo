@@ -12,6 +12,7 @@ import subprocess
 import sys
 from dataclasses import replace
 
+from memo.tools import risk
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
 from memo.tools.process import current_os, run_process
 
@@ -23,20 +24,6 @@ SEEING = frozenset(
     {"look_at_screen", "switch_monitor", "click", "scroll", "drag", "wait", "type_text",
      "press_keys", "open_app", "open_url", "wait_for_change"}
 )
-# Windows that run whatever is typed into them.
-SHELLS = ("cmd", "powershell", "pwsh", "windowsterminal", "conhost", "terminal", "konsole",
-          "xterm", "kitty", "alacritty", "command prompt", "terminator", "tilix")
-RUN_DIALOGS = ("run", "اجرا")
-# Words on a button that may lose data, spend money or send something.
-CRITICAL_WORDS = (
-    "delete", "remove", "erase", "format", "uninstall", "discard", "shut down", "restart",
-    "buy", "pay", "purchase", "order", "checkout", "transfer", "send", "submit", "publish",
-    "post", "install", "allow", "accept", "password",
-    "حذف", "پاک", "خرید", "پرداخت", "انتقال", "ارسال", "انتشار", "نصب", "خاموش", "رمز",
-)
-CRITICAL_KEYS = ({"delete"}, {"cmd", "r"}, {"cmd", "x"}, {"ctrl", "alt", "t"}, {"enter", "shift"})
-
-
 class Stopped(ToolError):
     """The user took over."""
 
@@ -161,41 +148,58 @@ def active_window() -> str:
     return ""
 
 
-def is_shell(window: str) -> bool:
-    if not window:
-        return True
-    program, _, title = window.partition("\n")
-    return any(name in program for name in SHELLS) or title in RUN_DIALOGS
+def element_at(x: int, y: int) -> str:
+    """On Windows, the text of the classic control at a point of the grid, else "".
+
+    Browsers and most modern programs draw their own buttons, which this cannot read.
+    """
+    if sys.platform != "win32":
+        return ""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user = ctypes.windll.user32
+        user.WindowFromPoint.argtypes = [wintypes.POINT]
+        user.WindowFromPoint.restype = wintypes.HWND
+        window = user.WindowFromPoint(wintypes.POINT(*pixel(x, y, current_monitor())))
+        text = ctypes.create_unicode_buffer(256)
+        user.GetWindowTextW(window, text, 256)
+        return text.value
+    except Exception:  # only an extra sign; the others still apply
+        return ""
 
 
-def typing_risk(args: Args) -> Risk:
-    if is_shell(active_window()):
-        return Risk.HIGH
-    keys = {key.lower() for key in args.get("keys", [])}
-    if any(combo <= keys for combo in CRITICAL_KEYS):
-        return Risk.HIGH
-    return Risk.LOW
+def assess(name: str, args: Args) -> risk.Verdict:
+    """The risk of an operation on the screen, and the sign that gave it away."""
+    if name in ("click", "drag"):
+        ends = [("x", "y"), ("to_x", "to_y")][: 2 if name == "drag" else 1]
+        element = " ".join(
+            element_at(args[x], args[y]) for x, y in ends if x in args and y in args
+        )
+        return risk.click(str(args.get("target", "")), active_window(), element)
+    if name == "press_keys":
+        return risk.keys(args.get("keys", []), active_window())
+    if name == "type_text":
+        return risk.typing(str(args.get("text", "")), active_window())
+    return risk.SAFE
 
 
-def click_risk(args: Args) -> Risk:
-    target = str(args.get("target", "")).lower()
-    return Risk.HIGH if any(word in target for word in CRITICAL_WORDS) else Risk.LOW
+def reason(name: str, args: Args) -> str:
+    """Why a step is critical, as a short code for the question on screen."""
+    return assess(name, args)[1]
 
 
 def hands_free(tools: dict[str, Tool], on: bool) -> dict[str, Tool]:
     """With autopilot on, only the critical steps of operating the screen still ask."""
     if not on:
         return tools
-    risks = {
-        "look_at_screen": lambda args: Risk.LOW,
-        "wait_for_change": lambda args: Risk.LOW,
-        "see_screen": lambda args: Risk.LOW,
-        "click": click_risk,
-        "scroll": lambda args: Risk.LOW,
-        "drag": click_risk,
-        "type_text": typing_risk,
-        "press_keys": typing_risk,
-    }
+    def judged(name: str):
+        return lambda args: assess(name, args)[0]
+
+    risks = {name: judged(name) for name in ("click", "drag", "type_text", "press_keys")}
+    for name in ("look_at_screen", "wait_for_change", "see_screen", "scroll"):
+        risks[name] = lambda args: Risk.LOW
     return {
         name: replace(tool, risk=risks[name]) if name in risks else tool
         for name, tool in tools.items()
@@ -302,6 +306,10 @@ async def wait_for_change(args: Args) -> str:
     return "The screen changed." if moved else "Nothing on the screen changed."
 
 
+def careful(name: str):
+    return lambda args: max(Risk.MEDIUM, assess(name, args)[0])
+
+
 _AT = {"type": "integer", "minimum": 0, "maximum": GRID}
 _TARGET = {"type": "string"}
 TOOLS = [
@@ -331,7 +339,7 @@ TOOLS = [
             button={"type": "string", "enum": ["left", "right", "middle"]},
             double={"type": "boolean"},
         ),
-        Risk.MEDIUM,
+        careful("click"),
         click,
     ),
     Tool(
@@ -339,7 +347,7 @@ TOOLS = [
         "Hold the left button at x, y and release it at to_x, to_y (0 to 1000).",
         obj(["x", "y", "to_x", "to_y", "target"], x=_AT, y=_AT, to_x=_AT, to_y=_AT,
             target=_TARGET),
-        Risk.MEDIUM,
+        careful("drag"),
         drag,
     ),
     Tool(
