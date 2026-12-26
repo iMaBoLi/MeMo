@@ -25,6 +25,7 @@ from memo.features import (
     graph,
     imagestudio,
     insights,
+    integrations,
     knowledge,
     launcher,
     localization,
@@ -89,4 +90,5 @@ FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, s
             localization.Localization,
             quality.Quality,
             imagestudio.ImageStudio,
-            design.Design)
+            design.Design,
+            integrations.Integrations)

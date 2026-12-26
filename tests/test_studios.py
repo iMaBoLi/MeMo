@@ -1,10 +1,12 @@
 import asyncio
+import sys
 from pathlib import Path
 
 import pytest
 
 from memo.controller import Controller
 from memo.features import docmodel
+from memo.system.secrets import Vault
 
 PERSIAN = ("# گزارش\n\nسلام دنیا، contact a@b.com 2026-01-02\n\n- یک\n- دو\n\n"
            "| a | b |\n|--|--|\n| x | 2 |\n")
@@ -744,3 +746,40 @@ def test_designs_are_made_varied_edited_and_kept(home, features, monkeypatch):
     assert studio.design["elements"][0]["text"] == "Sale"
     assert design.readable_on("#ffffff") == "#111111"
     assert "Saved" in call(features, "make_design", title="Hi")
+
+
+def test_integrations_show_limit_and_log_what_leaves(home, features):
+    import json
+
+    import httpx
+
+    hub = features["integrations"]
+    seen = []
+
+    def server(request):
+        seen.append((request.method, request.headers.get("authorization"), request.content))
+        return httpx.Response(200)
+
+    hub.transport = httpx.MockTransport(server)
+    hub.vault = lambda: Vault(hub.hub.data_dir / "data" / "t.json", system=False)
+    use(hub, "save", name="chat", url="https://example.com/hook", token="tok-123",
+        max_chars=50, blocked="classified")
+    assert hub.vault().get("chat") == "tok-123" and "tok-123" not in str(hub.page())
+    assert oct(hub.vault().path.stat().st_mode)[-3:] == "600" or sys.platform == "win32"
+    assert not hub.run("preview", {"name": "chat", "text": "x" * 51})["ok"]
+    assert not hub.run("preview", {"name": "chat", "text": "Classified plan"})["ok"]
+    use(hub, "preview", name="chat", text="hi password=hunter2")
+    assert "hunter2" not in str(hub.page()) and not seen
+    use(hub, "confirm")
+    assert json.loads(seen[0][2]) == {"text": "hi password=***"}
+    assert seen[0][1] == "Bearer tok-123"
+    assert "Sent" in call(features, "send_to_service", name="chat", text="ok")
+    assert "chat (Network, on)" in call(features, "list_services")
+    use(hub, "save", name="chat", url="http://example.com/hook")
+    assert hub.vault().get("chat") == ""
+    use(hub, "save", name="chat", url="http://example.com/hook", token="t2")
+    assert not hub.run("check", {"name": "chat"})["ok"]  # no token over plain http
+    use(hub, "disconnect")
+    assert hub.vault().get("chat") == "" and not hub.links().load()["chat"]["enabled"]
+    assert not hub.run("preview", {"name": "chat", "text": "hi"})["ok"]
+    assert hub.log().load()[0]["name"] == "chat"

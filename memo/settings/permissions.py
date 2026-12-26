@@ -126,6 +126,8 @@ GROUPS = (
           ("network_check", "cleanup_report")),
     Group("images", "Pictures", "Make and change pictures",
           ("make_image", "edit_image", "make_design")),
+    Group("services", "Connected services", "Send text to services you connected",
+          ("list_services", "send_to_service")),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )
