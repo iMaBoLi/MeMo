@@ -1,0 +1,121 @@
+"""One connected phone: queue commands, relay confirmations, stop on request."""
+
+import asyncio
+import contextlib
+import logging
+import uuid
+from typing import Any
+
+from fastapi import WebSocket, WebSocketDisconnect
+
+from memo.api.auth import DeviceStore
+from memo.core.agent import Agent
+from memo.core.audit import AuditLog
+from memo.llm.client import LLMClient, LLMError
+from memo.tools.base import Args, Risk, Tool
+
+log = logging.getLogger(__name__)
+
+MAX_QUEUED = 5
+MAX_TEXT = 2000
+CONFIRM_SECONDS = 60
+
+
+class Session:
+    def __init__(
+        self,
+        socket: WebSocket,
+        token: str,
+        store: DeviceStore,
+        llm: LLMClient,
+        tools: dict[str, Tool],
+        audit: AuditLog,
+    ) -> None:
+        self._socket = socket
+        self._token = token
+        self._store = store
+        self._queue: asyncio.Queue[str] = asyncio.Queue(MAX_QUEUED)
+        self._pending: dict[str, asyncio.Future[bool]] = {}
+        self._current: asyncio.Task[None] | None = None
+        device = store.verify(token) or "unknown"
+        self._agent = Agent(llm, tools, audit, device, self._confirm, self._notify)
+
+    async def _send(self, kind: str, **data: Any) -> None:
+        await self._socket.send_json({"type": kind, **data})
+
+    async def _confirm(self, tool: str, args: Args, risk: Risk) -> bool:
+        request = uuid.uuid4().hex
+        answer: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
+        self._pending[request] = answer
+        try:
+            await self._send("confirm", id=request, tool=tool, args=args, risk=risk.name.lower())
+            return await asyncio.wait_for(answer, CONFIRM_SECONDS)
+        except TimeoutError:
+            return False
+        finally:
+            self._pending.pop(request, None)
+            # The phone may already be gone.
+            with contextlib.suppress(Exception):
+                await self._send("confirm_closed", id=request)
+
+    async def _notify(self, tool: str, args: Args) -> None:
+        await self._send("action", tool=tool, args=args)
+
+    async def _work(self) -> None:
+        while True:
+            text = await self._queue.get()
+            self._current = asyncio.create_task(self._handle(text))
+            # wait() does not raise if the command is cancelled by Stop.
+            await asyncio.wait([self._current])
+
+    async def _handle(self, text: str) -> None:
+        try:
+            await self._send("reply", text=await self._agent.handle(text))
+        except LLMError as error:
+            await self._send("error", text=str(error))
+        except WebSocketDisconnect:
+            pass
+        except Exception:
+            log.exception("Command failed")
+            await self._send("error", text="Something went wrong. Check the server log.")
+
+    def _stop(self) -> None:
+        while not self._queue.empty():
+            self._queue.get_nowait()
+        if self._current:
+            self._current.cancel()
+
+    async def run(self) -> None:
+        worker = asyncio.create_task(self._work())
+        try:
+            while True:
+                message = await self._socket.receive_json()
+                if self._store.verify(self._token) is None:
+                    await self._socket.close(code=4401)
+                    return
+                if not isinstance(message, dict):
+                    continue
+                await self._receive(message)
+        except (WebSocketDisconnect, ValueError):
+            pass
+        finally:
+            self._stop()
+            worker.cancel()
+
+    async def _receive(self, message: dict[str, Any]) -> None:
+        kind = message.get("type")
+        if kind == "command":
+            text = str(message.get("text", "")).strip()[:MAX_TEXT]
+            if not text:
+                return
+            try:
+                self._queue.put_nowait(text)
+            except asyncio.QueueFull:
+                await self._send("error", text="Too many commands are waiting.")
+        elif kind == "confirm_reply":
+            answer = self._pending.get(str(message.get("id")))
+            if answer and not answer.done():
+                answer.set_result(message.get("approved") is True)
+        elif kind == "stop":
+            self._stop()
+            await self._send("stopped")
