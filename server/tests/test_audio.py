@@ -27,3 +27,14 @@ def test_a_click_is_ignored():
 
 def test_wav_is_what_the_recogniser_expects():
     assert base64.b64decode(to_wav(np.zeros(160))).startswith(b"RIFF")
+
+
+def test_the_sentence_is_offered_while_it_is_spoken():
+    segmenter = Segmenter()
+    loud = np.full(480, 0.2, dtype="float32")
+    offered = []
+    for _ in range(100):  # three seconds
+        segmenter.add(loud)
+        if (so_far := segmenter.live()) is not None:
+            offered.append(len(so_far))
+    assert len(offered) == 2 and offered[1] > offered[0]

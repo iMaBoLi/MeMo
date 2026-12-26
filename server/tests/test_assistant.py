@@ -113,3 +113,10 @@ def test_only_sentences_with_the_name_run(tmp_path):
     assert events.get(timeout=5)[0] == "stopped"
     assert replies("دوباره")[0] is None
     assistant.close()
+
+
+def test_live_text_is_shown_while_speaking(setup):
+    assistant, wait_for, ran = setup
+    assistant.partial("half a sentence")
+    assert wait_for("partial") == {"text": "heard Persian"}
+    assert not ran

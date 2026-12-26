@@ -81,6 +81,8 @@ class Assistant:
         self._agent = Agent(
             llm, tools, audit, "computer", self._confirm, self._notify, facts, allowed
         )
+        self._sentences = 0  # finished recordings; makes late live text stale
+        self._previewing = False
         self._loop = asyncio.new_event_loop()
         # Each item is (text, False) for a typed command or (recording, True) for audio.
         self._queue: asyncio.Queue[tuple[str, bool]] = asyncio.Queue(MAX_QUEUED)
@@ -95,6 +97,10 @@ class Assistant:
 
     def recording(self, wav_base64: str) -> None:
         self._call(self._hear, wav_base64)
+
+    def partial(self, wav_base64: str) -> None:
+        """A sentence that is still being spoken, to show its words at once."""
+        self._call(self._preview, wav_base64)
 
     def quick(self, name: str) -> None:
         self._call(lambda: self._spawn(self._run_quick(name)))
@@ -154,7 +160,25 @@ class Assistant:
         if not audio:
             self._emit("transcript", text=item)
 
+    def _preview(self, wav: str) -> None:
+        # Never in the way of real work: one at a time, and only when idle.
+        busy = self._current and not self._current.done()
+        if not (self._previewing or busy or self._pending) and self._queue.empty():
+            self._previewing = True
+            self._spawn(self._show_partial(wav, self._sentences))
+
+    async def _show_partial(self, wav: str, sentence: int) -> None:
+        try:
+            text = await self._llm.transcribe(wav, self.language)
+            if text and sentence == self._sentences:
+                self._emit("partial", text=text[:MAX_TEXT])
+        except LLMError:
+            log.warning("Could not show the live text", exc_info=True)
+        finally:
+            self._previewing = False
+
     def _hear(self, wav: str) -> None:
+        self._sentences += 1
         # While a question is open the queue is blocked, so listen for yes or no.
         if self._pending:
             self._spawn(self._hear_answer(wav, next(iter(self._pending))))

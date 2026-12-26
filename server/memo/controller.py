@@ -360,6 +360,7 @@ class Controller:
             self._transcriber.hotwords = prefs["WAKE_NAME"] if names else None
         if self._microphone:
             self._microphone.device = prefs["MIC_DEVICE"]
+            self._microphone.live = prefs["LIVE_TEXT"] == "on"
             segmenter = self._microphone.segmenter
             segmenter.min_level = preferences.SENSITIVITY[prefs["MIC_SENSITIVITY"]]
             segmenter.silence = preferences.PAUSE_SECONDS[prefs["PAUSE"]]
@@ -458,7 +459,9 @@ class Controller:
             settings.language,
             allowed=lambda tools: permissions.apply(tools, self._levels),
         )
-        self._microphone = Microphone(self._assistant.recording, Segmenter())
+        # Live text only with local speech recognition: online it would spend the rate limit.
+        partial = self._assistant.partial if llm.transcribes_locally else None
+        self._microphone = Microphone(self._assistant.recording, Segmenter(), partial)
         self._transcriber = transcriber
         if settings.local:
             self._assistant.warm_up()

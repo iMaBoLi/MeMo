@@ -13,6 +13,7 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "WAKE_NAME": (config.DEFAULT_NAMES, None),
     "WAKE_SOUND": ("on", ON_OFF),
     "FOLLOW_UP": ("15", ("0", "5", "15", "30", "60")),
+    "LIVE_TEXT": ("on", ON_OFF),
     "MIC_DEVICE": ("", None),  # empty: the system's default microphone
     "MIC_SENSITIVITY": ("normal", ("low", "normal", "high")),
     "PAUSE": ("normal", ("short", "normal", "long")),

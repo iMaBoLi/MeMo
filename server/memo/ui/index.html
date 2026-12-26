@@ -64,6 +64,7 @@
           <button id="orb" class="orb" aria-label="Microphone on or off"><svg><use href="#i-mic"/></svg></button>
           <p id="orb-title" class="orb-title"></p>
           <p id="orb-hint" class="muted" dir="auto"></p>
+          <p id="caption" class="caption" dir="auto" aria-live="polite"></p>
           <div class="quick">
             <button data-quick="previous" title="Previous"><svg><use href="#i-prev"/></svg></button>
             <button data-quick="play_pause" title="Play or pause"><svg><use href="#i-play"/></svg></button>
@@ -187,6 +188,7 @@
           <label class="row"><span>Keep listening after a command<small>No name needed during this time</small></span>
             <select data-pref="FOLLOW_UP"><option value="0">Off</option><option value="5">5 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option></select>
           </label>
+          <label class="row"><span>Live text<small>Show my words while I am still speaking</small></span><input type="checkbox" class="switch" data-pref="LIVE_TEXT"></label>
           <label class="row">Microphone<select data-pref="MIC_DEVICE" id="microphones"><option value="">System default</option></select></label>
           <label class="row"><span>Sensitivity<small>Lower it in a noisy room</small></span>
             <select data-pref="MIC_SENSITIVITY"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select>

@@ -34,6 +34,9 @@ function handle(event) {
   if (event.kind === "busy") working = true;
   else if (["reply", "error", "stopped", "idle"].includes(event.kind)) working = false;
 
+  if (event.kind === "partial") $("caption").textContent = event.text;
+  else if (["transcript", "idle", "stopped", "error"].includes(event.kind)) $("caption").textContent = "";
+
   if (event.kind === "transcript") say(event.text, "you");
   else if (event.kind === "reply" || event.kind === "done") say(event.text, "reply");
   else if (event.kind === "error") say(event.text, "error");

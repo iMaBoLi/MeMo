@@ -15,6 +15,7 @@ MIN_SPEECH_SECONDS = 0.25
 MAX_SECONDS = 20
 PRE_ROLL_BLOCKS = 10  # keeps the start of the first word
 MIN_LEVEL = 0.012
+LIVE_SECONDS = 1.2  # how much new speech before the live text is refreshed
 
 
 class Segmenter:
@@ -31,6 +32,14 @@ class Segmenter:
         self._blocks: deque[np.ndarray] = deque()
         self._speech = 0.0
         self._silence = 0.0
+        self._shown = 0.0
+
+    def live(self) -> np.ndarray | None:
+        """The sentence so far, each time enough new speech has arrived."""
+        if self._silence or self._speech - self._shown < LIVE_SECONDS:
+            return None
+        self._shown = self._speech
+        return np.concatenate(self._blocks)
 
     def add(self, block: np.ndarray) -> np.ndarray | None:
         """Take one block of samples; return a whole sentence when it has ended."""
@@ -89,8 +98,15 @@ def input_devices() -> list[tuple[int, str]]:
 class Microphone:
     """Listen on the default input device and report each sentence as a WAV."""
 
-    def __init__(self, on_sentence: Callable[[str], None], segmenter: Segmenter) -> None:
+    def __init__(
+        self,
+        on_sentence: Callable[[str], None],
+        segmenter: Segmenter,
+        on_partial: Callable[[str], None] | None = None,
+    ) -> None:
         self._on_sentence = on_sentence
+        self._on_partial = on_partial
+        self.live = True  # report a sentence while it is still being spoken
         self.segmenter = self._segmenter = segmenter
         self.device = ""  # part of a device name; empty means the system default
         self._stream = None
@@ -107,6 +123,9 @@ class Microphone:
         def callback(data: np.ndarray, *_: object) -> None:
             if (sentence := self._segmenter.add(data[:, 0].copy())) is not None:
                 self._on_sentence(to_wav(sentence))
+            elif self.live and self._on_partial:
+                if (so_far := self._segmenter.live()) is not None:
+                    self._on_partial(to_wav(so_far))
 
         options = dict(
             samplerate=RATE, channels=1, dtype="float32", blocksize=BLOCK, callback=callback

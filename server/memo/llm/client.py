@@ -62,6 +62,10 @@ class LLMClient:
             trust_env=transcriber is None,  # a system proxy must not capture the local model
         )
 
+    @property
+    def transcribes_locally(self) -> bool:
+        return self._transcriber is not None
+
     async def complete(
         self,
         messages: list[Message],
