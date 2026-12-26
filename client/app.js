@@ -212,7 +212,7 @@ function showLive(on) {
 async function startListening() {
   const useBrowser = $("engine").value === "browser";
   if (useBrowser && !Recognition) {
-    addLine("This browser has no speech recognition. Choose Gemini voice.", "error");
+    addLine("This browser has no speech recognition. Choose Computer voice.", "error");
     return;
   }
   live = true;

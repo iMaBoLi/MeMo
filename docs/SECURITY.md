@@ -28,7 +28,7 @@ MeMo controls a computer; breaking into it means breaking into the whole system.
 - API keys live only in `.env`, which Git ignores.
 - This repository is public; do not put personal information in it.
 - Every executed action is logged, without passwords or keys.
-- MeMo does not store audio. Recordings go through your computer to Gemini (or to the browser vendor with browser voice).
-- Screenshots and file contents you approve are sent to Gemini. On Google's free tier they may be used to improve Google's products; check the current terms.
+- MeMo does not store audio. Recordings are transcribed on your computer (or by the browser vendor with browser voice; by Gemini in online mode).
+- With the local models, screenshots and file contents stay on your computer. In online mode, those you approve are sent to Gemini. On Google's free tier they may be used to improve Google's products; check the current terms.
 - Command output and file names found by tools are sent to the AI provider.
 - A Stop button is always available.

@@ -1,4 +1,4 @@
-"""Client for any OpenAI-compatible chat completions API."""
+"""Client for any OpenAI-compatible chat completions API, local or remote."""
 
 import asyncio
 from typing import Any
@@ -46,14 +46,20 @@ class LLMClient:
         transport: httpx.AsyncBaseTransport | None = None,
         transcribe_model: str | None = None,
         thinking: str = "",
+        transcriber=None,
+        timeout: float = 60,
     ) -> None:
         self._keys = split_keys(api_key) or [""]
         self._key = 0
         self._model = model
         self._transcribe_model = transcribe_model or model
         self._thinking = thinking
+        self._transcriber = transcriber
         self._http = httpx.AsyncClient(
-            base_url=base_url.rstrip("/") + "/", timeout=60, transport=transport
+            base_url=base_url.rstrip("/") + "/",
+            timeout=timeout,
+            transport=transport,
+            trust_env=transcriber is None,  # a system proxy must not capture the local model
         )
 
     async def complete(
@@ -84,6 +90,8 @@ class LLMClient:
 
     async def transcribe(self, wav_base64: str, language: str) -> str:
         """Return the words spoken in a WAV recording, or "" if there are none."""
+        if self._transcriber:
+            return await self._transcriber.transcribe(wav_base64, language)
         content = [
             {"type": "text", "text": TRANSCRIBE_PROMPT.format(language=language)},
             {"type": "input_audio", "input_audio": {"data": wav_base64, "format": "wav"}},

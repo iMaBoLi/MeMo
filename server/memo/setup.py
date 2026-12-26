@@ -1,7 +1,8 @@
-"""Interactive setup: API key, phone pairing, and secure remote access."""
+"""Interactive setup: AI models (or API keys) and phone pairing."""
 
 import getpass
 import os
+import sys
 from pathlib import Path
 
 import httpx
@@ -9,7 +10,9 @@ import segno
 
 from memo.api.auth import DeviceStore
 from memo.config import ROOT, Settings, load_settings
+from memo.llm import ollama
 from memo.llm.client import split_keys
+from memo.llm.speech import LocalTranscriber
 from memo.network import lan_addresses
 
 
@@ -82,9 +85,26 @@ def pair(settings: Settings, store: DeviceStore, name: str) -> None:
         print(f"  If that does not open, try the address {other} instead of {addresses[0]}.")
 
 
+def prepare_local(settings: Settings) -> None:
+    """Download whatever the two local models are still missing."""
+    try:
+        ollama.ensure_running(settings.ollama_url)
+        ollama.ensure_model(settings.ollama_url, settings.local_model)
+    except ollama.OllamaError as error:
+        sys.exit(str(error))
+    print("Loading the speech model (the first time downloads about 800 MB).")
+    speech = LocalTranscriber(settings.stt_model, settings.stt_model_en, settings.stt_device)
+    try:
+        speech.load()
+    except Exception as error:  # download and load errors come in many types
+        sys.exit(f"Could not load the speech model. Check your internet or VPN.\n{error}")
+
+
 def run_setup(store: DeviceStore) -> None:
     settings = load_settings()
-    if not settings.llm_api_key:
+    if settings.local:
+        prepare_local(settings)
+    elif not settings.llm_api_key:
         ask_api_keys(settings)
     if store.has_connected_phone():
         print("Your phone is already paired. For a new QR code: uv run memo pair phone")

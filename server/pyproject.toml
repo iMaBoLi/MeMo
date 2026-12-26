@@ -15,6 +15,7 @@ dependencies = [
     "pynput>=1.8.2 ; sys_platform != 'linux'",
     "cryptography>=51.0.1",
     "ifaddr>=0.2.0",
+    "faster-whisper>=1.2.1",
 ]
 
 [project.scripts]

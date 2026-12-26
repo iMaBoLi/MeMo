@@ -13,12 +13,13 @@
 
 ## Phase 2: More capabilities
 - [x] Gemini as the AI provider and for Persian speech recognition
+- [x] Local models for speech to text and commands (default)
 - [x] One-click setup with QR pairing
 - [x] Read, write, and trash files
 - [x] Keyboard shortcuts, typing, media keys
 - [x] Look at the screen
 - [x] Memory of user preferences
-- [ ] Test on a real computer, phone, and Gemini key
+- [ ] Test on a real computer and phone, with the real local models
 - [x] HTTPS on the home network without another app
 - [x] Several API keys
 - [x] Faster replies, quick-action buttons, redesigned phone app

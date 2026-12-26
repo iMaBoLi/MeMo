@@ -8,8 +8,8 @@
 |---|---|---|
 | Phone client | Capture voice, show replies, collect confirmations | PWA (no app store needed) |
 | Computer server | Authentication, receiving commands, running the agent loop | Python, FastAPI, WebSocket |
-| Speech to text | Turn Persian speech into text | Gemini audio (default) or the browser's recognition |
-| Assistant brain | Understand the request and choose a tool | Gemini (`gemini-helium`) through its OpenAI-compatible API |
+| Speech to text | Turn Persian speech into text | faster-whisper with a Persian Whisper model on the computer (default), or the browser's recognition |
+| Assistant brain | Understand the request and choose a tool | Qwen3.5 4B in Ollama through its OpenAI-compatible API; Gemini is optional |
 | Tools | Do the work on the computer | One independent module per capability |
 | Text to speech | Read replies aloud | Browser speech synthesis |
 
@@ -17,7 +17,7 @@
 
 1. The user talks to the phone.
 2. The phone sends each sentence (audio or text) to the computer over a secure channel.
-3. Audio is transcribed by Gemini and the text is shown to the user.
+3. Audio is transcribed on the computer and the text is shown to the user.
 4. The model picks from the registered tools.
 5. The tool's risk level is checked; if needed, the phone is asked to confirm.
 6. The tool runs, the result is logged and returned.
@@ -55,7 +55,7 @@ No third-party app is required. The server listens on the home network with HTTP
 
 - [ ] Computer operating system: Windows, Linux, or macOS?
 - [ ] Phone: Android or iPhone?
-- [x] AI provider: Gemini
+- [x] AI: local models by default, Gemini as an option
 - [ ] Monthly budget
-- [x] Speech to text: Gemini, with browser recognition as an option
+- [x] Speech to text: local Whisper, with browser recognition as an option
 - [x] Home network only, with no other app

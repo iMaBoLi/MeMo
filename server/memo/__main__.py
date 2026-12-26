@@ -4,6 +4,7 @@ import argparse
 import logging
 import os
 import sys
+import threading
 
 import uvicorn
 
@@ -11,7 +12,9 @@ from memo.api.app import create_app
 from memo.api.auth import DeviceStore
 from memo.config import Settings, load_settings
 from memo.core.audit import AuditLog
+from memo.llm import ollama
 from memo.llm.client import LLMClient
+from memo.llm.speech import LocalTranscriber
 from memo.network import ensure_certificate, lan_addresses
 from memo.setup import ask_api_keys, pair, run_setup
 from memo.tools import all_tools
@@ -31,9 +34,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="memo")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("start", help="set up if needed, then run the server")
-    commands.add_parser("setup", help="set the API key and pair a phone")
+    commands.add_parser("setup", help="prepare the AI models and pair a phone")
     commands.add_parser("serve", help="run the server")
-    commands.add_parser("keys", help="add more API keys")
+    commands.add_parser("keys", help="add Gemini API keys (online mode)")
     commands.add_parser("devices", help="list paired devices")
     for name, description in (("pair", "pair a phone"), ("revoke", "remove a phone")):
         commands.add_parser(name, help=description).add_argument("name")
@@ -48,6 +51,8 @@ def main() -> None:
     settings = load_settings()  # setup may have changed .env
 
     if options.command == "keys":
+        if settings.local:
+            sys.exit("The local models need no key. For Gemini, set MEMO_AI=gemini in .env.")
         ask_api_keys(settings)
     elif options.command == "pair":
         pair(settings, store, options.name)
@@ -59,8 +64,29 @@ def main() -> None:
         serve(settings, store)
 
 
+def warm_up(settings: Settings, transcriber: LocalTranscriber) -> None:
+    """Load both models in the background so the first command is not slow."""
+    try:
+        transcriber.load()
+        ollama.warm_up(settings.ollama_url)
+    except Exception:
+        logging.exception("Could not load the local models")
+    else:
+        print("  The AI models are loaded.")
+
+
 def serve(settings: Settings, store: DeviceStore) -> None:
-    if not settings.llm_api_key:
+    transcriber = None
+    if settings.local:
+        try:
+            ollama.ensure_running(settings.ollama_url)
+        except ollama.OllamaError as error:
+            sys.exit(str(error))
+        transcriber = LocalTranscriber(
+            settings.stt_model, settings.stt_model_en, settings.stt_device
+        )
+        threading.Thread(target=warm_up, args=(settings, transcriber), daemon=True).start()
+    elif not settings.llm_api_key:
         sys.exit("No API key. Run: uv run memo setup")
     logging.basicConfig(level=logging.INFO)
     llm = LLMClient(
@@ -69,6 +95,8 @@ def serve(settings: Settings, store: DeviceStore) -> None:
         settings.llm_model,
         transcribe_model=settings.transcribe_model,
         thinking=settings.thinking,
+        transcriber=transcriber,
+        timeout=300 if settings.local else 60,
     )
     memory = Memory(settings.data_dir / "memory.json")
     tools = all_tools()

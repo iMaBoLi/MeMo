@@ -22,7 +22,7 @@ def test_pair_shows_home_network_link(tmp_path, monkeypatch, capsys):
 def test_qr_is_shown_until_a_phone_connects(tmp_path, monkeypatch):
     shown = []
     monkeypatch.setattr(setup, "pair", lambda settings, store, name: shown.append(store.pair(name)))
-    monkeypatch.setattr(setup, "ask_api_keys", lambda settings: None)
+    monkeypatch.setattr(setup, "prepare_local", lambda settings: None)
     store = DeviceStore(tmp_path / "devices.json")
     setup.run_setup(store)
     setup.run_setup(store)  # never connected, for example the window was closed
@@ -40,3 +40,12 @@ def test_several_keys_are_saved(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "")
     setup.ask_api_keys(load_settings())
     assert (tmp_path / ".env").read_text() == "LLM_API_KEY=one,two\n"
+
+
+def test_local_models_are_the_default(monkeypatch):
+    monkeypatch.delenv("MEMO_AI", raising=False)
+    monkeypatch.setenv("LLM_MODEL", "gemini-helium")  # left over from the online setup
+    settings = load_settings()
+    assert settings.local
+    assert settings.llm_base_url == "http://127.0.0.1:11434/v1/"
+    assert settings.llm_model == "memo-assistant"
