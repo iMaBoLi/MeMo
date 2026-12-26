@@ -7,6 +7,7 @@
 | Component | Responsibility | Choice |
 |---|---|---|
 | Microphone | Capture voice and cut it into sentences | sounddevice, energy-based detection (`audio.py`) |
+| Window | First-run download, commands, confirmations, settings | pywebview (`ui/`, `controller.py`); packaged as `MeMo.exe` with PyInstaller |
 | Assistant | Queue commands, ask for confirmations, report events | `assistant.py` |
 | Speech to text | Turn speech into text | faster-whisper with a Persian Whisper model |
 | Assistant brain | Understand the request and choose a tool | Qwen3.5 served by llama.cpp, which MeMo downloads and runs itself; Gemini is optional |

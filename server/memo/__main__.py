@@ -1,20 +1,13 @@
-"""Run MeMo: listen to the computer's microphone and carry out what is said."""
+"""Open the MeMo window."""
 
 import logging
 import os
 import sys
-import threading
+from pathlib import Path
 
-from memo.assistant import Assistant
-from memo.audio import Microphone
-from memo.config import Settings, load_settings
-from memo.core.audit import AuditLog
-from memo.llm import engine
-from memo.llm.client import LLMClient
-from memo.llm.speech import LocalTranscriber
-from memo.tools import all_tools
-from memo.tools.memory import Memory
-from memo.tools.screen import screen_tool
+from memo.config import data_folder
+
+UI = Path(__file__).resolve().parent / "ui" / "index.html"
 
 
 def is_admin() -> bool:
@@ -25,81 +18,46 @@ def is_admin() -> bool:
     return os.geteuid() == 0
 
 
-def build_llm(settings: Settings) -> LLMClient:
-    """Connect to the online provider, or start the models on this computer."""
-    transcriber = None
-    base_url, api_key = settings.llm_base_url, settings.llm_api_key
-    if settings.local:
-        local = engine.start(settings.data_dir, settings.local_model, settings.local_gpu)
-        base_url, api_key = f"{local.url}/v1/", local.api_key
-        transcriber = LocalTranscriber(
-            settings.stt_model, settings.stt_model_en, settings.stt_device
-        )
-        print("Loading the speech model (the first time downloads about 800 MB).")
-        transcriber.load()
-    elif not api_key:
-        raise engine.EngineError("No API key. Set LLM_API_KEY in .env.")
-    return LLMClient(
-        base_url,
-        api_key,
-        settings.llm_model,
-        transcribe_model=settings.transcribe_model,
-        thinking=settings.thinking,
-        transcriber=transcriber,
-        timeout=300 if settings.local else 60,
-    )
+def alert(message: str) -> None:
+    if sys.platform == "win32":
+        import ctypes
+
+        ctypes.windll.user32.MessageBoxW(None, message, "MeMo", 0x10)
+    print(message)
 
 
-def build_assistant(settings: Settings, llm: LLMClient, emit) -> Assistant:
-    memory = Memory(settings.data_dir / "memory.json")
-    tools = all_tools()
-    for tool in (screen_tool(llm), *memory.tools()):
-        tools[tool.name] = tool
-    audit = AuditLog(settings.data_dir / "audit.log")
-    return Assistant(llm, tools, audit, emit, memory)
+def set_up_logging() -> None:
+    folder = data_folder()
+    folder.mkdir(parents=True, exist_ok=True)
+    # A windowed .exe has no console; anything printed goes to the log.
+    if sys.stdout is None or sys.stderr is None:
+        sys.stdout = sys.stderr = (folder / "memo.log").open("a", encoding="utf-8", buffering=1)
+    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(message)s")
 
 
 def main() -> None:
+    set_up_logging()
+    if "--selftest" in sys.argv:
+        from memo.selftest import run
+
+        sys.exit(run(UI))
     if is_admin():
-        sys.exit("Do not run MeMo as administrator/root.")
-    logging.basicConfig(level=logging.WARNING)
-    settings = load_settings()
-    try:
-        llm = build_llm(settings)
-    except engine.EngineError as error:
-        sys.exit(str(error))
+        alert("Do not run MeMo as administrator/root.")
+        sys.exit(1)
 
-    question: list[str] = []
-    asked = threading.Event()
+    import webview
 
-    def show(kind: str, data: dict) -> None:
-        if kind == "confirm":
-            question[:] = [data["id"]]
-            print(f"Allow {data['tool']} {data['args']}? Say yes or no, or type y or n.")
-            asked.set()
-        elif kind == "confirm_closed":
-            asked.clear()
-        elif kind == "action":
-            print(f"  > {data['tool']} {data['args']}")
-        elif "text" in data:
-            print(f"[{kind}] {data['text']}")
+    from memo.controller import Controller
 
-    assistant = build_assistant(settings, llm, show)
-    microphone = Microphone(assistant.recording)
+    controller = Controller()
+    controller.open()
+    webview.create_window(
+        "MeMo", str(UI), js_api=controller, width=980, height=700, min_size=(420, 560)
+    )
     try:
-        microphone.start()
-    except Exception as error:  # PortAudio raises its own types
-        print(f"The microphone is not available ({error}). You can still type.")
-    print("\nMeMo is listening. Speak, or type a command. Ctrl+C quits.\n")
-    try:
-        while True:
-            text = input()
-            if asked.is_set():
-                assistant.answer(question[0], text.strip().lower() in ("y", "yes", "بله"))
-            else:
-                assistant.command(text)
-    except (KeyboardInterrupt, EOFError):
-        microphone.stop()
+        webview.start()
+    finally:
+        controller.close()
 
 
 if __name__ == "__main__":

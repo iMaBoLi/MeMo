@@ -1,0 +1,232 @@
+"""Everything the window can ask for: download, start, listen, and run commands."""
+
+import logging
+import threading
+from collections import deque
+from pathlib import Path
+from typing import Any
+
+from memo import config
+from memo.assistant import Assistant
+from memo.audio import Microphone
+from memo.config import STT_MODEL_EN, Settings, load_settings
+from memo.core.audit import AuditLog
+from memo.download import DownloadError, download
+from memo.llm import engine
+from memo.llm.client import LLMClient, split_keys
+from memo.llm.speech import LocalTranscriber
+from memo.models import CATALOG, Model
+from memo.tools import all_tools
+from memo.tools.memory import Memory
+from memo.tools.screen import screen_tool
+
+log = logging.getLogger(__name__)
+
+ENGINE_SIZE = 40_000_000  # roughly; only used for the progress bar
+
+
+def wanted_models(settings: Settings) -> list[Model]:
+    if not settings.local:
+        return []
+    speech = STT_MODEL_EN if settings.language == "English" else settings.stt_model
+    return [CATALOG[settings.local_model], CATALOG[speech]]
+
+
+def missing(settings: Settings) -> list[dict[str, Any]]:
+    """What still has to be downloaded before MeMo can start."""
+    if not settings.local:
+        return []
+    found = []
+    if not engine.installed(settings.data_dir, engine.use_gpu(settings.local_gpu)):
+        found.append({"name": "AI engine (llama.cpp)", "size": ENGINE_SIZE})
+    for model in wanted_models(settings):
+        if files := model.missing(settings.data_dir):
+            found.append({"name": model.title, "size": sum(size for _, size in files)})
+    return found
+
+
+class Controller:
+    """Public methods are called by the window, from its own threads."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._events: deque[dict[str, Any]] = deque(maxlen=200)
+        self._phase = "setup"  # setup, downloading, loading, ready, error
+        self._error = ""
+        self._done = 0
+        self._total = 0
+        self._assistant: Assistant | None = None
+        self._engine: engine.Engine | None = None
+        self._microphone: Microphone | None = None
+        self._listening = True
+
+    def open(self) -> None:
+        """Start right away when nothing is missing."""
+        settings = load_settings()
+        if not missing(settings) and (settings.local or settings.llm_api_key):
+            self._begin("loading")
+
+    # Called by the window.
+
+    def poll(self) -> dict[str, Any]:
+        settings = load_settings()
+        events = []
+        while self._events:
+            events.append(self._events.popleft())
+        return {
+            "phase": self._phase,
+            "error": self._error,
+            "needs": missing(settings) if self._phase in ("setup", "error") else [],
+            "done": self._done,
+            "total": self._total,
+            "listening": self._listening and self._microphone is not None,
+            "level": self._microphone.level if self._microphone else 0.0,
+            "settings": {
+                "ai": "local" if settings.local else "gemini",
+                "model": settings.local_model,
+                "speech": settings.stt_model,
+                "gpu": settings.local_gpu,
+                "language": settings.language,
+                "keys": 0 if settings.local else len(split_keys(settings.llm_api_key)),
+            },
+            "events": events,
+        }
+
+    def install(self) -> None:
+        self._begin("downloading")
+
+    def command(self, text: str) -> None:
+        if self._assistant:
+            self._assistant.command(str(text))
+
+    def answer(self, request: str, approved: bool) -> None:
+        if self._assistant:
+            self._assistant.answer(str(request), approved is True)
+
+    def quick(self, name: str) -> None:
+        if self._assistant:
+            self._assistant.quick(str(name))
+
+    def stop(self) -> None:
+        if self._assistant:
+            self._assistant.stop()
+
+    def listen(self, on: bool) -> None:
+        self._listening = bool(on)
+        if not self._microphone:
+            return
+        try:
+            self._microphone.start() if on else self._microphone.stop()
+        except Exception as error:  # PortAudio raises its own types
+            log.exception("Microphone failed")
+            self._listening = False
+            self._emit("error", text=f"The microphone is not available: {error}")
+
+    def save(self, values: dict[str, str]) -> None:
+        """Store the settings screen and restart with them."""
+        if self._phase in ("downloading", "loading"):
+            return
+        values = {key: str(value).strip() for key, value in values.items()}
+        if not values.get("LLM_API_KEY"):
+            values.pop("LLM_API_KEY", None)  # empty means "keep the saved keys"
+        config.save(values)
+        self.close()
+        self._phase, self._error = "setup", ""
+        self.open()
+
+    def close(self) -> None:
+        if self._microphone:
+            self._microphone.stop()
+            self._microphone = None
+        if self._assistant:
+            self._assistant.close()
+            self._assistant = None
+        if self._engine:
+            self._engine.stop()
+            self._engine = None
+
+    # Internal.
+
+    def _emit(self, kind: str, **data: Any) -> None:
+        self._events.append({"kind": kind, **data})
+
+    def _begin(self, phase: str) -> None:
+        with self._lock:
+            if self._phase in ("downloading", "loading", "ready"):
+                return
+            self._phase, self._error, self._done, self._total = phase, "", 0, 0
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def _run(self) -> None:
+        try:
+            settings = load_settings()
+            if not settings.local and not settings.llm_api_key:
+                raise engine.EngineError("Add a Gemini API key in Settings.")
+            self._download(settings)
+            self._phase = "loading"
+            self._start(settings)
+            self._phase = "ready"
+        except (engine.EngineError, DownloadError) as error:
+            self._phase, self._error = "error", str(error)
+        except Exception as error:  # model loading raises many types
+            log.exception("Could not start")
+            self._phase, self._error = "error", f"Could not start: {error}"
+
+    def _progress(self, count: int) -> None:
+        self._done += count
+
+    def _download(self, settings: Settings) -> None:
+        needs = missing(settings)
+        if not needs:
+            return
+        self._total = sum(item["size"] for item in needs)
+        if settings.local:
+            engine.ensure_engine(
+                settings.data_dir, engine.use_gpu(settings.local_gpu), self._progress
+            )
+        for model in wanted_models(settings):
+            folder: Path = model.folder(settings.data_dir)
+            for name, _ in model.missing(settings.data_dir):
+                download(model.url(name), folder / name, self._progress)
+
+    def _start(self, settings: Settings) -> None:
+        transcriber = None
+        base_url, api_key = settings.llm_base_url, settings.llm_api_key
+        if settings.local:
+            gpu = engine.use_gpu(settings.local_gpu)
+            llm_model, speech = wanted_models(settings)
+            folder = llm_model.folder(settings.data_dir)
+            weights, vision = (folder / name for name, _ in llm_model.files)
+            program = engine.installed(settings.data_dir, gpu)
+            self._engine = engine.Engine(
+                program, weights, vision, settings.data_dir / "engine.log", gpu
+            )
+            self._engine.wait_until_ready()
+            base_url, api_key = f"{self._engine.url}/v1/", self._engine.api_key
+            path = str(speech.folder(settings.data_dir))
+            transcriber = LocalTranscriber(path, path, settings.stt_device)
+            transcriber.load(settings.language)
+        llm = LLMClient(
+            base_url,
+            api_key,
+            settings.llm_model,
+            transcribe_model=settings.transcribe_model,
+            thinking=settings.thinking,
+            transcriber=transcriber,
+            timeout=300 if settings.local else 60,
+        )
+        memory = Memory(settings.data_dir / "memory.json")
+        tools = all_tools()
+        for tool in (screen_tool(llm), *memory.tools()):
+            tools[tool.name] = tool
+        audit = AuditLog(settings.data_dir / "audit.log")
+        self._assistant = Assistant(
+            llm,
+            tools,
+            audit,
+            lambda kind, data: self._emit(kind, **data),
+            memory,
+            settings.language,
+        )
+        self._microphone = Microphone(self._assistant.recording)
+        self.listen(self._listening)

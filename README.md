@@ -4,7 +4,7 @@ A personal AI assistant: speak into your computer's **microphone** and MeMo carr
 
 > **Status:** early version. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
-**Quick start:** run `start.bat` (Windows) or `sh start.sh` (Linux, macOS). Details: [docs/SETUP.md](docs/SETUP.md).
+**Windows:** download [MeMo.exe](https://github.com/iMaBoLi/MeMo/releases/latest/download/MeMo.exe) and run it. From source: `start.bat` or `sh start.sh`. Details: [docs/SETUP.md](docs/SETUP.md).
 
 ## Features
 

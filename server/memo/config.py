@@ -1,18 +1,25 @@
-"""Settings from environment variables and the .env file."""
+"""Settings: defaults, then .env (source checkouts), then settings.json, then the environment."""
 
+import json
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 from memo.llm.engine import ASSISTANT_MODEL
+from memo.models import CATALOG
 
-ROOT = Path(__file__).resolve().parents[2]
+FROZEN = getattr(sys, "frozen", False)  # running as MeMo.exe
+# What file tools must never touch: the program itself.
+ROOT = Path(sys.executable) if FROZEN else Path(__file__).resolve().parents[2]
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 DEFAULT_MODEL = "gemini-helium"
 FAST_MODEL = "gemini-3.5-flash-lite"
 LOCAL_MODEL = "qwen3.5-4b"
-STT_MODEL = "MohammadBeigi/faster-whisper-large-v3-turbo-persian-int8"
-STT_MODEL_EN = "small"
+STT_MODEL = "persian-turbo"
+STT_MODEL_EN = "whisper-small"
+# The settings the app's own settings screen may change.
+SAVED = ("MEMO_AI", "LLM_API_KEY", "LOCAL_MODEL", "STT_MODEL", "LOCAL_GPU", "MEMO_LANGUAGE")
 
 
 def read_env_file(path: Path) -> dict[str, str]:
@@ -24,6 +31,31 @@ def read_env_file(path: Path) -> dict[str, str]:
         if separator and not line.lstrip().startswith("#"):
             values[key.strip()] = value.strip().strip("\"'")
     return values
+
+
+def data_folder() -> Path:
+    return Path(os.environ.get("MEMO_DATA_DIR") or Path.home() / ".memo")
+
+
+def read_saved() -> dict[str, str]:
+    try:
+        return json.loads((data_folder() / "settings.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def save(values: dict[str, str]) -> None:
+    merged = {**read_saved(), **{key: value for key, value in values.items() if key in SAVED}}
+    path = data_folder() / "settings.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(merged, indent=2), encoding="utf-8")
+    os.chmod(path, 0o600)
+
+
+def _known(name: str | None, kind: str, default: str) -> str:
+    """A catalog id; old spellings like qwen3.5:2b still work."""
+    name = (name or "").lower().replace(":", "-")
+    return name if name in CATALOG and CATALOG[name].kind == kind else default
 
 
 @dataclass(frozen=True)
@@ -38,12 +70,13 @@ class Settings:
     local_model: str
     local_gpu: str
     stt_model: str
-    stt_model_en: str
     stt_device: str
+    language: str
 
 
 def load_settings() -> Settings:
-    env = {**read_env_file(ROOT / ".env"), **os.environ}
+    from_file = {} if FROZEN else read_env_file(ROOT / ".env")
+    env = {**from_file, **read_saved(), **os.environ}
     local = (env.get("MEMO_AI") or "local").lower() != "gemini"
     if local:  # the LLM_* settings belong to the online provider
         base_url, api_key, model = "", "", ASSISTANT_MODEL  # address is set at start
@@ -64,11 +97,11 @@ def load_settings() -> Settings:
         llm_model=model,
         transcribe_model=transcribe_model,
         thinking=thinking,
-        data_dir=Path(env.get("MEMO_DATA_DIR") or Path.home() / ".memo"),
+        data_dir=data_folder(),
         local=local,
-        local_model=env.get("LOCAL_MODEL") or LOCAL_MODEL,
+        local_model=_known(env.get("LOCAL_MODEL"), "llm", LOCAL_MODEL),
         local_gpu=env.get("LOCAL_GPU") or "auto",
-        stt_model=env.get("STT_MODEL") or STT_MODEL,
-        stt_model_en=env.get("STT_MODEL_EN") or STT_MODEL_EN,
+        stt_model=_known(env.get("STT_MODEL"), "stt", STT_MODEL),
         stt_device=env.get("STT_DEVICE") or "cpu",
+        language="English" if env.get("MEMO_LANGUAGE") == "English" else "Persian",
     )

@@ -14,6 +14,8 @@ log = logging.getLogger(__name__)
 class LocalTranscriber:
     """Persian uses a model fine-tuned for it; other languages use a small general one."""
 
+    """Both models are given as folders on this computer."""
+
     def __init__(self, persian_model: str, other_model: str, device: str = "cpu") -> None:
         self._names = {"Persian": persian_model}
         self._other = other_model
@@ -22,7 +24,7 @@ class LocalTranscriber:
         self._lock = threading.Lock()
 
     def load(self, language: str = "Persian"):
-        """Return the model for a language, downloading it the first time."""
+        """Return the model for a language, loading it the first time."""
         name = self._names.get(language, self._other)
         with self._lock:
             if name not in self._models:

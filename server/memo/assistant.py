@@ -93,10 +93,20 @@ class Assistant:
     def stop(self) -> None:
         self._call(self._stop)
 
+    def close(self) -> None:
+        self._call(self._shut_down)
+
     # Everything below runs on the loop.
 
     def _call(self, function: Callable[..., Any], *args: Any) -> None:
         self._loop.call_soon_threadsafe(function, *args)
+
+    def _shut_down(self) -> None:
+        for task in [self._current, *self._tasks]:
+            if task:
+                task.cancel()
+        # One more turn of the loop lets the cancelled tasks finish.
+        self._loop.call_soon(self._loop.stop)
 
     def _emit(self, kind: str, **data: Any) -> None:
         try:

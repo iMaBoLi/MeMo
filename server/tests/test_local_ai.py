@@ -2,6 +2,7 @@ import asyncio
 
 import pytest
 
+from memo import download
 from memo.config import load_settings
 from memo.llm import engine
 from memo.llm.client import LLMClient
@@ -16,10 +17,9 @@ def test_recordings_go_to_the_local_transcriber():
     assert asyncio.run(client.transcribe("UklGR", "Persian")) == "UklGR Persian"
 
 
-def test_both_spellings_of_a_model_name_work():
-    assert engine.find_model("qwen3.5:2b") == engine.find_model("qwen3.5-2b")
-    with pytest.raises(engine.EngineError, match="Unknown LOCAL_MODEL"):
-        engine.find_model("llama")
+def test_old_model_spellings_still_work(monkeypatch):
+    monkeypatch.setenv("LOCAL_MODEL", "qwen3.5:2b")
+    assert load_settings().local_model == "qwen3.5-2b"
 
 
 def test_engine_package_matches_the_computer(monkeypatch):
@@ -35,7 +35,7 @@ def test_engine_package_matches_the_computer(monkeypatch):
 
 def test_damaged_engine_download_is_rejected(tmp_path, monkeypatch):
     class Response:
-        headers: dict = {}
+        status_code = 200
 
         def __enter__(self):
             return self
@@ -49,9 +49,9 @@ def test_damaged_engine_download_is_rejected(tmp_path, monkeypatch):
         def iter_bytes(self, _):
             yield b"not the engine"
 
-    monkeypatch.setattr(engine.httpx, "stream", lambda *a, **k: Response())
-    with pytest.raises(engine.EngineError, match="damaged"):
-        engine.ensure_engine(tmp_path, gpu=False)
+    monkeypatch.setattr(download.httpx, "stream", lambda *a, **k: Response())
+    with pytest.raises(download.DownloadError, match="damaged"):
+        engine.ensure_engine(tmp_path, False, lambda count: None)
 
 
 def test_local_models_are_the_default(monkeypatch):

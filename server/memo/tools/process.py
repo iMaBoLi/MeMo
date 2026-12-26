@@ -1,6 +1,7 @@
 """Operating system detection and safe process execution."""
 
 import asyncio
+import subprocess
 import sys
 
 from memo.tools.base import ToolError
@@ -22,6 +23,7 @@ async def run_process(argv: list[str], seconds: float = 30) -> str:
             stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except OSError as error:
         raise ToolError(f"Could not start '{argv[0]}': {error.strerror}") from error

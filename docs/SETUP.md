@@ -9,20 +9,21 @@ You need a computer (Windows, Linux, or macOS) with a microphone. Both AI models
 
 English speech uses Whisper `small`, downloaded the first time you use it.
 
-**Recommended:** 8 GB of memory or more and about 8 GB of free disk. With less memory, set `LOCAL_MODEL=qwen3.5-2b` in `.env` (simpler, so it makes more mistakes). An NVIDIA GPU or Apple Silicon makes commands much faster; on a CPU alone, expect several seconds per command, or much longer on an old or low-memory computer. To use an AMD or Intel graphics card on Windows or Linux, set `LOCAL_GPU=on`. Intel-based Macs are not supported by the local model; use online mode there.
+**Recommended:** 8 GB of memory or more and about 8 GB of free disk. With less memory, choose **Qwen3.5 2B** in Settings (simpler, so it makes more mistakes). An NVIDIA GPU or Apple Silicon makes commands much faster; on a CPU alone, expect several seconds per command, or much longer on an old or low-memory computer. To use an AMD or Intel graphics card on Windows or Linux, set `LOCAL_GPU=on`. Intel-based Macs are not supported by the local model; use online mode there.
 
 ## Quick start
 
-No other app is needed: MeMo downloads the AI engine and models into its own data folder (`~/.memo`).
+No other app is needed.
 
-1. Download the project (`git clone https://github.com/iMaBoLi/MeMo.git`, or **Code → Download ZIP** on GitHub).
-2. Windows: double-click `start.bat`. Linux or macOS: `sh start.sh`.
-3. The first run installs what it needs and downloads the two models (about 4 GB).
-4. When it says it is listening, speak. You can also type a command.
+**Windows:** download [MeMo.exe](https://github.com/iMaBoLi/MeMo/releases/latest/download/MeMo.exe) and run it. It is not code-signed, so Windows SmartScreen warns once: choose **More info → Run anyway**.
+
+**From source:** download the project, then double-click `start.bat` (Windows) or run `sh start.sh` (Linux, macOS).
+
+The first time, MeMo shows what it has to download (about 4 GB) and a button to start. Everything is kept in `~/.memo`. Settings are in the window.
 
 ## Online mode (optional)
 
-To use Gemini instead of the local models, set `MEMO_AI=gemini` in `.env` and write one or more keys in `.env`, separated by commas: `LLM_API_KEY=key1,key2`. When a key is rejected or rate limited, MeMo switches to the next one. Gemini rate limits apply per Google Cloud project, so keys from the same project share one limit.
+To use Gemini instead of the local models, choose **Gemini** in Settings and enter one or more keys, separated by commas. When a key is rejected or rate limited, MeMo switches to the next one. Gemini rate limits apply per Google Cloud project, so keys from the same project share one limit.
 
 ## Using it
 

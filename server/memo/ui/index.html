@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MeMo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>MeMo</h1>
+    <span id="status">Starting…</span>
+    <button id="open-settings">Settings</button>
+  </header>
+
+  <section id="setup" hidden>
+    <h2>Welcome to MeMo</h2>
+    <p>MeMo needs to download a few things once. After that it works on this computer.</p>
+    <ul id="needs"></ul>
+    <p id="error" class="error"></p>
+    <progress id="progress" max="1" value="0" hidden></progress>
+    <p id="progress-text"></p>
+    <button id="install" class="primary">Download and start</button>
+  </section>
+
+  <section id="main" hidden>
+    <ul id="log" aria-live="polite"></ul>
+    <form id="compose">
+      <input id="text" dir="auto" placeholder="Type a command" autocomplete="off">
+      <button class="primary">Send</button>
+      <button id="mic" type="button">Microphone</button>
+      <button id="stop" type="button">Stop</button>
+    </form>
+  </section>
+
+  <dialog id="confirm">
+    <h2 id="confirm-title"></h2>
+    <pre id="confirm-args"></pre>
+    <p>Say yes or no (بله / نه), or choose:</p>
+    <button id="deny">Deny</button>
+    <button id="approve" class="primary">Approve</button>
+  </dialog>
+
+  <dialog id="settings">
+    <form id="settings-form" method="dialog">
+      <h2>Settings</h2>
+      <label>AI
+        <select name="MEMO_AI">
+          <option value="local">On this computer</option>
+          <option value="gemini">Gemini (online)</option>
+        </select>
+      </label>
+      <label>Command model
+        <select name="LOCAL_MODEL">
+          <option value="qwen3.5-4b">Qwen3.5 4B</option>
+          <option value="qwen3.5-2b">Qwen3.5 2B (lighter)</option>
+        </select>
+      </label>
+      <label>Spoken language
+        <select name="MEMO_LANGUAGE">
+          <option>Persian</option>
+          <option>English</option>
+        </select>
+      </label>
+      <label>Gemini API keys (online mode, comma separated)
+        <input name="LLM_API_KEY" type="password" autocomplete="off">
+      </label>
+      <button value="save" class="primary">Save</button>
+      <button value="cancel">Cancel</button>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
