@@ -154,7 +154,7 @@ The uncensored ones are [abliterated by huihui-ai](https://huggingface.co/huihui
 
 <p align="center"><img src="docs/languages.svg" alt="Greetings in several languages" width="880"></p>
 
-The window is in English. What you say or type can be in any language of a speech model you downloaded; pick it in **Settings** (or on the first screen). The table of speech models above shows which languages each one covers.
+The window can be shown in English or Persian (right to left): **Settings**, window language. What you say or type can be in any language of a speech model you downloaded; pick it in **Settings** (or on the first screen). The table of speech models above shows which languages each one covers.
 
 ## Handy commands
 
@@ -174,6 +174,32 @@ Your own commands open apps and web pages with one sentence:
 ```json
 [{"say": ["حالت کار", "work mode"], "open": ["https://mail.google.com", "notepad"]}]
 ```
+
+## Tasks, search and undo
+
+- **Tasks** keeps a to-do list with priorities and due dates, and reminds you of what is due while MeMo is open. You can also ask for it: "add a task", "what is on my list".
+- **Scheduled commands**, on the same page, run every day at a time or every few minutes, only while MeMo is open. They follow the same permissions and approvals as typed ones.
+- MeMo can search your files by name, type, age and folder, and by the words inside text and Word (`.docx`) files.
+- **History**, **File changes** takes back a file MeMo created, replaced or moved to the trash. It does nothing if you have changed the file since. The last 30 changes are kept; files over 10 MB are not copied.
+
+## Local API
+
+Off until you turn it on in **Settings**. Other programs on the same computer can then send commands, with the token copied from that page:
+
+```bash
+curl -H "Authorization: Bearer TOKEN" -d '{"text": "open the calculator"}' http://127.0.0.1:8737/command
+curl -H "Authorization: Bearer TOKEN" http://127.0.0.1:8737/status
+```
+
+It accepts 30 requests a minute and refuses requests from web pages. Permissions apply, and actions that need approval still wait for you in the window. Any program that has the token can give MeMo commands, so keep it private.
+
+## Developing the window
+
+```bash
+uv run python scripts/preview.py --ready
+```
+
+shows the window in a browser at `http://127.0.0.1:8765`, without loading any model.
 
 ## Settings
 
