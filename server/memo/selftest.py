@@ -1,4 +1,4 @@
-"""Check that a built MeMo.exe has all its parts. Run by the release workflow."""
+"""Check that a built MeMo.exe has all its parts. Run by the build scripts."""
 
 import tempfile
 import traceback

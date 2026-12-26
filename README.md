@@ -1,32 +1,28 @@
 # MeMo
 
-A personal AI assistant: speak into your computer's **microphone** and MeMo carries out the request.
+A personal AI assistant for your computer: call its name, speak Persian or English, and it does the job. Both AI models run on the computer: no account, no usage limits.
 
-> **Status:** early version. See [docs/ROADMAP.md](docs/ROADMAP.md).
+## Build
 
-**Run:** `start.bat` (Windows) or `sh start.sh` (Linux, macOS). Details: [docs/SETUP.md](docs/SETUP.md).
+On Windows 10 or 11, double-click `build.bat`. It installs what is missing (uv, Python, the libraries), runs the tests and builds MeMo. Only an internet connection is needed.
 
-## Features
+The models are not inside the program; MeMo downloads them on first run.
 
-- Call it by name and speak, in Persian or English; both AI models run on your computer (no key, no limits)
-- Type a command from any page (Ctrl+K); common commands run instantly
-- Keeps listening from the tray on Windows
-- Pick local models that suit your hardware
-- Open apps and web pages, control volume and media, lock, shut down
-- Find, read, write, and trash files
-- Type text and press keyboard shortcuts
-- Look at the screen and answer questions about it
-- Remember your preferences
-- Confirmation before risky actions
-- Optional online mode with Gemini and several API keys
+## Use
 
-## Documentation
+- Say the name first: «ممو، کروم رو باز کن», or "MeMo, open Chrome". For a while after a command the name is not needed.
+- Press **Ctrl+K** to type a command from any page.
+- Simple commands (open a common app or site, volume, media keys, lock, the time) run without the AI model, so they are immediate.
+- On Windows, closing the window keeps MeMo listening next to the clock.
+- **Models** picks and downloads models that suit the hardware. **Access** switches each kind of action on, to ask, or off.
 
-| File | Topic |
-|---|---|
-| [docs/SETUP.md](docs/SETUP.md) | Installation and use |
-| [AGENTS.md](AGENTS.md) | Starting point for coding agents |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture and technologies |
-| [docs/CODING_RULES.md](docs/CODING_RULES.md) | Coding rules |
-| [docs/SECURITY.md](docs/SECURITY.md) | Security rules |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones and progress |
+## Safety
+
+- Risky actions (shut down, delete or overwrite files, type keys, run programs) always ask first.
+- Code decides what is risky, never the model, and no setting switches the question off.
+- File tools stay inside your home folder and never touch MeMo itself.
+- Do not run MeMo as administrator.
+
+## Online mode (optional)
+
+Choose **Gemini** in Settings and enter one or more API keys, separated by commas.

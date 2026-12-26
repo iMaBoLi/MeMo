@@ -1,4 +1,4 @@
-"""Settings: defaults, then .env (source checkouts), then settings.json, then the environment."""
+"""Settings: defaults, then settings.json, then the environment."""
 
 import json
 import os
@@ -21,17 +21,6 @@ STT_MODEL = "persian-turbo"
 STT_MODEL_EN = "whisper-small"
 # The settings the app's own settings screen may change.
 SAVED = ("MEMO_AI", "LLM_API_KEY", "LOCAL_MODEL", "STT_MODEL", "LOCAL_GPU", "MEMO_LANGUAGE")
-
-
-def read_env_file(path: Path) -> dict[str, str]:
-    if not path.is_file():
-        return {}
-    values = {}
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
-        key, separator, value = line.partition("=")
-        if separator and not line.lstrip().startswith("#"):
-            values[key.strip()] = value.strip().strip("\"'")
-    return values
 
 
 def data_folder() -> Path:
@@ -92,8 +81,7 @@ class Settings:
 
 
 def load_settings() -> Settings:
-    from_file = {} if FROZEN else read_env_file(ROOT / ".env")
-    env = {**from_file, **read_saved(), **os.environ}
+    env = {**read_saved(), **os.environ}
     local = (env.get("MEMO_AI") or "local").lower() != "gemini"
     if local:  # the LLM_* settings belong to the online provider
         base_url, api_key, model = "", "", ASSISTANT_MODEL  # address is set at start

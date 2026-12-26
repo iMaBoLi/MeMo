@@ -78,7 +78,7 @@ def package(gpu: bool) -> tuple[str, str]:
     if not found:
         raise EngineError(
             f"The local model does not support this computer ({system} {machine}). "
-            "Set MEMO_AI=gemini in .env to use the online model."
+            "Choose Gemini in Settings to use the online model."
         )
     return found
 

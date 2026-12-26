@@ -1,7 +1,6 @@
 @echo off
 rem Double-click to build MeMo.exe from nothing: tools, Python, libraries, tests, program.
 rem Needs only Windows 10 or 11 and an internet connection.
-rem Keep the PyInstaller options the same as in .github\workflows\release.yml.
 chcp 65001 >nul
 set PYTHONUTF8=1
 cd /d "%~dp0server"
