@@ -124,6 +124,8 @@ GROUPS = (
           ("software_info", "install_software", "remove_software")),
     Group("network", "Network and cleanup", "Check the connection and measure what takes space",
           ("network_check", "cleanup_report")),
+    Group("images", "Pictures", "Make and change pictures",
+          ("make_image", "edit_image", "make_design")),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )

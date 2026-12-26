@@ -524,3 +524,8 @@ body[data-contrast="high"] :focus-visible { outline-width: 4px; }
 .graph circle { fill: var(--accent); }
 .graph g.picked circle, .graph g:hover circle, .graph g:focus circle { fill: #22d3ee; }
 .graph text { fill: currentColor; font-size: 18px; }
+.region-frame { position: relative; display: inline-block; max-width: 100%; touch-action: none;
+  cursor: crosshair; user-select: none; }
+.region-frame img { display: block; max-width: 100%; }
+.region-frame i { position: absolute; border: 2px dashed var(--accent); background: #7c6cff33;
+  pointer-events: none; }

@@ -236,6 +236,54 @@ const BLOCKS = {
     box.append(picture);
     return box;
   },
+  region: (block) => {
+    const figure = element("figure", "", "card shot region");
+    const frame = element("div", "", "region-frame");
+    const picture = element("img", "");
+    picture.src = block.src;
+    picture.alt = block.caption;
+    picture.draggable = false;
+    const mark = element("i", "");
+    mark.hidden = true;
+    frame.dir = "ltr";
+    frame.append(picture, mark);
+    const at = (event) => {
+      const box = picture.getBoundingClientRect();
+      const within = (v) => Math.min(1, Math.max(0, v));
+      return [within((event.clientX - box.left) / box.width),
+        within((event.clientY - box.top) / box.height)];
+    };
+    let from = null;
+    let area = null;
+    frame.onpointerdown = (event) => {
+      from = at(event);
+      frame.setPointerCapture(event.pointerId);
+    };
+    frame.onpointermove = (event) => {
+      if (!from) return;
+      const to = at(event);
+      area = [Math.min(from[0], to[0]), Math.min(from[1], to[1]),
+        Math.max(from[0], to[0]), Math.max(from[1], to[1])];
+      mark.hidden = false;
+      Object.assign(mark.style, {
+        left: `${area[0] * 100}%`, top: `${area[1] * 100}%`,
+        width: `${(area[2] - area[0]) * 100}%`, height: `${(area[3] - area[1]) * 100}%`,
+      });
+    };
+    frame.onpointerup = () => {
+      from = null;
+      // Also written into an "area" field of the page, in percent.
+      const input = $("feature-body").querySelector('[name="area"]');
+      if (area && input) input.value = area.map((v) => Math.round(v * 100)).join(",");
+      apply.disabled = !area;
+    };
+    const apply = element("button", t("Remove the marked area"), "small");
+    apply.type = "button";
+    apply.disabled = true;
+    apply.onclick = () => featureAction(block.action, { area });
+    figure.append(frame, element("figcaption", t(block.caption)), apply);
+    return figure;
+  },
   chart: (block) => {
     const figure = element("figure", "", "card chart");
     figure.append(element("figcaption", t(block.title)));

@@ -14,6 +14,7 @@ from memo.features import (
     coding,
     conversion,
     database,
+    design,
     developer,
     diagnostics,
     doctor,
@@ -22,6 +23,7 @@ from memo.features import (
     focus,
     gitmanager,
     graph,
+    imagestudio,
     insights,
     knowledge,
     launcher,
@@ -85,4 +87,6 @@ FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, s
             network.Network,
             cleanup.Cleanup,
             localization.Localization,
-            quality.Quality)
+            quality.Quality,
+            imagestudio.ImageStudio,
+            design.Design)

@@ -180,5 +180,10 @@ def graph(nodes: list[dict], links: list, action: str) -> Block:
     return {"type": "graph", "nodes": nodes, "links": links, "action": action}
 
 
+def region(src: str, action: str, caption: str = "") -> Block:
+    """A picture to drag a rectangle on; the action gets "area" as fractions of it."""
+    return {"type": "region", "src": src, "action": action, "caption": caption}
+
+
 def image(src: str, caption: str = "") -> Block:
     return {"type": "image", "src": src, "caption": caption}

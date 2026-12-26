@@ -21,8 +21,8 @@ def features(home):
     return Controller()._hub.features
 
 
-def use(feature, action, **args):
-    result = feature.run(action, args)
+def use(feature, act, /, **args):
+    result = feature.run(act, args)
     assert result["ok"], result
     return result
 
@@ -635,3 +635,112 @@ def test_quality_finds_broken_modules_and_unnamed_controls(home, features, monke
     assert health["cleanup"] is False and health["network"] is True
     assert centre.page()
     assert "FAIL cleanup" in Path(use(centre, "export")["output"]).read_text("utf-8")
+
+
+def test_pictures_are_edited_locally(home, features):
+    from PIL import Image, ImageDraw
+
+    from memo.features import imaging
+
+    picture = Image.new("RGBA", (120, 80), "white")
+    ImageDraw.Draw(picture).rectangle((40, 20, 79, 59), fill="red")
+    picture.save(home / "box.png")
+    studio = features["images"]
+    use(studio, "open", path="box.png")
+    use(studio, "cut")
+    assert studio.current.getpixel((2, 2))[3] < 10 and studio.current.getpixel((60, 40))[3] > 240
+    use(studio, "undo")
+    use(studio, "background", color="#0000ff")
+    assert studio.current.getpixel((2, 2))[:3] == (0, 0, 255)
+    use(studio, "undo")
+    use(studio, "erase", area=[0.3, 0.2, 0.7, 0.8])
+    assert studio.current.getpixel((60, 40))[:3] == (255, 255, 255)
+    use(studio, "upscale")
+    assert studio.current.size == (240, 160) and studio.page()
+    assert Path(use(studio, "save", path="out.jpg")["output"]).exists()
+    (home / "set").mkdir()
+    picture.save(home / "set" / "a.png")
+    result = use(studio, "batch", folder="set", change="Watermark", value="سلام")
+    assert "1 pictures" in result["message"] and (home / "set/edited/a.png").exists()
+    assert imaging.load(home / "set/a.png").getpixel((2, 2)) == (255, 255, 255, 255)
+    assert "Resize" in BATCH_NAMES()
+    call(features, "edit_image", path="box.png", change="Resize", value="60")
+    assert Image.open(home / "box edited.png").size == (60, 40)
+
+
+def BATCH_NAMES():
+    from memo.features.imagestudio import BATCH
+
+    return BATCH
+
+
+def test_pictures_come_from_the_chosen_engine(home, features):
+    import base64
+    import io
+    import json
+
+    import httpx
+    from PIL import Image
+
+    from memo.features import imagestudio
+
+    out = io.BytesIO()
+    Image.new("RGB", (8, 8), "green").save(out, "PNG")
+    data = base64.b64encode(out.getvalue()).decode()
+    seen = []
+
+    def server(request):
+        seen.append((request.url.path, request.headers.get("authorization"),
+                     json.loads(request.content or b"{}")))
+        if request.url.path.endswith("generations"):
+            return httpx.Response(200, json={"data": [{"b64_json": data}]})
+        if request.url.path.endswith("sd-models"):
+            return httpx.Response(200, json=[{"title": "m1"}])
+        return httpx.Response(200, json={"images": [data]})
+
+    transport = httpx.MockTransport(server)
+    local = imagestudio.Engine({"engine": imagestudio.ENGINES[0], "url": "http://x"}, transport)
+    assert local.generate("a cat", 64, 64).size == (8, 8) and local.models() == ["m1"]
+    online = imagestudio.Engine({"engine": imagestudio.ENGINES[1], "url": "http://y/v1",
+                                 "key": "k"}, transport)
+    assert online.generate("a cat", 64, 64).size == (8, 8)
+    assert seen[0][0] == "/sdapi/v1/txt2img" and seen[-1][1] == "Bearer k"
+    studio = features["images"]
+    use(studio, "engine", engine=imagestudio.ENGINES[1], url="http://y/v1", key="secret")
+    use(studio, "engine", engine=imagestudio.ENGINES[1], url="http://other/v1", key="")
+    assert studio.data().load()["key"] == "" and "secret" not in str(studio.page())
+
+
+def test_designs_are_made_varied_edited_and_kept(home, features, monkeypatch):
+    from xml.etree import ElementTree
+
+    from PIL import Image
+
+    from memo.features import design
+
+    studio = features["design"]
+    use(studio, "make", kind="Banner", title="جشن MeMo", subtitle="Friday", action="Join",
+        color="#2266ee")
+    assert design.render(studio.design).size == (1500, 500)
+    use(studio, "vary")
+    assert len({d["background"] for d in studio.others}) == 4 and studio.page()
+    use(studio, "pick", number=2)
+    use(studio, "layout", layout="Bottom band")
+    number = next(i for i, e in enumerate(studio.design["elements"]) if e["text"] == "Friday")
+    use(studio, "edit", number=number, text="Sat <day>", size=50, color="red", x=50, y=50)
+    use(studio, "add", type="circle")
+    for name in ("d.svg", "d.png", "d.pdf"):
+        assert Path(use(studio, "export", path=name)["output"]).stat().st_size > 500
+    root = ElementTree.parse(home / "d.svg").getroot()
+    assert "Sat <day>" in [t.text for t in root.iter("{http://www.w3.org/2000/svg}text")]
+    assert Image.open(home / "d.png").size == (1500, 500)
+    use(studio, "keep", name="mine")
+    studio.design = None
+    use(studio, "open", name="mine")
+    assert studio.design["kind"] == "Banner"
+    monkeypatch.setattr(studio.hub, "ask",
+                        lambda *_: '{"title":"Sale","subtitle":"","action":"","color":"#f00"}')
+    use(studio, "make", kind="Story", request="a sale")
+    assert studio.design["elements"][0]["text"] == "Sale"
+    assert design.readable_on("#ffffff") == "#111111"
+    assert "Saved" in call(features, "make_design", title="Hi")
