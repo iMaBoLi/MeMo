@@ -6,17 +6,23 @@ from memo.models import CATALOG
 
 
 @pytest.mark.parametrize(
-    "computer,models",
+    "computer,language,models",
     [
-        (Hardware(3.8, 4, "", 0), ("qwen3.5-0.8b", "whisper-small")),
-        (Hardware(7.8, 4, "", 0), ("qwen3.5-2b", "persian-turbo")),
-        (Hardware(15.7, 12, "", 0), ("qwen3.5-4b", "persian-turbo")),
-        (Hardware(31.8, 16, "RTX 4070", 12), ("qwen3.5-9b", "persian-turbo")),
+        (Hardware(3.8, 4, "", 0), "Persian", ("qwen3.5-0.8b", "whisper-small")),
+        (Hardware(7.8, 4, "", 0), "Persian", ("qwen3.5-2b", "persian-turbo")),
+        (Hardware(15.7, 12, "", 0), "Persian", ("qwen3.5-4b", "persian-turbo")),
+        (Hardware(15.7, 12, "", 0), "English", ("qwen3.5-4b", "whisper-medium")),
+        (Hardware(31.8, 16, "RTX 4070", 12), "Persian", ("qwen3.5-9b", "persian-turbo")),
     ],
 )
-def test_recommendation(computer, models):
-    assert recommend(computer) == models
+def test_recommendation(computer, language, models):
+    choice = recommend(computer, language)
+    assert (choice.llm, choice.speech) == models
     assert set(models) <= set(CATALOG)
+
+
+def test_a_full_disk_means_a_smaller_model():
+    assert recommend(Hardware(31.8, 16, "RTX 4070", 12), disk_gb=4).llm == "qwen3.5-2b"
 
 
 def test_this_computer_can_be_inspected(tmp_path):

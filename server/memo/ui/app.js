@@ -167,6 +167,9 @@ async function showModels() {
   $("hardware").textContent = `This computer: ${ram} GB memory · ${cores} processor cores · ` +
     `${gpu ? `${gpu} (${vram} GB)` : "no supported graphics card detected"} · ${disk} GB free disk`;
   const busy = state.phase === "downloading" || state.phase === "loading";
+  $("reason").textContent = found.reason;
+  $("use-best").disabled = busy || found.best_in_use;
+  $("use-best").textContent = found.best_in_use ? "Already in use" : "Use the recommended models";
   for (const kind of ["llm", "stt"]) {
     const cards = found.models.filter((model) => model.kind === kind).map((m) => modelCard(m, busy));
     $(`models-${kind}`).replaceChildren(...cards);
@@ -200,6 +203,10 @@ for (const button of document.querySelectorAll("[data-quick]")) {
 for (const button of document.querySelectorAll("[data-import]")) {
   button.onclick = () => api.import_models(button.dataset.import === "folder");
 }
+$("use-best").onclick = async () => {
+  await api.use_recommended();
+  show("home");
+};
 $("choose").onclick = () => show("models");
 $("install").onclick = () => api.install();
 $("approve").onclick = () => answer(true);

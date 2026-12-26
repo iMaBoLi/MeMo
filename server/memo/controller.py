@@ -112,9 +112,13 @@ class Controller:
         """The local models, and which of them suit this computer."""
         settings = load_settings()
         computer = hardware.detect()
-        best = hardware.recommend(computer)
+        best = hardware.recommend(
+            computer, settings.language, hardware.free_disk_gb(settings.data_dir)
+        )
         chosen = (settings.local_model, settings.stt_model) if settings.local else ()
         return {
+            "reason": best.reason,
+            "best_in_use": chosen == (best.llm, best.speech),
             "hardware": {
                 "ram": computer.ram_gb,
                 "cores": computer.cores,
@@ -132,7 +136,7 @@ class Controller:
                     "ram": model.ram_gb,
                     "installed": not model.missing(settings.data_dir),
                     "selected": model.id in chosen,
-                    "recommended": model.id in best,
+                    "recommended": model.id in (best.llm, best.speech),
                     "fits": hardware.fits(computer, model.ram_gb),
                 }
                 for model in CATALOG.values()
@@ -156,6 +160,17 @@ class Controller:
             return
         self._import = (0, 0)
         threading.Thread(target=self._bring_in, args=([Path(p) for p in paths],)).start()
+
+    def use_recommended(self) -> None:
+        """Switch to the models that suit this computer, downloading what is missing."""
+        if self._phase in ("downloading", "loading"):
+            return
+        settings = load_settings()
+        best = hardware.recommend(
+            hardware.detect(), settings.language, hardware.free_disk_gb(settings.data_dir)
+        )
+        self._restart({"MEMO_AI": "local", "LOCAL_MODEL": best.llm, "STT_MODEL": best.speech})
+        self.install()
 
     def install(self) -> None:
         self._begin("downloading")

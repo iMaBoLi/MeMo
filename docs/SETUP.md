@@ -2,25 +2,25 @@
 
 You need a computer (Windows, Linux, or macOS) with a microphone. Both AI models run on the computer: no API key, no usage limits, and your voice stays on it.
 
-The **Models** page shows your computer's memory, processor, graphics card and free disk, marks the models that suit it, and downloads the one you pick.
+The **Models** page shows your computer's memory, processor, graphics card and free disk, marks the models that suit it, and downloads the one you pick. On a new installation MeMo chooses the recommended models by itself, from memory, processor cores, graphics memory, free disk, and spoken language.
 
 | Command model | Download | Memory | Notes |
 |---|---|---|---|
 | Qwen3.5 0.8B | 0.7 GB | 4 GB | Fastest, often picks the wrong action |
 | Qwen3.5 2B | 1.9 GB | 6 GB | Simple commands |
-| Qwen3.5 4B (default) | 3.4 GB | 8 GB | Balanced |
+| Qwen3.5 4B | 3.4 GB | 8 GB | Balanced |
 | Qwen3.5 9B | 6.6 GB | 16 GB | Most accurate, wants a graphics card |
 
 | Speech model | Download | Memory | Notes |
 |---|---|---|---|
-| Whisper large-v3-turbo Persian (default) | 0.8 GB | 6 GB | Tuned for Persian |
+| Whisper large-v3-turbo Persian | 0.8 GB | 6 GB | Tuned for Persian |
 | Whisper small | 0.5 GB | 4 GB | Weaker in Persian |
 | Whisper medium | 1.5 GB | 8 GB | Many languages |
 | Whisper large-v3 | 3.1 GB | 16 GB | Slow without an NVIDIA card |
 
 The command models are [Qwen3.5](https://huggingface.co/unsloth) run by [llama.cpp](https://github.com/ggml-org/llama.cpp); the speech models run in faster-whisper. With the Persian model, English speech uses Whisper `small`.
 
-An NVIDIA GPU or Apple Silicon makes commands much faster; on a processor alone, expect several seconds per command, or much longer on an old or low-memory computer. To use an AMD or Intel graphics card on Windows or Linux, set `LOCAL_GPU=on`. Intel-based Macs are not supported by the local models; use online mode there.
+A graphics card (NVIDIA, a recent AMD or Intel card on Windows) or Apple Silicon makes commands much faster; on a processor alone, expect several seconds per command, or much longer on an old or low-memory computer. To force the graphics card on or off, use Settings or `LOCAL_GPU`. Intel-based Macs are not supported by the local models; use online mode there.
 
 **Already downloaded a model?** On the Models page choose the folder or the files. MeMo accepts only the exact files of the models above (from the Hugging Face pages linked there), links or copies them in, and downloads whatever small files are still missing.
 

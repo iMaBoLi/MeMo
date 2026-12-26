@@ -6,6 +6,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from memo import hardware
 from memo.llm.engine import ASSISTANT_MODEL
 from memo.models import CATALOG
 from memo.wake import DEFAULT_NAMES
@@ -16,7 +17,6 @@ ROOT = Path(sys.executable) if FROZEN else Path(__file__).resolve().parents[2]
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 DEFAULT_MODEL = "gemini-helium"
 FAST_MODEL = "gemini-3.5-flash-lite"
-LOCAL_MODEL = "qwen3.5-4b"
 STT_MODEL = "persian-turbo"
 STT_MODEL_EN = "whisper-small"
 # The settings the app's own settings screen may change.
@@ -68,6 +68,18 @@ def _known(name: str | None, kind: str, default: str) -> str:
     return name if name in CATALOG and CATALOG[name].kind == kind else default
 
 
+def _model(chosen: str | None, kind: str, recommended: str, data_dir: Path) -> str:
+    """The user's choice; otherwise what is already downloaded, else the recommendation."""
+    if chosen:
+        return _known(chosen, kind, recommended)
+    if not CATALOG[recommended].missing(data_dir):
+        return recommended
+    installed = [
+        model for model in CATALOG.values() if model.kind == kind and not model.missing(data_dir)
+    ]
+    return max(installed, key=lambda model: model.size).id if installed else recommended
+
+
 @dataclass(frozen=True)
 class Settings:
     llm_base_url: str
@@ -103,19 +115,22 @@ def load_settings() -> Settings:
         thinking = env.get("LLM_THINKING") or (
             ("minimal" if model == DEFAULT_MODEL else "low") if gemini else ""
         )
+    data_dir = data_folder()
+    language = "English" if env.get("MEMO_LANGUAGE") == "English" else "Persian"
+    best = hardware.recommend(hardware.detect(), language, hardware.free_disk_gb(data_dir))
     return Settings(
         llm_base_url=base_url,
         llm_api_key=api_key,
         llm_model=model,
         transcribe_model=transcribe_model,
         thinking=thinking,
-        data_dir=data_folder(),
+        data_dir=data_dir,
         local=local,
-        local_model=_known(env.get("LOCAL_MODEL"), "llm", LOCAL_MODEL),
+        local_model=_model(env.get("LOCAL_MODEL"), "llm", best.llm, data_dir),
         local_gpu=env.get("LOCAL_GPU") or "auto",
-        stt_model=_known(env.get("STT_MODEL"), "stt", STT_MODEL),
+        stt_model=_model(env.get("STT_MODEL"), "stt", best.speech, data_dir),
         stt_device=env.get("STT_DEVICE") or "cpu",
-        language="English" if env.get("MEMO_LANGUAGE") == "English" else "Persian",
+        language=language,
         wake=(env.get("WAKE_WORD") or "on").lower() != "off",
         wake_name=env.get("WAKE_NAME") or DEFAULT_NAMES,
     )

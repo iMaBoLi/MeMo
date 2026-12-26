@@ -20,6 +20,7 @@ from pathlib import Path
 
 import httpx
 
+from memo import hardware
 from memo.download import Progress, download
 
 ASSISTANT_MODEL = "memo-assistant"
@@ -63,10 +64,10 @@ class EngineError(Exception):
 
 
 def use_gpu(setting: str) -> bool:
-    """Follow "on" or "off"; otherwise use the GPU only when an NVIDIA one is present."""
+    """Follow "on" or "off"; otherwise use a graphics card when a capable one is present."""
     if setting.lower() in ("on", "off"):
         return setting.lower() == "on"
-    return shutil.which("nvidia-smi") is not None
+    return bool(hardware.detect().gpu)
 
 
 def package(gpu: bool) -> tuple[str, str]:

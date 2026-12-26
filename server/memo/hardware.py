@@ -57,10 +57,32 @@ def _nvidia() -> tuple[str, float]:
         return "", 0.0
 
 
+def _windows_gpu() -> tuple[str, float]:
+    """An AMD or Intel card with its own memory, from the display drivers' registry keys."""
+    import winreg
+
+    base = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
+    best = ("", 0.0)
+    for number in range(16):
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, f"{base}\\{number:04}") as key:
+                name = winreg.QueryValueEx(key, "DriverDesc")[0]
+                size = winreg.QueryValueEx(key, "HardwareInformation.qwMemorySize")[0]
+        except OSError:
+            continue
+        memory = int(size) / GIB
+        # Integrated graphics report little memory and are no faster than the processor.
+        if memory >= 3.5 and memory > best[1]:
+            best = (str(name), memory)
+    return best
+
+
 @cache
 def detect() -> Hardware:
     ram = _ram_bytes() / GIB
     gpu, vram = _nvidia()
+    if not gpu and sys.platform == "win32":
+        gpu, vram = _windows_gpu()
     if not gpu and sys.platform == "darwin" and platform.machine() == "arm64":
         gpu, vram = "Apple Silicon", ram  # memory is shared with the processor
     return Hardware(round(ram, 1), os.cpu_count() or 1, gpu, round(vram, 1))
@@ -77,14 +99,32 @@ def fits(hardware: Hardware, ram_needed: int) -> bool:
     return hardware.ram_gb >= ram_needed - 0.6
 
 
-def recommend(hardware: Hardware) -> tuple[str, str]:
-    """The (command model, speech model) that suit this computer."""
-    speech = "persian-turbo" if fits(hardware, 6) else "whisper-small"
-    if fits(hardware, 16) and hardware.vram_gb >= 7.5:
-        return "qwen3.5-9b", speech
-    # Without a graphics card the 4B model needs a strong processor to feel quick.
-    if fits(hardware, 8) and (hardware.gpu or hardware.cores >= 8):
-        return "qwen3.5-4b", speech
-    if fits(hardware, 6):
-        return "qwen3.5-2b", speech
-    return "qwen3.5-0.8b", speech
+@dataclass(frozen=True)
+class Choice:
+    llm: str
+    speech: str
+    reason: str  # why, in words the user can read
+
+
+def recommend(hardware: Hardware, language: str = "Persian", disk_gb: float = 1000) -> Choice:
+    """The most accurate models that still answer quickly on this computer."""
+    apple = hardware.gpu == "Apple Silicon"
+    if language == "English":
+        speech = "whisper-medium" if fits(hardware, 8) and hardware.cores >= 8 else "whisper-small"
+    else:
+        speech = "persian-turbo" if fits(hardware, 6) else "whisper-small"
+
+    big_card = hardware.vram_gb >= (15 if apple else 7.5)
+    if fits(hardware, 16) and big_card and disk_gb >= 9:
+        llm, why = "qwen3.5-9b", "a large graphics memory runs the most accurate model quickly"
+    elif fits(hardware, 8) and (hardware.vram_gb >= 3.5 or hardware.cores >= 8) and disk_gb >= 5:
+        processor = "graphics card" if hardware.gpu else "processor"
+        llm, why = "qwen3.5-4b", f"your {processor} can run the balanced model quickly"
+    elif fits(hardware, 6) and disk_gb >= 3:
+        llm, why = "qwen3.5-2b", "a lighter model keeps replies quick on this computer"
+    else:
+        llm, why = "qwen3.5-0.8b", "memory or disk space is limited, so the smallest model fits"
+    facts = f"{hardware.ram_gb:g} GB memory, {hardware.cores} cores"
+    if hardware.gpu:
+        facts += f", {hardware.gpu}"
+    return Choice(llm, speech, f"With {facts}: {why}.")

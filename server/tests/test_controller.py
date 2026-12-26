@@ -3,13 +3,16 @@ import time
 import httpx
 import pytest
 
-from memo import config, controller, download
+from memo import config, controller, download, hardware
 from memo.models import CATALOG
 
 
 @pytest.fixture(autouse=True)
 def data_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("MEMO_DATA_DIR", str(tmp_path))
+    computer = hardware.Hardware(15.7, 12, "", 0)  # the same on every machine
+    monkeypatch.setattr(hardware, "detect", lambda: computer)
+    monkeypatch.setattr(hardware, "free_disk_gb", lambda folder: 100.0)
     for key in config.SAVED:
         monkeypatch.delenv(key, raising=False)
     return tmp_path
@@ -26,7 +29,7 @@ def test_saved_settings_change_what_is_needed():
     settings = config.load_settings()
     assert [model.id for model in controller.wanted_models(settings)] == [
         "qwen3.5-2b",
-        "whisper-small",
+        "whisper-medium",
     ]
     assert "PATH" not in config.read_saved()
 

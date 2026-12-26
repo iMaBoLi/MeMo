@@ -13,6 +13,7 @@
 - [x] Wake word, and running in the Windows tray
 - [x] Model picker with hardware detection
 - [x] Manual import of downloaded models
+- [x] Recommended models chosen from the hardware
 - [ ] Windows `.exe`: the build workflow is ready but runs only when the owner asks
 - [ ] Test on a real computer and AI provider
 
