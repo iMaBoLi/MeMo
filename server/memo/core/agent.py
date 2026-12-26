@@ -5,6 +5,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from memo import instant
 from memo.core.audit import AuditLog
 from memo.llm.client import LLMClient, Message
 from memo.tools.base import Args, Risk, Tool, ToolError
@@ -56,16 +57,14 @@ class Agent:
 
     async def handle(self, text: str) -> str:
         """Carry out one spoken request and return the reply."""
-        prompt = SYSTEM_PROMPT.format(os=current_os())
-        if facts := self._facts():
-            numbered = "\n".join(f"{number}. {fact}" for number, fact in enumerate(facts, 1))
-            prompt += f"\nThe user asked you to remember:\n{numbered}"
-        system = {"role": "system", "content": prompt}
+        if (quick := instant.match(text, current_os())) and quick.tool in self._tools:
+            return await self._instantly(text, quick)
+        system = self._system_message()
         history = [message for turn in self._turns for message in turn]
         # A turn joins the history only once complete, so a cancelled request never
         # leaves a tool call without its result (providers reject such histories).
         turn: list[Message] = [{"role": "user", "content": text}]
-        schemas = [tool.schema() for tool in self._allowed(self._tools).values()]
+        schemas = self._schemas()
 
         for _ in range(MAX_STEPS):
             reply = await self._llm.complete([system, *history, *turn], schemas)
@@ -75,30 +74,62 @@ class Agent:
                 message["tool_calls"] = calls
             turn.append(message)
             if not calls:
-                self._turns = [*self._turns, turn][-HISTORY_TURNS:]
+                self._keep(turn)
                 return message["content"] or "Done."
             for call in calls:
-                result = await self._execute(call.get("function") or {})
+                _, result = await self._execute(call.get("function") or {})
                 turn.append({"role": "tool", "tool_call_id": call.get("id"), "content": result})
         return "I stopped because the request needed too many steps."
 
-    async def _execute(self, function: dict[str, Any]) -> str:
+    async def warm_up(self) -> None:
+        """Let the model read the instructions and tools before the first command.
+
+        It keeps them cached, so a command only costs its own few words.
+        """
+        messages = [self._system_message(), {"role": "user", "content": "hi"}]
+        await self._llm.complete(messages, self._schemas(), max_tokens=1)
+
+    def _system_message(self) -> Message:
+        prompt = SYSTEM_PROMPT.format(os=current_os())
+        if facts := self._facts():
+            numbered = "\n".join(f"{number}. {fact}" for number, fact in enumerate(facts, 1))
+            prompt += f"\nThe user asked you to remember:\n{numbered}"
+        return {"role": "system", "content": prompt}
+
+    def _schemas(self) -> list[dict[str, Any]]:
+        return [tool.schema() for tool in self._allowed(self._tools).values()]
+
+    def _keep(self, turn: list[Message]) -> None:
+        self._turns = [*self._turns, turn][-HISTORY_TURNS:]
+
+    async def _instantly(self, text: str, quick: instant.Instant) -> str:
+        function = {"name": quick.tool, "arguments": json.dumps(quick.args)}
+        if quick.tool not in self._allowed(self._tools):
+            reply = quick.refusal(switched_off=True)
+        else:
+            ok, _ = await self._execute(function)
+            reply = quick.reply if ok else quick.refusal(switched_off=False)
+        self._keep([{"role": "user", "content": text}, {"role": "assistant", "content": reply}])
+        return reply
+
+    async def _execute(self, function: dict[str, Any]) -> tuple[bool, str]:
+        """Run one tool call; say whether it worked, and what it answered."""
         name = str(function.get("name"))
         if name not in self._tools:
-            return f"Error: there is no tool named '{name}'."
+            return False, f"Error: there is no tool named '{name}'."
         # Looked up again here: a permission may change while a request is running.
         tool = self._allowed(self._tools).get(name)
         if tool is None:
-            return "The user has switched this ability off in Permissions. Tell them so."
+            return False, "The user has switched this ability off in Permissions. Tell them so."
         try:
             args = tool.validate(json.loads(function.get("arguments") or "{}"))
         except (json.JSONDecodeError, ToolError) as error:
-            return f"Error: {error}"
+            return False, f"Error: {error}"
 
         risk = tool.risk_for(args)
         if risk >= Risk.MEDIUM and not await self._confirm(name, args, risk):
             self._audit.record(self._device, name, args, "denied")
-            return "The user did not approve this action. Do not retry it."
+            return False, "The user did not approve this action. Do not retry it."
 
         await self._notify(name, args)
         self._audit.record(self._device, name, args, "started")
@@ -106,10 +137,10 @@ class Agent:
             result = await tool.run(args)
         except ToolError as error:
             self._audit.record(self._device, name, args, "failed")
-            return f"Error: {error}"
+            return False, f"Error: {error}"
         except Exception:
             log.exception("Tool %s crashed", name)
             self._audit.record(self._device, name, args, "failed")
-            return "Error: the tool failed unexpectedly."
+            return False, "Error: the tool failed unexpectedly."
         self._audit.record(self._device, name, args, "ok")
-        return result
+        return True, result

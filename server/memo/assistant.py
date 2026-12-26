@@ -111,6 +111,9 @@ class Assistant:
     def set_names(self, names: list[str]) -> None:
         self._names = names
 
+    def warm_up(self) -> None:
+        self._call(lambda: self._spawn(self._warm_up()))
+
     def new_conversation(self) -> None:
         self._call(self._agent.forget_conversation)
 
@@ -184,6 +187,12 @@ class Assistant:
 
     async def _notify(self, tool: str, args: Args) -> None:
         self._emit("action", tool=tool, args=args)
+
+    async def _warm_up(self) -> None:
+        try:
+            await self._agent.warm_up()
+        except LLMError:
+            log.warning("Could not warm up the model", exc_info=True)
 
     async def _work(self) -> None:
         while True:

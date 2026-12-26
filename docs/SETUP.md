@@ -43,6 +43,7 @@ To use Gemini instead of the local models, choose **Gemini** in Settings and ent
 - On Windows, closing the window keeps MeMo listening in the tray, next to the clock. Quit from the tray icon's menu. On Linux and macOS, minimize the window instead.
 - Every sentence near the microphone is transcribed to look for the name. With local models it stays on your computer; in online mode every sentence is sent to Gemini.
 - A sentence is sent after a short pause.
+- Simple commands (open a common app or site, volume, media keys, lock, the time) run without the AI model, so they are immediate.
 - Risky actions ask first: say "yes" or "no" (بله / نه), or answer on screen.
 - Nearby voices or a TV can be picked up as commands.
 - Executed actions are logged in `~/.memo/audit.log`; memories are in `~/.memo/memory.json`.

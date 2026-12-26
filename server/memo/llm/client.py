@@ -67,11 +67,14 @@ class LLMClient:
         messages: list[Message],
         tools: list[dict[str, Any]],
         model: str | None = None,
+        max_tokens: int = 0,
     ) -> Message:
         """Return the assistant message for the conversation."""
         body: dict[str, Any] = {"model": model or self._model, "messages": messages}
         if tools:
             body["tools"] = tools
+        if max_tokens:
+            body["max_tokens"] = max_tokens
         # The setting is chosen for the main model; other models keep their default.
         if self._thinking and body["model"] == self._model:
             body["reasoning_effort"] = self._thinking

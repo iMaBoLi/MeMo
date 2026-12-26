@@ -4,6 +4,7 @@ import asyncio
 import base64
 import io
 import logging
+import os
 import threading
 
 from memo.llm.client import LLMError
@@ -34,7 +35,11 @@ class LocalTranscriber:
                 from faster_whisper import WhisperModel
 
                 compute = "int8" if self._device == "cpu" else "int8_float16"
-                self._models[name] = WhisperModel(name, device=self._device, compute_type=compute)
+                # The library uses 4 threads; one per physical core is faster on big processors.
+                threads = max(4, (os.cpu_count() or 8) // 2)
+                self._models[name] = WhisperModel(
+                    name, device=self._device, compute_type=compute, cpu_threads=threads
+                )
             return self._models[name]
 
     def _run(self, wav: bytes, language: str) -> str:

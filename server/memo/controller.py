@@ -423,11 +423,11 @@ class Controller:
             self._engine = engine.Engine(
                 program, weights, vision, settings.data_dir / "engine.log", gpu
             )
-            self._engine.wait_until_ready()
-            base_url, api_key = f"{self._engine.url}/v1/", self._engine.api_key
             path = str(speech.folder(settings.data_dir))
             transcriber = LocalTranscriber(path, path, settings.stt_device)
-            transcriber.load(settings.language)
+            transcriber.load(settings.language)  # while the engine loads its model
+            self._engine.wait_until_ready()
+            base_url, api_key = f"{self._engine.url}/v1/", self._engine.api_key
         llm = LLMClient(
             base_url,
             api_key,
@@ -453,5 +453,7 @@ class Controller:
         )
         self._microphone = Microphone(self._assistant.recording, Segmenter())
         self._transcriber = transcriber
+        if settings.local:
+            self._assistant.warm_up()
         self._apply_preferences()
         self.listen(self._listening)
