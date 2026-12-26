@@ -132,3 +132,127 @@ def test_spreadsheet_changes_wait_until_saved(home, features):
     assert result.worksheets[0]._charts is not None
     assert "C1" in use(sheet, "compare", first="s.xlsx", second="t.xlsx")["output"]
     assert "SUM" in use(sheet, "explain", formula="=SUM(A1:A3)")["output"]
+
+
+def tone(path, seconds=4, rate=16000):
+    import numpy as np
+
+    from memo.features import media
+
+    t = np.arange(seconds * rate) / rate
+    data = (np.sin(2 * np.pi * 300 * t) * 8000 * ((t % 2) < 1)).astype(np.int16)
+    noise = np.random.default_rng(1).normal(0, 200, len(t)).astype(np.int16)
+    media.save_wav(path, data + noise)
+
+
+def video(path):
+    import av
+    import numpy as np
+
+    with av.open(str(path), "w") as out:
+        picture = out.add_stream("mpeg4", rate=10)
+        picture.width, picture.height, picture.pix_fmt = 64, 48, "yuv420p"
+        sound = out.add_stream("aac", rate=44100)
+        for n in range(20):
+            frame = av.VideoFrame.from_ndarray(np.full((48, 64, 3), n * 10, np.uint8), "rgb24")
+            out.mux(picture.encode(frame))
+        for n in range(86):
+            frame = av.AudioFrame.from_ndarray(np.zeros((1, 1024), np.float32), "fltp", "mono")
+            frame.sample_rate, frame.pts = 44100, n * 1024
+            out.mux(sound.encode(frame))
+        out.mux(picture.encode(None))
+        out.mux(sound.encode(None))
+
+
+def test_sound_and_video_are_cut_joined_and_cleaned(home, features):
+    from memo.features import media
+
+    tone(home / "a.wav")
+    video(home / "v.mp4")
+    studio = features["media"]
+    use(studio, "load", path="a.wav")
+    assert len(studio.spans) == 2 and studio.page()
+    cut = Path(use(studio, "cut", start=1, end=3)["output"])
+    assert media.info(cut)["seconds"] == pytest.approx(2, abs=0.1)
+    joined = Path(use(studio, "join", second="a.wav")["output"])
+    assert media.info(joined)["seconds"] == pytest.approx(8, abs=0.1)
+    clean = media.samples(Path(use(studio, "clean")["output"]))
+    before = media.samples(home / "a.wav")
+    assert abs(clean[20000:30000]).mean() < abs(before[20000:30000]).mean() * 0.6
+    mp3 = Path(use(studio, "extract")["output"])
+    assert media.info(mp3)["audio"]
+    out = call(features, "media_edit", path="v.mp4", action="cut", start=0, end=1)
+    made = media.info(home / "v-cut.mp4")
+    assert "v-cut" in out and made["video"] and made["seconds"] == pytest.approx(1, abs=0.25)
+
+
+def test_subtitles_are_read_retimed_and_written(home, features):
+    from memo.features import media
+
+    (home / "s.srt").write_text("1\n00:00:01,000 --> 00:00:02,500\nسلام\n")
+    made = use(features["media"], "retime", path="s.srt", shift="2", scale="1")["output"]
+    assert media.parse_srt(Path(made).read_text()) == [(3.0, 4.5, "سلام")]
+
+
+def test_a_recording_becomes_subtitles(home, features, monkeypatch):
+    tone(home / "a.wav")
+    studio = features["media"]
+    monkeypatch.setattr(studio, "hear", lambda data: f"{len(data) // 16000} second")
+    use(studio, "load", path="a.wav")
+    made = Path(use(studio, "subtitle")["output"]).read_text()
+    assert "00:00:00,000 -->" in made and "second" in made
+    assert len(use(studio, "clips", count=2, seconds=5)["output"].splitlines()) == 1
+
+
+def test_speech_is_written_with_the_system_voice(home, features):
+    from memo.system import tts
+
+    if not tts.available():
+        pytest.skip("no system voice")
+    made = use(features["media"], "speak", text="hello world", path="x.wav")["output"]
+    assert Path(made).stat().st_size > 2000
+
+
+def test_files_are_converted_singly_and_in_a_folder(home, features):
+    from PIL import Image
+
+    Image.new("RGBA", (400, 300), (255, 0, 0, 128)).save(home / "p.png")
+    (home / "d.csv").write_text("a,b\n1,2\n")
+    center = features["convert"]
+    use(center, "one", path="p.png", to="jpg", quality="low", height=100)
+    assert Image.open(home / "p.jpg").size == (133, 100)
+    assert "400×300" in use(center, "estimate", path="p.png", to="webp")["output"]
+    use(center, "one", path="d.csv", to="xlsx")
+    use(center, "add", name="Mine", to="webp", quality="high", height=0)
+    use(center, "preset", path="p.png", name="Mine")
+    assert (home / "p.webp").exists()
+    assert "1 files" in use(center, "many", folder=".", kind="png", to="bmp")["message"]
+    assert not center.run("one", {"path": "d.csv", "to": "mp3"})["ok"]
+
+
+def test_backups_are_encrypted_checked_compared_and_restored(home, features, monkeypatch):
+    from memo.settings import config
+
+    base = config.data_folder()
+    (base / "data").mkdir(parents=True, exist_ok=True)
+    (base / "data" / "memory.json").write_text('["old"]')
+    (base / "data" / "tasks.json").write_text("[]")
+    center = features["backup"]
+    use(center, "password", password="correct horse")
+    path = Path(use(center, "now")["output"])
+    assert path.suffix == ".memobak" and b"memory" not in path.read_bytes()
+    (base / "data" / "memory.json").write_text('["new"]')
+    args = {"name": path.name, "password": "correct horse"}
+    assert not center.run("check", {**args, "password": "wrong password"})["ok"]
+    assert "intact" in use(center, "check", **args)["message"]
+    assert "changed: data/memory.json" in use(center, "compare", **args)["output"]
+    use(center, "restore", **args, part1=True)
+    assert (base / "data" / "memory.json").read_text() == '["old"]'
+    broken = bytearray(path.read_bytes())
+    broken[-1] ^= 1
+    path.write_bytes(bytes(broken))
+    assert not center.run("check", args)["ok"]
+    use(center, "setup", every="daily", keep=2, part0=True, part1=True)
+    for _ in range(3):
+        center.create()
+    assert len(center.found()) == 2 and center.page()

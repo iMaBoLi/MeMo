@@ -103,6 +103,10 @@ GROUPS = (
           ("create_document", "convert_document", "compare_documents", "create_presentation")),
     Group("data", "Data and spreadsheets", "Analyze data files and edit copies of Excel files",
           ("analyze_data", "check_spreadsheet", "edit_spreadsheet",)),
+    Group("media", "Audio and video", "Cut and join recordings, and speak text into files",
+          ("media_edit", "speak_to_file",)),
+    Group("convert", "File conversion and backup", "Make converted copies and backups",
+          ("convert_file", "backup_now",)),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )

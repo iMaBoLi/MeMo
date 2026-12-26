@@ -5,8 +5,10 @@ from memo.features import (
     analysis,
     appearance,
     appsense,
+    backup,
     browser,
     clipboard,
+    conversion,
     developer,
     diagnostics,
     doctor,
@@ -15,6 +17,7 @@ from memo.features import (
     focus,
     knowledge,
     launcher,
+    mediastudio,
     meeting,
     mission,
     notices,
@@ -47,4 +50,7 @@ FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, s
             appearance.Appearance, reports.Reports,
             documents.Documents, presentations.Presentations,
             analysis.Analysis,
-            spreadsheet.Spreadsheet)
+            spreadsheet.Spreadsheet,
+            mediastudio.MediaStudio,
+            conversion.Conversion,
+            backup.BackupCenter)
