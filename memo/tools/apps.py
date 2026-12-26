@@ -68,6 +68,7 @@ TOOLS = [
         obj(["name"], name={"type": "string"}),
         app_risk,
         open_app,
+        parallel=True,
     ),
     Tool(
         "open_url",
@@ -75,5 +76,6 @@ TOOLS = [
         obj(["url"], url={"type": "string"}),
         Risk.LOW,
         open_url,
+        parallel=True,
     ),
 ]

@@ -145,6 +145,14 @@ class Assistant:
     def stop(self) -> None:
         self._call(self._stop)
 
+    @property
+    def resumable(self) -> bool:
+        """Whether an interrupted task can be taken up again."""
+        return self._agent.resumable
+
+    def resume(self) -> None:
+        self.command("ادامه بده" if self.language == "Persian" else "continue")
+
     def close(self) -> None:
         self._call(self._shut_down)
 

@@ -179,6 +179,7 @@ function render() {
     $("progress-text").textContent = phase === "loading" ? "This can take a minute." : "";
   }
   state.events.forEach(handle);
+  $("resume").hidden = !state.resumable || working;
   renderImport();
   renderFetch();
   renderOrb();
@@ -726,6 +727,7 @@ $("deny").onclick = () => answer(false);
 $("confirm").oncancel = () => api.answer(confirmId, false);
 $("orb").onclick = () => api.listen(!state.listening);
 $("stop").onclick = () => api.stop();
+$("resume").onclick = () => api.resume();
 $("compose").onsubmit = (event) => {
   event.preventDefault();
   const text = $("text").value.trim();

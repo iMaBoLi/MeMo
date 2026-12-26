@@ -132,6 +132,7 @@ class Controller:
             "listening": self._listening and self._microphone is not None,
             "level": self._microphone.level if self._microphone else 0.0,
             "awake": self._assistant.awake if self._assistant else False,
+            "resumable": self._assistant.resumable if self._assistant else False,
             "settings": {
                 "ai": "local" if settings.local else "gemini",
                 "model": settings.local_model,
@@ -402,6 +403,10 @@ class Controller:
     def stop(self) -> None:
         if self._assistant:
             self._assistant.stop()
+
+    def resume(self) -> None:
+        if self._assistant:
+            self._assistant.resume()
 
     def listen(self, on: bool) -> None:
         self._listening = bool(on)

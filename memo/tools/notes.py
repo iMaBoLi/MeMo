@@ -34,5 +34,5 @@ def note_tools(path: Path) -> list[Tool]:
             Risk.LOW,
             add_note,
         ),
-        Tool("read_notes", "Read the latest notes.", obj(), Risk.LOW, read_notes),
+        Tool("read_notes", "Read the latest notes.", obj(), Risk.LOW, read_notes, parallel=True),
     ]

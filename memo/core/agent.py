@@ -6,7 +6,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from memo.ai.client import LLMClient, Message
+from memo.ai.client import LLMClient, LLMError, Message
 from memo.commands import instant
 from memo.core.audit import AuditLog
 from memo.tools import control, watch
@@ -31,12 +31,38 @@ SYSTEM_PROMPT = (
     "Reply with one short sentence, in the language the user spoke."
 )
 
+# Said (or sent by the Continue button) to take up a task that was interrupted.
+RESUME = {"continue", "resume", "carry on", "go on", "ادامه", "ادامه بده", "ادامه بده کار را"}
+RESUME_REQUEST = (
+    "Continue the unfinished task from where it stopped. "
+    "Check first what is already done, and do not repeat it."
+)
+
 Confirm = Callable[[str, Args, Risk], Awaitable[bool]]
 Notify = Callable[[str, Args], Awaitable[None]]
 
 
 def _seen(turn: list[Message]) -> bool:
     return any(isinstance(message.get("content"), list) for message in turn)
+
+
+def _is_persian(text: str) -> bool:
+    return any("\u0600" <= letter <= "\u06ff" for letter in text)
+
+
+def _asks_to_resume(text: str) -> bool:
+    words = text.lower().replace("\u200c", " ").strip(" .!؟?،,")
+    return " ".join(words.split()) in RESUME
+
+
+def _answer_open_calls(turn: list[Message]) -> None:
+    """Give every tool call a result: providers reject a history where one has none."""
+    answered = {message.get("tool_call_id") for message in turn if message["role"] == "tool"}
+    for message in list(turn):
+        for call in message.get("tool_calls") or []:
+            if call.get("id") not in answered:
+                result = "Interrupted. It may or may not have happened."
+                turn.append({"role": "tool", "tool_call_id": call.get("id"), "content": result})
 
 
 def _forget_pictures(turn: list[Message]) -> None:
@@ -73,23 +99,60 @@ class Agent:
         self._facts = facts
         self._allowed = allowed  # applies the permissions the user has set now
         self._turns: list[list[Message]] = []
+        self._paused: list[Message] | None = None  # an interrupted task, to go on with
+
+    @property
+    def resumable(self) -> bool:
+        return self._paused is not None
 
     def forget_conversation(self) -> None:
         self._turns = []
+        self._paused = None
 
     async def handle(self, text: str) -> str:
         """Carry out one spoken request and return the reply."""
         control.reset_monitor()
         self._shown = None
+        if self._paused and _asks_to_resume(text):
+            turn = [*self._paused, {"role": "user", "content": RESUME_REQUEST}]
+            self._paused = None
+            return await self._carry_out(turn, _is_persian(text))
         if steps := self._routines(text):
             return await self._run_routine(text, steps)
         if (quick := instant.match(text, current_os())) and quick.tool in self._tools:
             return await self._instantly(text, quick)
-        system = self._system_message()
-        history = [message for turn in self._turns for message in turn]
         # A turn joins the history only once complete, so a cancelled request never
         # leaves a tool call without its result (providers reject such histories).
-        turn: list[Message] = [{"role": "user", "content": text}]
+        return await self._carry_out([{"role": "user", "content": text}], _is_persian(text))
+
+    async def _carry_out(self, turn: list[Message], persian: bool) -> str:
+        """Run the model and its tools until it replies; keep the task if interrupted."""
+        try:
+            reply = await self._steps(turn)
+        except control.Stopped:
+            self._pause(turn)
+            return "متوقف شد." if persian else "Stopped."
+        except (asyncio.CancelledError, LLMError):
+            self._pause(turn)
+            raise
+        if reply is not None:
+            return reply
+        self._pause(turn)
+        if persian:
+            return "بعد از چند قدم مکث کردم. برای ادامه بگویید «ادامه بده»."
+        return "I paused after many steps. Say «continue» to go on."
+
+    def _pause(self, turn: list[Message]) -> None:
+        if not any(message.get("tool_calls") for message in turn):
+            return  # nothing was done yet: saying it again is just as good
+        _answer_open_calls(turn)
+        _forget_pictures(turn)
+        self._paused = turn
+
+    async def _steps(self, turn: list[Message]) -> str | None:
+        """The reply, or None when the step limit is reached first."""
+        system = self._system_message()
+        history = [message for kept in self._turns for message in kept]
         schemas = self._schemas()
 
         for _ in range(MAX_STEPS):
@@ -103,20 +166,45 @@ class Agent:
                 self._keep(turn)
                 return message["content"] or "Done."
             look = False
-            for call in calls:
-                function = call.get("function") or {}
-                try:
-                    ok, result = await self._execute(function)
-                except control.Stopped:
-                    return "Stopped."
-                turn.append({"role": "tool", "tool_call_id": call.get("id"), "content": result})
-                name = function.get("name")
-                # After opening something the screen matters only if it is being operated.
-                if ok and name in control.SEEING:
-                    look = look or name not in ("open_app", "open_url") or _seen(turn)
+            for batch in self._batches(calls):
+                done = await asyncio.gather(
+                    *(self._execute(call.get("function") or {}) for call in batch)
+                )
+                for call, (ok, result) in zip(batch, done, strict=True):
+                    turn.append(
+                        {"role": "tool", "tool_call_id": call.get("id"), "content": result}
+                    )
+                    name = (call.get("function") or {}).get("name")
+                    # After opening something the screen matters only if it is being operated.
+                    if ok and name in control.SEEING:
+                        look = look or name not in ("open_app", "open_url") or _seen(turn)
             if look:
                 await self._show_screen(turn)
-        return "I stopped because the request needed too many steps."
+        return None
+
+    def _batches(self, calls: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+        """Neighbouring independent calls go together; any other runs alone, in order."""
+        batches: list[list[dict[str, Any]]] = []
+        together = False
+        for call in calls:
+            independent = self._independent(call.get("function") or {})
+            if independent and together:
+                batches[-1].append(call)
+            else:
+                batches.append([call])
+            together = independent
+        return batches
+
+    def _independent(self, function: dict[str, Any]) -> bool:
+        tool = self._allowed(self._tools).get(str(function.get("name")))
+        if not tool or not tool.parallel:
+            return False
+        try:
+            args = tool.validate(json.loads(function.get("arguments") or "{}"))
+        except (json.JSONDecodeError, ToolError):
+            return False
+        # Anything that asks first runs alone, so there is one question at a time.
+        return tool.risk_for(args) == Risk.LOW
 
     async def _show_screen(self, turn: list[Message]) -> None:
         """Add a picture of the screen as it is now; older pictures are dropped."""
@@ -183,7 +271,7 @@ class Agent:
         for name, args in steps:  # each one passes the same permission checks
             ok, _ = await self._execute({"name": name, "arguments": json.dumps(args)})
             failed += not ok
-        persian = any("\u0600" <= letter <= "\u06ff" for letter in text)
+        persian = _is_persian(text)
         if failed:
             count = f"{failed} of {len(steps)}"
             reply = f"{failed} مورد انجام نشد." if persian else f"{count} steps did not work."

@@ -125,6 +125,7 @@ TOOLS = [
         obj(["path"], path=_PATH),
         Risk.LOW,
         list_folder,
+        parallel=True,
     ),
     Tool("read_file", "Read a text file.", obj(["path"], path=_PATH), Risk.MEDIUM, read_file),
     Tool(
@@ -147,5 +148,6 @@ TOOLS = [
         obj(["query"], query={"type": "string"}),
         Risk.LOW,
         search_files,
+        parallel=True,
     ),
 ]

@@ -59,7 +59,7 @@ def test_permissions(tmp_path, risk, approve, runs, asks):
 def test_unknown_tool_and_step_limit(tmp_path):
     llm = FakeLLM(*[tool_call("nope", {}) for _ in range(MAX_STEPS)])
     reply, ran, _ = run_agent(tmp_path, Risk.LOW, True, llm)
-    assert "too many steps" in reply and not ran
+    assert "paused" in reply and not ran
 
 
 def test_redaction():
@@ -121,3 +121,77 @@ def test_next_key_is_used_when_one_fails(status, text):
     for _ in range(2):
         assert asyncio.run(llm.complete([], []))["content"] == "hi"
     assert used == ["a", "b", "b"]  # stays on the key that works
+
+
+def calls(*names):
+    return {
+        "content": None,
+        "tool_calls": [
+            {"id": str(i), "type": "function", "function": {"name": name, "arguments": "{}"}}
+            for i, name in enumerate(names)
+        ],
+    }
+
+
+def make_agent(tmp_path, llm, tools):
+    async def yes(*args):
+        return True
+
+    return Agent(llm, tools, AuditLog(tmp_path / "log"), "computer", yes, yes)
+
+
+def test_independent_tools_run_together_and_others_in_order(tmp_path):
+    events = []
+
+    def tool(name, parallel):
+        async def run(args):
+            events.append(f"start {name}")
+            await asyncio.sleep(0.01)
+            events.append(f"end {name}")
+            return name
+
+        return Tool(name, "test", obj(), Risk.LOW, run, parallel=parallel)
+
+    tools = {"a": tool("a", True), "b": tool("b", True), "c": tool("c", False)}
+    llm = FakeLLM(calls("a", "b", "c"), {"content": "ok"})
+    assert asyncio.run(make_agent(tmp_path, llm, tools).handle("do it")) == "ok"
+    assert events == ["start a", "start b", "end a", "end b", "start c", "end c"]
+    assert [m["content"] for m in llm.seen[-1] if m["role"] == "tool"] == ["a", "b", "c"]
+
+
+def test_a_stopped_task_can_be_continued(tmp_path):
+    started = []
+
+    async def slow(args):
+        started.append(True)
+        await asyncio.sleep(10)
+
+    tools = {"slow": Tool("slow", "test", obj(), Risk.LOW, slow)}
+    llm = FakeLLM(calls("slow"), {"content": "finished"})
+    agent = make_agent(tmp_path, llm, tools)
+
+    async def scenario():
+        task = asyncio.create_task(agent.handle("big job"))
+        while not started:
+            await asyncio.sleep(0.001)
+        task.cancel()
+        await asyncio.wait([task])
+        assert agent.resumable
+        return await agent.handle("ادامه بده.")
+
+    assert asyncio.run(scenario()) == "finished"
+    assert not agent.resumable
+    resumed = llm.seen[-1]
+    assert [m["role"] for m in resumed[1:5]] == ["user", "assistant", "tool", "user"]
+    assert "Interrupted" in resumed[3]["content"]
+
+
+def test_the_step_limit_pauses_the_task(tmp_path):
+    async def run(args):
+        return "ok"
+
+    tools = {"act": Tool("act", "test", obj(), Risk.LOW, run)}
+    llm = FakeLLM(*[calls("act") for _ in range(MAX_STEPS)], {"content": "all done"})
+    agent = make_agent(tmp_path, llm, tools)
+    assert "continue" in asyncio.run(agent.handle("long job"))
+    assert asyncio.run(agent.handle("continue")) == "all done"

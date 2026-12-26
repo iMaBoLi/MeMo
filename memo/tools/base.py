@@ -28,6 +28,7 @@ class Tool:
     parameters: dict[str, Any]
     risk: Risk | Callable[[Args], Risk]
     run: Callable[[Args], Awaitable[str]]
+    parallel: bool = False  # changes nothing another call depends on, so may run alongside
 
     def risk_for(self, args: Args) -> Risk:
         return self.risk if isinstance(self.risk, Risk) else self.risk(args)

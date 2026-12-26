@@ -72,7 +72,7 @@ TOOLS = [
         Risk.LOW,
         set_volume,
     ),
-    Tool("system_info", "Get the operating system and local time.", obj(), Risk.LOW, system_info),
+    Tool("system_info", "Get the operating system and local time.", obj(), Risk.LOW, system_info, parallel=True),
     Tool("lock_screen", "Lock the computer's screen.", obj(), Risk.LOW, lock_screen),
     Tool(
         "power",
