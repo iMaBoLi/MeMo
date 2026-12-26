@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 196" width="880" height="196" role="img" aria-label="Requests travel to Gemini and answers come back">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c6cff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+<style>
+text { font-family: "Google Sans", "Segoe UI", Ubuntu, Arial, sans-serif; fill: #eef1f8; font-size: 15px; }
+.fa { font-family: Vazirmatn, "Segoe UI", Tahoma, sans-serif; }
+.m { fill: #8b93a7; font-size: 13px; }
+.b { font-weight: 700; }
+.c { fill: #171c28; stroke: #2a3246; stroke-width: 1.5; }
+.o { transform-box: fill-box; transform-origin: center; }
+.up{opacity:0;animation:up 2.4s linear infinite}@keyframes up{0%{opacity:0}10%,90%{opacity:1}100%{opacity:0;transform:translateX(378px)}}.dn{opacity:0;animation:dn 2.4s linear infinite}@keyframes dn{0%{opacity:0}10%,90%{opacity:1}100%{opacity:0;transform:translateX(-378px)}}.cl{animation:cl 4s ease-in-out infinite}@keyframes cl{50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<rect width="880" height="196" rx="20" fill="#0e1016"/>
+<rect x="80" y="62" width="130" height="82" rx="14" class="c" /><rect x="98" y="78" width="94" height="48" rx="6" fill="url(#g)"/><text x="145" y="172" class="m" text-anchor="middle" >Your computer</text><g class="cl"><path d="M668 140a38 38 0 0 1-2-76 52 52 0 0 1 98-8 40 40 0 0 1 2 84z" class="c"/><text x="718" y="112" class="b" text-anchor="middle" >Gemini</text></g><path d="M222 86H612M222 122H612" stroke="#2a3246" stroke-width="2" stroke-dasharray="4 8"/><circle class="up" cx="228" cy="86" r="6" fill="#22d3ee" style="animation-delay:0.0s"/><circle class="dn" cx="606" cy="122" r="6" fill="#7c6cff" style="animation-delay:0.4s"/><circle class="up" cx="228" cy="86" r="6" fill="#22d3ee" style="animation-delay:0.8s"/><circle class="dn" cx="606" cy="122" r="6" fill="#7c6cff" style="animation-delay:1.2000000000000002s"/><circle class="up" cx="228" cy="86" r="6" fill="#22d3ee" style="animation-delay:1.6s"/><circle class="dn" cx="606" cy="122" r="6" fill="#7c6cff" style="animation-delay:2.0s"/><text x="418" y="68" class="m" text-anchor="middle" >request</text><text x="418" y="150" class="m" text-anchor="middle" >answer</text><text x="718" y="172" class="m" text-anchor="middle" >Optional: needs an API key</text>
+</svg>

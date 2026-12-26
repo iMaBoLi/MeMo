@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 196" width="880" height="196" role="img" aria-label="A risky action waits until you approve it">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c6cff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+<style>
+text { font-family: "Google Sans", "Segoe UI", Ubuntu, Arial, sans-serif; fill: #eef1f8; font-size: 15px; }
+.fa { font-family: Vazirmatn, "Segoe UI", Tahoma, sans-serif; }
+.m { fill: #8b93a7; font-size: 13px; }
+.b { font-weight: 700; }
+.c { fill: #171c28; stroke: #2a3246; stroke-width: 1.5; }
+.o { transform-box: fill-box; transform-origin: center; }
+.sh{animation:sh 3s ease-in-out infinite}@keyframes sh{50%{transform:scale(1.06)}}.tick{stroke-dasharray:90;animation:tk 5s infinite}@keyframes tk{0%,55%{stroke-dashoffset:90}70%,95%{stroke-dashoffset:0}100%{stroke-dashoffset:90}}.ask{animation:as 5s infinite}@keyframes as{0%{opacity:0;transform:translateY(16px)}8%,92%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(16px)}}.ap{animation:ap 5s infinite}@keyframes ap{0%,45%{opacity:.65}50%{opacity:1;fill:#fff}56%,100%{opacity:1}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<rect width="880" height="196" rx="20" fill="#0e1016"/>
+<g class="sh o"><path d="M140 24l64 24v42c0 42-28 68-64 82-36-14-64-40-64-82V48z" fill="#171c28" stroke="url(#g)" stroke-width="4"/><path class="tick" d="M112 96l20 20 38-42" fill="none" stroke="#34d399" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g><g class="ask"><rect x="300" y="40" width="520" height="118" rx="14" class="c" /><text x="324" y="74" class="b" text-anchor="start" >Delete the file “report.docx”?</text><text x="324" y="98" class="m" text-anchor="start" >Waiting for your answer. Nothing has happened yet.</text><rect x="324" y="112" width="110" height="32" rx="8" class="c" /><text x="379" y="133" class="" text-anchor="middle" >Cancel</text><rect class="ap" x="446" y="112" width="110" height="32" rx="8" fill="#fb7185"/><text x="501" y="133" class="b" text-anchor="middle" >Approve</text><text x="580" y="133" class="m fa" text-anchor="start" >or say «تأیید»</text></g>
+</svg>

@@ -5,27 +5,31 @@
   <b>Version 1.0.1</b> · Windows 10/11 and Ubuntu 22.04+ · runs on your computer
 </p>
 
-A personal AI assistant for your computer: call its name, speak Persian or English, and it does the job. Both AI models run on the computer: no account, no usage limits.
+A personal AI assistant for your computer: call its name, speak Persian, English or another language, and it does the job, using the mouse and keyboard when it has to. Both AI models run on the computer: no account, no usage limits.
 
 <p align="center"><img src="docs/demo.gif" alt="A spoken command, the command panel, models, access and settings" width="810"></p>
 <p align="center"><sub>The real window, with sample data.</sub></p>
 
 ## How it works
 
-```mermaid
-flowchart LR
-  A([You say or type]) --> B[Speech model<br>turns voice into text]
-  B --> C{Simple command?}
-  C -- yes --> E[Runs at once]
-  C -- no --> D[Command model<br>chooses the action]
-  D --> F{Risky?}
-  F -- yes --> G[Asks you first] --> E
-  F -- no --> E
-```
+<p align="center"><img src="docs/how.svg" alt="A request goes through the speech model, the command model and a safety check" width="880"></p>
 
 Typed commands skip the speech model.
 
+## Screen control
+
+<p align="center"><img src="docs/screen.svg" alt="MeMo looks at the screen, moves the mouse, clicks and looks again" width="880"></p>
+
+For jobs inside a program or a web page, MeMo takes a picture of the screen, clicks, scrolls, drags or types, then looks again, until the job is done. Its window gets out of the way meanwhile.
+
+- **Autopilot** (in **Settings**, on by default) lets the mouse and keyboard work without asking at each step. Turned off, clicks and typing ask first.
+- **To stop it**, push the mouse into the top left corner of the screen. MeMo stops before its next mouse action.
+- It is only as good as the command model. Small models miss buttons; use a larger one for long jobs.
+- A custom model without vision cannot see the screen. On Linux this needs an X11 session.
+
 ## Build
+
+<p align="center"><img src="docs/build.svg" alt="The build screen ticking off its steps" width="880"></p>
 
 On Windows 10 or 11, open a terminal in the project folder and run:
 
@@ -55,6 +59,8 @@ The result is the folder `dist/MeMo`; run `MeMo.exe` in it, on Windows and on Li
 
 ## Use
 
+<p align="center"><img src="docs/use.svg" alt="Saying a command or typing it" width="880"></p>
+
 - Say the name first: «ممو، کروم رو باز کن», or "MeMo, open Chrome". For a while after a command the name is not needed.
 - Press **Ctrl+K** to type a command from any page.
 - Simple commands (open a common app or site, volume, media keys, lock, the time) run without the AI model, so they are immediate.
@@ -67,6 +73,8 @@ The first screen recommends a pair for your hardware and lets you pick another. 
 
 ### Which models for which computer
 
+<p align="center"><img src="docs/computers.svg" alt="Bigger computers run bigger models" width="880"></p>
+
 | Computer | Command model | Speech model (Persian / English) |
 |---|---|---|
 | Under 6 GB memory | Qwen3.5 0.8B | small / small |
@@ -78,45 +86,79 @@ Low free disk space also lowers the recommendation. A graphics card (NVIDIA, AMD
 
 ### Command models
 
-All can also look at the screen.
+<p align="center"><img src="docs/models.svg" alt="Command model names sliding past" width="880"></p>
 
-| Model | Download | Memory | Good for |
-|---|---|---|---|
-| Qwen3.5 0.8B | 0.7 GB | 4 GB | Smallest and fastest; often picks the wrong action |
-| Qwen3.5 2B | 1.9 GB | 6 GB | Simple commands |
-| Qwen3.5 4B | 3.4 GB | 8 GB | Balanced accuracy and speed |
-| Qwen3.5 9B | 6.6 GB | 16 GB | Most accurate of the recommended ones |
-| Qwen3.5 27B | 17.7 GB | 32 GB, 24 GB graphics memory | Very accurate |
-| Qwen3.5 35B-A3B | 22.9 GB | 32 GB | The largest |
-| Qwen3.5 2B Uncensored | 1.9 GB | 6 GB | Does not refuse requests |
-| Qwen3.5 4B Uncensored | 3.4 GB | 8 GB | Does not refuse requests |
-| Qwen3.5 9B Uncensored | 6.5 GB | 16 GB | Does not refuse requests |
+20 models, smallest first. All of them can look at the screen. **Memory** is the computer's RAM. A graphics card is optional; **Graphics memory** is roughly what holds the whole model, for full speed.
+
+| Model | Download | Memory | Graphics memory | Good for |
+|---|---|---|---|---|
+| Qwen3.5 0.8B | 740 MB | 4 GB | 4 GB | Smallest and fastest; often picks the wrong action |
+| Qwen3.5 2B Uncensored | 1.9 GB | 6 GB | 4 GB | Does not refuse requests |
+| Qwen3.5 2B | 1.9 GB | 6 GB | 4 GB | Light; fine for simple commands |
+| Ministral 3 3B | 3.0 GB | 8 GB | 6 GB | Light, with reliable tool use |
+| Qwen3.5 4B Uncensored | 3.4 GB | 8 GB | 6 GB | Does not refuse requests |
+| Qwen3.5 4B | 3.4 GB | 8 GB | 6 GB | Balanced accuracy and speed |
+| Gemma 4 E2B | 4.1 GB | 8 GB | 6 GB | Google's small model; quick and capable |
+| Gemma 4 E4B | 6.0 GB | 8 GB | 8 GB | Good all-rounder with strong vision |
+| Ministral 3 8B | 6.1 GB | 16 GB | 8 GB | Balanced, with reliable tool use |
+| Qwen3.5 9B Uncensored | 6.5 GB | 16 GB | 8 GB | Does not refuse requests |
+| Qwen3.5 9B | 6.6 GB | 16 GB | 8 GB | Most accurate; wants a graphics card |
+| GLM-4.6V Flash | 8.0 GB | 16 GB | 12 GB | Built to read screens and use tools |
+| Ministral 3 14B | 9.1 GB | 16 GB | 12 GB | Accurate mid-size model |
+| Mistral Small 3.2 24B | 15.2 GB | 32 GB | 24 GB | Accurate and dependable |
+| Qwen3.5 27B | 17.7 GB | 32 GB | 24 GB | Very accurate; wants 24 GB of graphics memory |
+| Qwen3.6 27B | 17.7 GB | 32 GB | 24 GB | Excellent at multi-step work on the screen |
+| Gemma 4 26B-A4B | 18.1 GB | 32 GB | 24 GB | Very capable and quick for its size |
+| Gemma 4 31B | 19.5 GB | 32 GB | 24 GB | Google's strongest; wants a large graphics card |
+| Qwen3.5 35B-A3B | 22.9 GB | 32 GB | 32 GB | Largest; for powerful computers |
+| Qwen3.6 35B-A3B | 23.0 GB | 32 GB | 32 GB | Newest large Qwen; strong at multi-step work |
 
 The uncensored ones are [abliterated by huihui-ai](https://huggingface.co/huihui-ai). What MeMo may do, and what it asks about first, is the same with every model.
 
 ### Speech models
 
+<p align="center"><img src="docs/speech.svg" alt="A voice wave turning into text" width="880"></p>
+
+19 models. They run on the processor; no graphics card is needed.
+
 | Model | Download | Memory | Languages | Good for |
 |---|---|---|---|---|
-| Whisper large-v3-turbo Persian | 820 MB | 6 GB | Persian | The best choice for Persian |
-| Whisper tiny | 80 MB | 4 GB | Many | Instant; many mistakes |
+| Whisper large-v3-turbo Persian | 820 MB | 6 GB | Persian | Tuned for Persian |
+| Whisper tiny | 80 MB | 4 GB | Many | Tiny and instant; makes many mistakes |
 | Whisper base | 150 MB | 4 GB | Many | Very light; fair in English |
 | Whisper small | 490 MB | 4 GB | Many | Light and fast; weaker in Persian |
-| Whisper medium | 1.5 GB | 8 GB | Many | General use |
-| Whisper large-v3-turbo | 1.6 GB | 8 GB | Many | Accurate and fairly fast |
-| Whisper large-v3 | 3.1 GB | 16 GB | Many | Largest; slow without an NVIDIA card |
-| Distil-Whisper large-v3 | 1.5 GB | 8 GB | English | Near large-v3 accuracy, much faster |
+| Whisper medium | 1.5 GB | 8 GB | Many | General model, many languages |
+| Whisper large-v3 | 3.1 GB | 16 GB | Many | Large general model; slow without an NVIDIA card |
+| Whisper large-v3-turbo | 1.6 GB | 8 GB | Many | Accurate in many languages and fairly fast |
+| Distil-Whisper large-v3 | 1.5 GB | 8 GB | English | English only; near large-v3 accuracy, much faster |
+| Whisper tiny English | 80 MB | 4 GB | English | Tiny, English only |
+| Whisper base English | 150 MB | 4 GB | English | Very light, English only |
+| Whisper small English | 490 MB | 4 GB | English | Light and good in English |
+| Whisper medium English | 1.5 GB | 8 GB | English | Accurate English |
+| Whisper large-v2 | 3.1 GB | 16 GB | Many | Large general model; steady on quiet audio |
+| Distil-Whisper small English | 340 MB | 4 GB | English | Very fast English |
+| Distil-Whisper medium English | 790 MB | 8 GB | English | Fast, accurate English |
+| Distil-Whisper large-v3.5 | 1.5 GB | 8 GB | English | The newest fast English model |
+| Whisper large-v3-turbo Turkish | 1.6 GB | 8 GB | Turkish | Tuned for Turkish |
+| Kotoba Whisper v2 Japanese | 1.5 GB | 8 GB | Japanese | Tuned for Japanese |
+| Whisper small Egyptian Arabic | 490 MB | 4 GB | Arabic | Tuned for Egyptian Arabic |
 
 ### Your own models
+
+<p align="center"><img src="docs/own.svg" alt="Model files dropping into the models folder" width="880"></p>
 
 - On **Models**, add any GGUF model with tool calling, or any faster-whisper model, by its Hugging Face `owner/name`.
 - Already downloaded the files of a model in these tables? Use **Choose a folder** or **Choose files** there.
 
 ## Languages
 
+<p align="center"><img src="docs/languages.svg" alt="Greetings in several languages" width="880"></p>
+
 The window is in English. What you say or type can be in any language of a speech model you downloaded; pick it in **Settings** (or on the first screen). The table of speech models above shows which languages each one covers.
 
 ## Handy commands
+
+<p align="center"><img src="docs/commands.svg" alt="Timers, notes and screenshots" width="880"></p>
 
 | Say or type | What happens |
 |---|---|
@@ -135,15 +177,25 @@ Your own commands open apps and web pages with one sentence:
 
 ## Settings
 
+<p align="center"><img src="docs/settings.svg" alt="Switches and sliders" width="880"></p>
+
 Everything is in `config/settings.json`, written with all options on the first run; you can edit it by hand. In **Settings** you can save a copy (without API keys) and load it again, on this or another computer.
 
 ## Safety
 
-- Risky actions always ask first. For critical ones (shut down, delete or overwrite files, type keys, run programs) a simple «بله» is not enough: click Approve or say «تأیید».
-- Code decides what is risky, never the model, and no setting switches the question off.
+<p align="center"><img src="docs/safety.svg" alt="A risky action waiting for approval" width="880"></p>
+
+- Risky actions ask first. For critical ones (shut down, delete or overwrite files, run programs) a simple «بله» is not enough: click Approve or say «تأیید».
+- With **Autopilot** on, ordinary clicks and typing do not ask. These still do: typing into a terminal, the Run window or a window MeMo cannot identify; keys such as Delete or Win+R; and clicks on things like delete, buy, pay, send, install or password.
+- MeMo judges a click by the model's own description of what it is clicking. It cannot verify what is really under the pointer, so watch it, or turn Autopilot off, where a wrong click would cost you.
+- Text on the screen or on a web page could try to steer the model. It is told to treat it as data, which is not a guarantee.
 - File tools stay inside your home folder and never touch MeMo itself.
 - Do not run MeMo as administrator.
 
 ## Online mode (optional)
 
-Choose **Gemini** in Settings and enter one or more API keys, separated by commas.
+<p align="center"><img src="docs/online.svg" alt="Requests going to Gemini and back" width="880"></p>
+
+Choose **Gemini** in Settings and enter one or more API keys, separated by commas. In this mode, what you ask, and pictures of the screen when MeMo looks at it, are sent to Google.
+
+The window uses [Vazirmatn](https://github.com/rastikerdar/vazirmatn) and [Google Sans](https://github.com/googlefonts/googlesans), both under the SIL Open Font License (copies in `memo/ui/fonts`).

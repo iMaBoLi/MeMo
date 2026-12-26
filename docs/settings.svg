@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 196" width="880" height="196" role="img" aria-label="Switches and sliders">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c6cff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+<style>
+text { font-family: "Google Sans", "Segoe UI", Ubuntu, Arial, sans-serif; fill: #eef1f8; font-size: 15px; }
+.fa { font-family: Vazirmatn, "Segoe UI", Tahoma, sans-serif; }
+.m { fill: #8b93a7; font-size: 13px; }
+.b { font-weight: 700; }
+.c { fill: #171c28; stroke: #2a3246; stroke-width: 1.5; }
+.o { transform-box: fill-box; transform-origin: center; }
+.g1{animation:g1 8s linear infinite}@keyframes g1{to{transform:rotate(360deg)}}.g2{animation:g2 5.3s linear infinite}@keyframes g2{to{transform:rotate(-360deg)}}.tr{animation:tr 4s infinite}@keyframes tr{0%,40%{fill:#2a3246}50%,90%{fill:#7c6cff}100%{fill:#2a3246}}.kn{animation:kn 4s infinite}@keyframes kn{0%,40%{transform:translateX(0)}50%,90%{transform:translateX(24px)}100%{transform:translateX(0)}}.sl{animation:sl 5s ease-in-out infinite}@keyframes sl{50%{transform:translateX(190px)}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<rect width="880" height="196" rx="20" fill="#0e1016"/>
+<g class="g1 o"><circle cx="120" cy="90" r="42" fill="none" stroke="url(#g)" stroke-width="12" stroke-dasharray="16.49"/><circle cx="120" cy="90" r="33" fill="#171c28" stroke="url(#g)" stroke-width="5"/></g><g class="g2 o"><circle cx="192" cy="132" r="28" fill="none" stroke="url(#g)" stroke-width="12" stroke-dasharray="11.00"/><circle cx="192" cy="132" r="19" fill="#171c28" stroke="url(#g)" stroke-width="5"/></g><rect x="290" y="30" width="270" height="40" rx="10" class="c" /><text x="308" y="56" class="" text-anchor="start" >Autopilot</text><rect class="tr" x="498" y="39" width="46" height="22" rx="11" style="animation-delay:0.0s"/><circle class="kn" cx="509" cy="50" r="8" fill="#fff" style="animation-delay:0.0s"/><rect x="290" y="82" width="270" height="40" rx="10" class="c" /><text x="308" y="108" class="" text-anchor="start" >Wake word</text><rect class="tr" x="498" y="91" width="46" height="22" rx="11" style="animation-delay:-0.8s"/><circle class="kn" cx="509" cy="102" r="8" fill="#fff" style="animation-delay:-0.8s"/><rect x="290" y="134" width="270" height="40" rx="10" class="c" /><text x="308" y="160" class="" text-anchor="start" >Start with Windows</text><rect class="tr" x="498" y="143" width="46" height="22" rx="11" style="animation-delay:-1.6s"/><circle class="kn" cx="509" cy="154" r="8" fill="#fff" style="animation-delay:-1.6s"/><rect x="600" y="47" width="230" height="6" rx="3" fill="#2a3246"/><circle class="sl" cx="620" cy="50" r="10" fill="url(#g)" style="animation-delay:0.0s"/><rect x="600" y="99" width="230" height="6" rx="3" fill="#2a3246"/><circle class="sl" cx="620" cy="102" r="10" fill="url(#g)" style="animation-delay:-1.7s"/><rect x="600" y="151" width="230" height="6" rx="3" fill="#2a3246"/><circle class="sl" cx="620" cy="154" r="10" fill="url(#g)" style="animation-delay:-3.4s"/>
+</svg>
