@@ -46,6 +46,10 @@ function handle(event) {
     $("confirm-risk").textContent = `${event.risk} risk`;
     $("confirm-args").textContent = JSON.stringify(event.args, null, 2);
     $("confirm").showModal();
+  } else if (event.kind === "imported") {
+    $("import-result").textContent = event.text;
+    $("import-result").className = event.ok ? "good" : "error";
+    if (view === "models") showModels();
   } else if (event.kind === "confirm_closed" && event.id === confirmId) $("confirm").close();
 }
 
@@ -63,6 +67,20 @@ function renderOrb() {
   if (!state.listening) [title, hint] = ["Microphone off", "Click the circle to turn it on"];
   $("orb-title").textContent = working ? "Working…" : title;
   $("orb-hint").textContent = hint;
+}
+
+function renderImport() {
+  const bar = $("import-progress");
+  bar.hidden = !state.importing;
+  for (const button of document.querySelectorAll("[data-import]")) {
+    button.disabled = Boolean(state.importing);
+  }
+  if (!state.importing) return;
+  const [done, total] = state.importing;
+  if (total) bar.value = done / total;
+  else bar.removeAttribute("value");
+  $("import-result").textContent = "Importing…";
+  $("import-result").className = "muted";
 }
 
 function render() {
@@ -92,6 +110,7 @@ function render() {
     $("progress-text").textContent = phase === "loading" ? "This can take a minute." : "";
   }
   state.events.forEach(handle);
+  renderImport();
   renderOrb();
 }
 
@@ -177,6 +196,9 @@ for (const button of document.querySelectorAll("nav button")) {
 }
 for (const button of document.querySelectorAll("[data-quick]")) {
   button.onclick = () => api.quick(button.dataset.quick);
+}
+for (const button of document.querySelectorAll("[data-import]")) {
+  button.onclick = () => api.import_models(button.dataset.import === "folder");
 }
 $("choose").onclick = () => show("models");
 $("install").onclick = () => api.install();

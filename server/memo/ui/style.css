@@ -122,6 +122,11 @@ pre { background: var(--bg); border-radius: 10px; padding: 12px; max-height: 220
 .model.selected { border-color: var(--accent); }
 .model h3 { margin: 0; font-size: 15px; }
 .model button { margin-top: auto; }
+.import { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 16px; }
+.import > div { flex: 1; min-width: 220px; }
+.import h3 { margin: 0; font-size: 15px; }
+#import-result { width: 100%; }
+#import-result:empty { display: none; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .tags:empty { display: none; }
 .good { color: var(--ok); border-color: #34d39955; }

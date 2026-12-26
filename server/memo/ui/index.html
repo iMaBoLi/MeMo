@@ -79,6 +79,16 @@
     <section id="view-models" class="view" hidden>
       <div class="models">
         <p id="hardware" class="muted"></p>
+        <div class="card import">
+          <div>
+            <h3>Already downloaded a model?</h3>
+            <p class="muted">Add its files from this computer. Only the models below are accepted.</p>
+          </div>
+          <button data-import="folder">Choose a folder</button>
+          <button data-import="files">Choose files</button>
+          <progress id="import-progress" max="1" hidden></progress>
+          <p id="import-result" role="status"></p>
+        </div>
         <h2>Commands</h2>
         <div id="models-llm" class="grid"></div>
         <h2>Speech to text</h2>

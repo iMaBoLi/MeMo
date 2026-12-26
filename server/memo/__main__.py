@@ -58,6 +58,12 @@ def main() -> None:
         "MeMo", str(UI), js_api=controller, width=980, height=700, min_size=(420, 560)
     )
     instance.on_show = controller.on_attention = lambda: show(window)
+
+    def pick_paths(folder: bool) -> list[str]:
+        kind = webview.FileDialog.FOLDER if folder else webview.FileDialog.OPEN
+        return list(window.create_file_dialog(kind, allow_multiple=not folder) or [])
+
+    controller.pick_paths = pick_paths
     controller.open()
     add_tray(window, controller)
     try:

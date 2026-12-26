@@ -3,10 +3,11 @@
 import logging
 import threading
 from collections import deque
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from memo import config, hardware
+from memo import config, hardware, importing
 from memo.assistant import Assistant
 from memo.audio import Microphone, chime
 from memo.config import STT_MODEL, STT_MODEL_EN, Settings, load_settings
@@ -63,6 +64,9 @@ class Controller:
         self._microphone: Microphone | None = None
         self._listening = True
         self.on_attention = lambda: None  # set by the window, to come to the front
+        # Set by the window: show a file picker and return the chosen paths.
+        self.pick_paths: Callable[[bool], list[str]] = lambda folder: []
+        self._import: tuple[int, int] | None = None  # (bytes done, bytes to do)
 
     @property
     def listening(self) -> bool:
@@ -85,6 +89,7 @@ class Controller:
             "phase": self._phase,
             "error": self._error,
             "needs": missing(settings) if self._phase in ("setup", "error") else [],
+            "importing": self._import,
             "done": self._done,
             "total": self._total,
             "listening": self._listening and self._microphone is not None,
@@ -143,6 +148,15 @@ class Controller:
         self._restart({"MEMO_AI": "local", key: model.id})
         self.install()
 
+    def import_models(self, folder: bool) -> None:
+        """Ask for files the user downloaded and bring in the supported models."""
+        if self._import or self._phase in ("downloading", "loading"):
+            return
+        if not (paths := self.pick_paths(folder is True)):
+            return
+        self._import = (0, 0)
+        threading.Thread(target=self._bring_in, args=([Path(p) for p in paths],)).start()
+
     def install(self) -> None:
         self._begin("downloading")
 
@@ -200,6 +214,37 @@ class Controller:
             self._engine = None
 
     # Internal.
+
+    def _bring_in(self, paths: list[Path]) -> None:
+        data_dir = load_settings().data_dir
+        try:
+            found = importing.find(paths, data_dir)
+            if not found:
+                self._emit(
+                    "imported",
+                    ok=False,
+                    text="No new files of a supported model were found there. "
+                    f"Supported: {importing.supported_files()}.",
+                )
+                return
+            total = sum(item.size for item in found)
+            self._import = (0, total)
+
+            def progress(count: int) -> None:
+                self._import = (self._import[0] + count, total)
+
+            for item in found:
+                importing.install(item, data_dir, progress)
+            names = []
+            for item in found:
+                rest = sum(size for _, size in item.model.missing(data_dir))
+                note = f" ({rest / 1e6:.0f} MB more will be downloaded)" if rest else ""
+                names.append(item.model.title + note)
+            self._emit("imported", ok=True, text=f"Imported: {', '.join(names)}.")
+        except (importing.ImportProblem, OSError) as error:
+            self._emit("imported", ok=False, text=str(error))
+        finally:
+            self._import = None
 
     def _emit(self, kind: str, **data: Any) -> None:
         self._events.append({"kind": kind, **data})

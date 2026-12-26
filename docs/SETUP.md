@@ -22,6 +22,8 @@ The command models are [Qwen3.5](https://huggingface.co/unsloth) run by [llama.c
 
 An NVIDIA GPU or Apple Silicon makes commands much faster; on a processor alone, expect several seconds per command, or much longer on an old or low-memory computer. To use an AMD or Intel graphics card on Windows or Linux, set `LOCAL_GPU=on`. Intel-based Macs are not supported by the local models; use online mode there.
 
+**Already downloaded a model?** On the Models page choose the folder or the files. MeMo accepts only the exact files of the models above (from the Hugging Face pages linked there), links or copies them in, and downloads whatever small files are still missing.
+
 ## Quick start
 
 No other app is needed.
