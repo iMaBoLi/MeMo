@@ -14,7 +14,7 @@ On Ubuntu 22.04 or newer, run this in a terminal on the desktop, without `sudo` 
 ./build-linux.sh
 ```
 
-The result is the folder `server/dist/MeMo`; run `MeMo.exe` (on Linux, `MeMo`) in it. Everything MeMo downloads or creates stays in that folder, so you can move the whole folder anywhere you can write to. Typing and keyboard control on Linux need an X11 session, not Wayland.
+The result is the folder `dist/MeMo`; run `MeMo.exe` (on Linux, `MeMo`) in it. Everything MeMo downloads or creates stays in that folder, so you can move the whole folder anywhere you can write to. Typing and keyboard control on Linux need an X11 session, not Wayland.
 
 | Folder | Contents |
 |---|---|

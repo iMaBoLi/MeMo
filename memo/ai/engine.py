@@ -1,0 +1,191 @@
+"""Run the command model on this computer with llama.cpp, with nothing to install.
+
+MeMo downloads the llama.cpp server (checked against a pinned SHA-256) into its
+data folder, starts it as its own child process, reachable only from this
+computer, and stops it on exit.
+"""
+
+import atexit
+import os
+import platform
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import tarfile
+import time
+import zipfile
+from pathlib import Path
+
+import httpx
+
+from memo.ai import hardware
+from memo.ai.download import Progress, download
+
+ASSISTANT_MODEL = "memo-assistant"
+BUILD = "b13722"
+RELEASES = f"https://github.com/ggml-org/llama.cpp/releases/download/{BUILD}"
+# (system, processor, uses the GPU) -> (file, SHA-256)
+PACKAGES = {
+    ("win32", "x64", False): (
+        f"llama-{BUILD}-bin-win-cpu-x64.zip",
+        "e0b025142983502f30f3622ba1af6ec7a1488af29b695a440662b4df37d74677",
+    ),
+    ("win32", "x64", True): (
+        f"llama-{BUILD}-bin-win-vulkan-x64.zip",
+        "03eadf1a6bc1f74342bed0d1d02b91332917dd6b9ce863d899d167d8ce8aa264",
+    ),
+    ("win32", "arm64", False): (
+        f"llama-{BUILD}-bin-win-cpu-arm64.zip",
+        "4836a8c7dc638dd1b53d14e32a728d7259a9a1543bb1be2f82288c4247b632c1",
+    ),
+    ("darwin", "arm64", False): (
+        f"llama-{BUILD}-bin-macos-arm64.tar.gz",
+        "40ba871e5613e1df7121c0504a08c8e582508b2f368bdb7fa99dc828b25f01c7",
+    ),
+    ("linux", "x64", False): (
+        f"llama-{BUILD}-bin-ubuntu-x64.tar.gz",
+        "2ef0698769f3c2d37a9c07fabeb6bfef1303b4e31dcfb002bf17de97834dbcbd",
+    ),
+    ("linux", "x64", True): (
+        f"llama-{BUILD}-bin-ubuntu-vulkan-x64.tar.gz",
+        "40fa057faaa6157a8515db5b55be4a599ff7b947e8c476ea416565b275cdfe98",
+    ),
+    ("linux", "arm64", False): (
+        f"llama-{BUILD}-bin-ubuntu-arm64.tar.gz",
+        "5e43225964e96dfa9c4c51bb0978b7e9647479718b9dc8003581c23398120b92",
+    ),
+}
+
+
+class EngineError(Exception):
+    """A setup problem whose message is safe to show to the user."""
+
+
+def use_gpu(setting: str) -> bool:
+    """Follow "on" or "off"; otherwise use a graphics card when a capable one is present."""
+    if setting.lower() in ("on", "off"):
+        return setting.lower() == "on"
+    return bool(hardware.detect().gpu)
+
+
+def package(gpu: bool) -> tuple[str, str]:
+    system = sys.platform
+    machine = platform.machine().lower()
+    machine = {"amd64": "x64", "x86_64": "x64", "aarch64": "arm64"}.get(machine, machine)
+    found = PACKAGES.get((system, machine, gpu)) or PACKAGES.get((system, machine, False))
+    if not found:
+        raise EngineError(
+            f"The local model does not support this computer ({system} {machine}). "
+            "Choose Gemini in Settings to use the online model."
+        )
+    return found
+
+
+def _find_server(folder: Path) -> Path | None:
+    name = "llama-server.exe" if sys.platform == "win32" else "llama-server"
+    return next(folder.rglob(name), None)
+
+
+def engine_folder(data_dir: Path, gpu: bool) -> Path:
+    return data_dir / "engine" / package(gpu)[0].split(".")[0]
+
+
+def installed(data_dir: Path, gpu: bool) -> Path | None:
+    return _find_server(engine_folder(data_dir, gpu))
+
+
+def ensure_engine(data_dir: Path, gpu: bool, progress: Progress) -> Path:
+    """Return the llama.cpp server program, downloading it the first time."""
+    if program := installed(data_dir, gpu):
+        return program
+    file, sha256 = package(gpu)
+    folder = engine_folder(data_dir, gpu)
+    archive = data_dir / "engine" / file
+    download(f"{RELEASES}/{file}", archive, progress, sha256)
+    partial = folder.with_name(folder.name + ".partial")
+    shutil.rmtree(partial, ignore_errors=True)
+    shutil.rmtree(folder, ignore_errors=True)
+    if file.endswith(".zip"):
+        with zipfile.ZipFile(archive) as bundle:
+            bundle.extractall(partial)
+    else:
+        with tarfile.open(archive) as bundle:
+            bundle.extractall(partial, filter="data")
+    archive.unlink()
+    partial.rename(folder)
+    if program := _find_server(folder):
+        return program
+    raise EngineError("The AI engine package does not contain the server program.")
+
+
+def _free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+class Engine:
+    """The running llama.cpp server."""
+
+    def __init__(
+        self,
+        program: Path,
+        weights: Path,
+        vision: Path | None,  # lets the model look at pictures
+        log: Path,
+        gpu: bool,
+        sleep_after: int = 0,  # idle seconds before the model leaves memory; 0: never
+    ):
+        port = _free_port()
+        self.url = f"http://127.0.0.1:{port}"
+        self.api_key = secrets.token_urlsafe(24)  # keeps other local programs out
+        self.log = log
+        command = [str(program), "-m", str(weights)]
+        if vision:
+            command += ["--mmproj", str(vision)]
+        command += ["--host", "127.0.0.1", "--port", str(port), "--alias", ASSISTANT_MODEL]
+        command += ["--ctx-size", "8192", "--parallel", "1", "--temp", "0.2", "--jinja"]
+        command += ["--reasoning", "off"]  # thinking first would slow every command
+        # The default keeps up to 8 GB of old prompts; a few are enough here.
+        command += ["--cache-ram", "512", "--no-ui"]
+        if sleep_after:
+            command += ["--sleep-idle-seconds", str(sleep_after)]
+        if not gpu and sys.platform != "darwin":
+            command += ["--gpu-layers", "0"]
+        environment = {**os.environ, "LLAMA_API_KEY": self.api_key}
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("wb") as output:
+            self.process = subprocess.Popen(
+                command,
+                stdin=subprocess.DEVNULL,
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                env=environment,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        atexit.register(self.stop)
+
+    def wait_until_ready(self, timeout: float = 600) -> None:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if self.process.poll() is not None:
+                raise EngineError(
+                    f"The model could not start (too little memory?). Details: {self.log}"
+                )
+            try:
+                if httpx.get(f"{self.url}/health", timeout=2, trust_env=False).is_success:
+                    return
+            except httpx.HTTPError:
+                pass
+            time.sleep(1)
+        raise EngineError(f"The model took too long to load. Details: {self.log}")
+
+    def stop(self) -> None:
+        if self.process.poll() is None:
+            self.process.terminate()
+            try:
+                self.process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                self.process.kill()

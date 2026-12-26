@@ -1,0 +1,87 @@
+"""Which kinds of action the user lets MeMo do.
+
+Each group can be off, ask every time, or normal (the tool's own risk level
+decides). No choice here lets a risky action run without confirmation.
+"""
+
+from dataclasses import dataclass, replace
+
+from memo.settings import config
+from memo.tools.base import Args, Risk, Tool
+
+LEVELS = ("normal", "ask", "off")
+
+
+@dataclass(frozen=True)
+class Group:
+    id: str
+    title: str
+    description: str
+    tools: tuple[str, ...]
+
+
+GROUPS = (
+    Group("apps", "Open applications", "Start programs on this computer", ("open_app",)),
+    Group("web", "Open web pages", "Open sites and searches in the browser", ("open_url",)),
+    Group("info", "System information", "Read the system name and the time", ("system_info",)),
+    Group("sound", "Sound and media", "Volume, play, pause, skip", ("set_volume", "media_control")),
+    Group("lock", "Lock the screen", "Lock this computer", ("lock_screen",)),
+    Group("power", "Shut down and restart", "Turn the computer off", ("power",)),
+    Group("find", "Find files", "See file and folder names", ("search_files", "list_folder")),
+    Group("read", "Read files", "Open the contents of text files", ("read_file",)),
+    Group("write", "Change files", "Create, replace, trash", ("write_file", "trash_file")),
+    Group("keyboard", "Keyboard", "Type text and press shortcuts", ("type_text", "press_keys")),
+    Group(
+        "screen",
+        "See the screen",
+        "Take a screenshot, to read or to keep",
+        ("see_screen", "save_screenshot"),
+    ),
+    Group(
+        "reminders",
+        "Reminders",
+        "Timers and reminders",
+        ("set_reminder", "list_reminders", "cancel_reminder"),
+    ),
+    Group("notes", "Notes", "Write and read quick notes", ("add_note", "read_notes")),
+    Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
+    Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
+)
+_BY_TOOL = {tool: group.id for group in GROUPS for tool in group.tools}
+
+
+def key(group: str) -> str:
+    return f"ALLOW_{group.upper()}"
+
+
+def load() -> dict[str, str]:
+    saved = config.read_saved()
+    levels = {}
+    for group in GROUPS:
+        value = saved.get(key(group.id), "normal")
+        # A damaged value must not widen access.
+        levels[group.id] = value if value in LEVELS else "off"
+    return levels
+
+
+def level_of(levels: dict[str, str], tool: str) -> str:
+    group = _BY_TOOL.get(tool)
+    # A tool that belongs to no group is a mistake in the code: keep it off.
+    return levels.get(group, "normal") if group else "off"
+
+
+def apply(tools: dict[str, Tool], levels: dict[str, str]) -> dict[str, Tool]:
+    """The tools that are allowed, with "ask" raising their risk."""
+    allowed = {}
+    for name, tool in tools.items():
+        level = level_of(levels, name)
+        if level == "off":
+            continue
+        if level == "ask":
+
+            def risk(args: Args, tool: Tool = tool) -> Risk:
+                return max(Risk.MEDIUM, tool.risk_for(args))
+
+            tool = replace(tool, risk=risk)
+        allowed[name] = tool
+    return allowed

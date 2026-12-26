@@ -4,14 +4,13 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $root = $PSScriptRoot
-$server = Join-Path $root 'server'
-$output = Join-Path $server 'dist\MeMo'
+$output = Join-Path $root 'dist\MeMo'
 $logFile = Join-Path $env:TEMP 'memo-build.log'
 $env:PYTHONUTF8 = '1'
 $env:PATH = "$env:USERPROFILE\.local\bin;$env:PATH"
-$version = (Select-String -Path (Join-Path $server 'memo\__init__.py') -Pattern '"(.+)"').Matches[0].Groups[1].Value
+$version = (Select-String -Path (Join-Path $root 'memo\__init__.py') -Pattern '"(.+)"').Matches[0].Groups[1].Value
 
-# Each step is one command line, run in the server folder.
+# Each step is one command line, run in the project folder.
 $steps = @(
     @{ Title = 'Tools'; Note = 'uv, the Python manager'
        Command = 'where uv >nul 2>nul || powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/install.ps1 | iex" && uv --version' }
@@ -20,7 +19,7 @@ $steps = @(
     @{ Title = 'Tests'; Note = 'Check that the code works'
        Command = 'uv run pytest -q' }
     @{ Title = 'Program'; Note = 'Build MeMo.exe and let it test itself'
-       Command = 'uv run --with pyinstaller python build_exe.py' }
+       Command = 'uv run --with pyinstaller python scripts\build_exe.py' }
 )
 
 [xml]$xaml = @'
@@ -109,9 +108,9 @@ $ui = @{}
 foreach ($name in 'Logo', 'Version', 'Progress', 'Steps', 'Log', 'Start', 'Open', 'Status') {
     $ui[$name] = $window.FindName($name)
 }
-$icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri](Join-Path $server 'memo\ui\icon.ico'))
+$icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri](Join-Path $root 'memo\ui\icon.ico'))
 $window.Icon = $icon
-$ui.Logo.Source = [Windows.Media.Imaging.BitmapFrame]::Create([Uri](Join-Path $server 'memo\ui\icon.png'))
+$ui.Logo.Source = [Windows.Media.Imaging.BitmapFrame]::Create([Uri](Join-Path $root 'memo\ui\icon.png'))
 $ui.Version.Text = "Version $version"
 $ui.Status.Text = 'Needs an internet connection. The first build takes several minutes.'
 $brush = New-Object Windows.Media.BrushConverter
@@ -173,7 +172,7 @@ function Start-Step {
     $info = New-Object Diagnostics.ProcessStartInfo
     $info.FileName = $env:ComSpec
     $info.Arguments = "/d /s /c `"($($steps[$script:index].Command)) > `"$logFile`" 2>&1`""
-    $info.WorkingDirectory = $server
+    $info.WorkingDirectory = $root
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
     $script:process = [Diagnostics.Process]::Start($info)
@@ -205,7 +204,7 @@ function Stop-Build($message) {
 # A running MeMo locks the files that are about to be replaced (this folder only).
 function Close-RunningMeMo {
     Get-Process MeMo, python, pythonw -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -like (Join-Path $server '.venv\*') -or $_.Path -eq (Join-Path $output 'MeMo.exe') } |
+        Where-Object { $_.Path -like (Join-Path $root '.venv\*') -or $_.Path -eq (Join-Path $output 'MeMo.exe') } |
         Stop-Process -Force -ErrorAction SilentlyContinue
 }
 

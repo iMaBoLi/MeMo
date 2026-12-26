@@ -3,7 +3,7 @@
 # Run it as your normal user, from the desktop: the self-test opens a window.
 set -Eeuo pipefail
 
-cd "$(dirname "$(readlink -f "$0")")/server"
+cd "$(dirname "$(readlink -f "$0")")"
 
 step() { printf '\n\033[1;36m[%s/5] %s\033[0m\n' "$1" "$2"; }
 fail() { printf '\n\033[1;31m%s\033[0m\n' "$1" >&2; exit 1; }
@@ -48,7 +48,7 @@ step 4 "Tests"
 uv run pytest -q
 
 step 5 "Build MeMo and let it test itself"
-uv run --with pyinstaller python build_exe.py
+uv run --with pyinstaller python scripts/build_exe.py
 
 # A menu entry with the icon; copy it to ~/.local/share/applications to see MeMo in the menu.
 cat > dist/MeMo/MeMo.desktop <<ENTRY
