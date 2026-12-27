@@ -257,7 +257,7 @@ class Meetings(Feature):
             self.recorder = Recorder(path)
         except Exception as error:  # PortAudio raises its own types
             raise FeatureError("Could not use the microphone.") from error
-        self.recording_id = self.add(name, path)
+        self.add(name, path)
 
     def act_stop(self, args):
         self.close()

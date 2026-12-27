@@ -51,6 +51,7 @@ def test_online_mode_without_a_key_explains_itself():
 def test_interrupted_download_resumes(tmp_path, monkeypatch):
     class Response:
         status_code = 206
+        headers: dict = {}
 
         def __enter__(self):
             return self

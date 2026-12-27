@@ -35,6 +35,7 @@ def test_engine_package_matches_the_computer(monkeypatch):
 def test_damaged_engine_download_is_rejected(tmp_path, monkeypatch):
     class Response:
         status_code = 200
+        headers: dict = {}
 
         def __enter__(self):
             return self

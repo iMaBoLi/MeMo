@@ -199,7 +199,7 @@ class Engine:
             command += ["--sleep-idle-seconds", str(sleep_after)]
         if not gpu and sys.platform != "darwin":
             command += ["--gpu-layers", "0"]
-        self._command, self._program = command, program
+        self._command = command
         self._pid_file = log.with_name("engine.pid")
         log.parent.mkdir(parents=True, exist_ok=True)
         stop_left_over(self._pid_file, program)
