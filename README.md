@@ -418,6 +418,7 @@ The uncensored ones are [abliterated by huihui-ai](https://huggingface.co/huihui
 
 - On **Models**, add any GGUF model with tool calling, or any faster-whisper model, by its Hugging Face `owner/name`.
 - Already downloaded a model from the lists above? Use **Choose a folder** or **Choose files**.
+- Any other GGUF command model works too: add it the same way, with its `mmproj` file beside it so it can look at the screen. It needs to support tool calling.
 
 ### Online mode (optional)
 

@@ -1,15 +1,17 @@
 """Use model files the user downloaded themselves (browser, another computer, a USB stick).
 
-A file is accepted only when it is one of the supported models' files: the exact
-size of the pinned version (or of another known conversion of the same model) and,
-for small files, also the same name.
+A file belongs to a supported model when it has the exact size of the pinned version
+(or of another known conversion of it) and, for small files, also the same name.
+Any other GGUF command model becomes a model of the user's own.
 """
 
 import os
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from memo.ai import custom_models
 from memo.ai.models import CATALOG, Model
 
 LARGE = 50_000_000  # a file this big is recognized by its size, even when renamed
@@ -35,6 +37,7 @@ class ImportProblem(Exception):
 class Found:
     model: Model
     files: tuple[tuple[Path, str], ...]  # (file the user has, its name in MeMo)
+    entry: dict | None = None  # to remember a model of the user's own
 
     @property
     def size(self) -> int:
@@ -78,7 +81,58 @@ def find(paths: Iterable[Path], data_dir: Path) -> list[Found]:
         have_main = (model.folder(data_dir) / main).is_file()
         if matches and (main in matches or have_main):
             found.append(Found(model, tuple((path, name) for name, path in matches.items())))
-    return found
+    return found + _own(candidates, found, data_dir)
+
+
+def _sees(weights: Path, alone: bool, candidates: list[tuple[Path, int]]):
+    """The vision file that goes with these weights, if it can be told which."""
+
+    def plain(name: str) -> str:
+        name = name.lower().removesuffix(".gguf").replace("mmproj", "")
+        return re.sub(r"(bf16|f16|f32|q8_0)", "", name).strip("-._")
+
+    offered = dict(candidates)
+    for path in weights.parent.glob("*.gguf"):  # also beside a single chosen file
+        offered.setdefault(path, path.stat().st_size)
+    vision = sorted(
+        ((p, s) for p, s in offered.items() if "mmproj" in p.name.lower()),
+        key=lambda item: ("f16" not in item[0].name.lower(), item[0].name),
+    )
+    for path, size in vision:
+        model = plain(path.name)
+        if path.parent == weights.parent and model and plain(weights.name).startswith(model):
+            return path, size
+    chosen = [(p, s) for p, s in candidates if "mmproj" in p.name.lower()]
+    return chosen[0] if alone and len(chosen) == 1 else None
+
+
+def _own(candidates: list[tuple[Path, int]], found: list[Found], data_dir: Path) -> list[Found]:
+    """The command models among these files that MeMo does not know."""
+    taken = {source for item in found for source, _ in item.files}
+    known = set()  # (name, size) of files MeMo has, or knows as part of a listed model
+    for model in CATALOG.values():
+        for name, size in model.files:
+            if not model.custom or (model.folder(data_dir) / name).is_file():
+                known.add((name, size))
+        main = max(model.files, key=lambda item: item[1])[0]
+        if main in OTHER_SIZES:
+            known.add((main, OTHER_SIZES[main]))
+    new = []
+    for path, size in candidates:
+        if path not in taken and (path.name, size) not in known:
+            if custom_models.runs_commands(path):
+                new.append((path, size))
+                known.add((path.name, size))  # the same file twice is one model
+    own = []
+    for path, size in new:
+        vision = _sees(path, len(new) == 1, candidates)
+        entry, model = custom_models.local(
+            path.name, size, (vision[0].name, vision[1]) if vision else None,
+            {item.model.id for item in own},
+        )
+        files = [(path, path.name), *([(vision[0], vision[0].name)] if vision else [])]
+        own.append(Found(model, tuple(files), entry))
+    return own
 
 
 def install(found: Found, data_dir: Path, progress: Callable[[int], None]) -> None:
@@ -114,6 +168,7 @@ def why_nothing(paths: Iterable[Path], data_dir: Path) -> str:
             right = length in (size, OTHER_SIZES.get(main))
             if have and right and (named or size > LARGE):
                 return f"{model.title} is already in MeMo."
-            if named and not right:
-                return f"{main} is a different version of {model.title}, which MeMo cannot use."
-    return "No supported model was found there. Use the files of a model listed on this page."
+    return (
+        "No usable model was found there. Choose a GGUF command model, "
+        "or the files of a speech model listed on this page."
+    )

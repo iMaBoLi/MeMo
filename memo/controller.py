@@ -680,6 +680,9 @@ class Controller:
 
             for item in found:
                 importing.install(item, data_dir, progress)
+                if item.entry:
+                    custom_models.remember(self._custom_file(), item.entry)
+                    self._emit("models_changed")
             names = []
             for item in found:
                 rest = sum(size for _, size in item.model.missing(data_dir))

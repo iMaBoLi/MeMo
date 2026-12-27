@@ -67,6 +67,75 @@ def _pick(files: dict[str, int]) -> tuple[str, tuple[tuple[str, int], ...]]:
     return "llm", tuple((name, files[name]) for name in [best, *vision[:1]])
 
 
+LOCAL = "local/"  # the owner of models added from files; there is nothing to download
+_NOT_COMMANDS = ("whisper", "clip")  # speech models and the vision part of a model
+
+
+def architecture(path: Path) -> str:
+    """What kind of network a GGUF file holds; "" when it is not a readable GGUF."""
+    sizes = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
+
+    def number(file, size=8):
+        data = file.read(size)
+        if len(data) != size:
+            raise ValueError("cut short")
+        return int.from_bytes(data, "little")
+
+    def text(file):
+        size = number(file)
+        if size > 1_000_000:
+            raise ValueError("not text")
+        return file.read(size).decode("utf-8", "replace")
+
+    try:
+        with path.open("rb") as file:
+            if file.read(4) != b"GGUF" or number(file, 4) < 2:
+                return ""
+            number(file)  # tensors
+            for _ in range(min(number(file), 100)):  # the architecture comes first
+                key, kind = text(file), number(file, 4)
+                if key == "general.architecture" and kind == 8:
+                    return text(file)
+                if kind == 8:
+                    text(file)
+                elif kind in sizes:
+                    file.seek(sizes[kind], 1)
+                else:
+                    break  # a list before the architecture: not a file we know
+    except (OSError, ValueError):
+        pass
+    return ""
+
+
+def runs_commands(path: Path) -> bool:
+    """Whether this file can be tried as a command model (split files cannot)."""
+    name = path.name.lower()
+    if not name.endswith(".gguf") or "mmproj" in name or "-of-" in name:
+        return False
+    return architecture(path) not in ("", *_NOT_COMMANDS)
+
+
+def local(
+    weights: str, size: int, vision: tuple[str, int] | None, taken: set[str]
+) -> tuple[dict, Model]:
+    """The list entry for a command model from the user's own files."""
+    name = re.sub(r"[^\w.-]+", "-", Path(weights).stem).strip("-._") or "model"
+    if not re.match(r"[A-Za-z0-9]", name):
+        name = f"model-{name}"
+    repo, number = LOCAL + name, 1
+    while f"custom:{repo}" in CATALOG or f"custom:{repo}" in taken:  # same name, other file
+        number += 1
+        repo = f"{LOCAL}{name}-{number}"
+    files = [(weights, size), *([vision] if vision else [])]
+    entry = {"repo": repo, "revision": "0" * 40, "kind": "llm", "files": files}
+    return entry, _model(entry)
+
+
+def remember(path: Path, entry: dict) -> None:
+    _write(path, [*(e for e in _read(path) if e.get("repo") != entry["repo"]), entry])
+    load(path)
+
+
 def _model(entry: dict) -> Model:
     repo, revision, kind = entry["repo"], entry["revision"], entry["kind"]
     files = tuple((str(name), int(size)) for name, size in entry["files"])
@@ -84,7 +153,8 @@ def _model(entry: dict) -> Model:
         revision,
         files,
         math.ceil(largest / 1e9 * 1.3) + 3,  # a rough estimate from the file size
-        f"Added by you from {repo}{sees if kind == 'llm' else ''}",
+        f"Added by you from {'your files' if repo.startswith(LOCAL) else repo}"
+        f"{sees if kind == 'llm' else ''}",
     )
 
 
@@ -114,7 +184,8 @@ def load(path: Path) -> None:
             log.warning("Skipped a damaged entry in %s", path)
             continue
         # Earlier versions listed a Whisper GGUF as a command model; it cannot run.
-        if model.kind == "llm" and "whisper" in model.files[0][0].lower():
+        named = model.files[0][0].lower()
+        if model.kind == "llm" and not model.repo.startswith(LOCAL) and "whisper" in named:
             log.warning("Skipped %s: a Whisper GGUF cannot take commands", model.repo)
             continue
         added[model.id] = model
