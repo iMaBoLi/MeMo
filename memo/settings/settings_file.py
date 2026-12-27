@@ -52,7 +52,8 @@ def _valid(key: str, value: object) -> bool:
     if key in preferences.PREFERENCES:
         return preferences.valid(key, value)
     if key.startswith("ALLOW_"):
-        return value in permissions.LEVELS
+        # A file from elsewhere must not switch confirmations off.
+        return value in permissions.LEVELS and value != "always"
     return len(value) <= preferences.MAX_TEXT
 
 

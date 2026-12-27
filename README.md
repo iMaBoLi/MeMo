@@ -66,7 +66,7 @@ Documents, data, slides, media, code, Git, meetings, translation, automation and
 <td width="33%" valign="top">
 
 ### 🛡️ You stay in charge
-43 permission groups, approval for risky actions, an action log and undo for file changes.
+46 permission groups, approval for risky actions, an action log and undo for file changes.
 
 </td>
 <td width="33%" valign="top">
@@ -150,7 +150,7 @@ Typed commands skip the speech model. Simple commands (open a common app or site
 | **Tasks** | To-do list and scheduled commands |
 | **Toolbox** | All the other tools |
 | **Memory** | What MeMo remembers about you |
-| **Access** | What MeMo may do: normal, always ask, or off |
+| **Access** | What MeMo may do: without asking, normal, always ask, or off |
 | **Settings** | Appearance, voice, general, AI and files |
 
 ### Handy commands
@@ -444,7 +444,7 @@ The window is in English or Persian (**Settings**, window language), and **Local
 > MeMo judges a click by the model's own description of it and cannot verify what is under the pointer. Text on the screen or a web page could try to steer the model. Watch it, or turn Autopilot off, where a wrong click would cost you. Do not run MeMo as administrator.
 
 <details>
-<summary><b>The 43 permission groups on the Access page</b></summary>
+<summary><b>The 46 permission groups on the Access page</b></summary>
 <br>
 
 | Group | Allows |
@@ -454,10 +454,13 @@ The window is in English or Persian (**Settings**, window language), and **Local
 | System information | Read the system name and the time |
 | Sound and media | Volume, play, pause, skip |
 | Lock the screen | Lock this computer |
-| Shut down and restart | Turn the computer off |
+| Power | Shut down, restart, sleep, sign out |
+| Screen brightness | Make the screen brighter or darker |
+| Program windows | Switch to, resize and close open windows |
+| Open files and folders | Open them with their own program |
 | Find files | See file and folder names |
 | Read files | Open the contents of text files |
-| Change files | Create, replace, trash |
+| Change files | Create, replace, move, rename, trash |
 | Mouse and screen control | Watch the screen and operate it |
 | Keyboard | Type text and press shortcuts |
 | See the screen | Take a screenshot, to read or to keep |

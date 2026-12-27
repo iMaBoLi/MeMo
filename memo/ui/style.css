@@ -294,6 +294,7 @@ input[type="color"]::-webkit-color-swatch { border-radius: 50%; border: 2px soli
 .segmented button { border-color: transparent; background: none; padding: 4px 12px; color: var(--muted); }
 .segmented button.active { color: var(--text); background: color-mix(in srgb, var(--accent) 24%, var(--raised));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+.segmented button.active.always { color: var(--accent); }
 .segmented button.active.normal { color: var(--ok); }
 .segmented button.active.ask { color: var(--warn); }
 .segmented button.active.off { color: var(--danger); }
@@ -411,6 +412,7 @@ input[type="search"] { min-width: 0; }
 .access { display: flex; flex-direction: column; gap: 8px; }
 .permission { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px;
   border-inline-start: 4px solid var(--ok); }
+.permission.always { border-inline-start-color: var(--accent); }
 .permission.ask { border-inline-start-color: var(--warn); }
 .permission.off { border-inline-start-color: var(--danger); }
 .permission small { display: block; color: var(--muted); }

@@ -1,7 +1,8 @@
 """Which kinds of action the user lets MeMo do.
 
-Each group can be off, ask every time, or normal (the tool's own risk level
-decides). No choice here lets a risky action run without confirmation.
+Each group can be off, ask every time, normal (the tool's own risk level
+decides), or always: run without asking. Only the user can choose "always";
+nothing widens it on their behalf.
 """
 
 from dataclasses import dataclass, replace
@@ -9,7 +10,8 @@ from dataclasses import dataclass, replace
 from memo.settings import config
 from memo.tools.base import Args, Risk, Tool
 
-LEVELS = ("normal", "ask", "off")
+# From the widest to the strictest.
+LEVELS = ("always", "normal", "ask", "off")
 
 
 @dataclass(frozen=True)
@@ -27,7 +29,12 @@ GROUPS = (
     Group("sound", "Sound and media", "Volume, play, pause, skip",
           ("set_volume", "media_control", "voice_conversation")),
     Group("lock", "Lock the screen", "Lock this computer", ("lock_screen",)),
-    Group("power", "Shut down and restart", "Turn the computer off", ("power",)),
+    Group("power", "Power", "Shut down, restart, sleep, sign out", ("power",)),
+    Group("display", "Screen brightness", "Make the screen brighter or darker",
+          ("set_brightness",)),
+    Group("windows", "Program windows", "Switch to, resize and close open windows",
+          ("manage_window",)),
+    Group("open", "Open files and folders", "Open them with their own program", ("open_path",)),
     Group("find", "Find files", "See file and folder names", ("search_files", "list_folder")),
     Group(
         "read",
@@ -38,8 +45,8 @@ GROUPS = (
     Group(
         "write",
         "Change files",
-        "Create, replace, trash",
-        ("write_file", "trash_file", "undo_change"),
+        "Create, replace, move, rename, trash",
+        ("write_file", "move_file", "create_folder", "trash_file", "undo_change"),
     ),
     Group(
         "control",
@@ -132,6 +139,16 @@ GROUPS = (
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )
+# How the Access page sorts the groups; a group named in none is listed under "Other".
+AREAS = {
+    "Computer": ("apps", "launch", "windows", "info", "sound", "display", "lock", "power",
+                 "software", "command", "terminal"),
+    "Screen": ("control", "keyboard", "screen", "elements"),
+    "Files": ("open", "find", "read", "write", "documents", "data", "media", "convert",
+              "archive", "images", "meaning", "knowledge", "reports"),
+    "Web": ("web", "research", "browser", "api", "network", "services"),
+}
+AREA_OF = {group: area for area, groups in AREAS.items() for group in groups}
 _BY_TOOL = {tool: group.id for group in GROUPS for tool in group.tools}
 
 
@@ -161,7 +178,7 @@ def level_of(levels: dict[str, str], tool: str) -> str:
 
 
 def apply(tools: dict[str, Tool], levels: dict[str, str]) -> dict[str, Tool]:
-    """The tools that are allowed, with "ask" raising their risk."""
+    """The tools that are allowed: "ask" raises their risk, "always" lowers it."""
     allowed = {}
     for name, tool in tools.items():
         level = level_of(levels, name)
@@ -173,5 +190,7 @@ def apply(tools: dict[str, Tool], levels: dict[str, str]) -> dict[str, Tool]:
                 return max(Risk.MEDIUM, tool.risk_for(args))
 
             tool = replace(tool, risk=risk)
+        elif level == "always":
+            tool = replace(tool, risk=Risk.LOW)
         allowed[name] = tool
     return allowed

@@ -1,6 +1,6 @@
 """The open windows and monitors. Windows: the Win32 API; Linux (X11): wmctrl.
 
-Windows are only listed, moved and resized here. Nothing is ever closed.
+Closing a window only asks it to close, so a program can still ask to save.
 """
 
 import os
@@ -183,6 +183,31 @@ def activate(window_id) -> None:
         ctypes.windll.user32.SetForegroundWindow(int(window_id))
     else:
         subprocess.run(["wmctrl", "-i", "-a", str(window_id)], capture_output=True, timeout=5)
+
+
+def change(window_id, action: str) -> None:
+    """Focus, minimize, maximize, restore or close one window."""
+    if action == "focus":
+        activate(window_id)
+        return
+    if sys.platform == "win32":
+        import ctypes
+
+        user = ctypes.windll.user32
+        if action == "close":
+            user.PostMessageW(int(window_id), 0x0010, 0, 0)  # WM_CLOSE
+        else:
+            user.ShowWindow(int(window_id), {"minimize": 6, "maximize": 3, "restore": 9}[action])
+        return
+    state = ["wmctrl", "-i", "-r", str(window_id), "-b"]
+    maximized = "maximized_vert,maximized_horz"
+    command = {
+        "close": ["wmctrl", "-i", "-c", str(window_id)],
+        "minimize": [*state, "add,hidden"],
+        "maximize": [*state, f"add,{maximized}"],
+        "restore": [*state, f"remove,{maximized}"],
+    }[action]
+    subprocess.run(command, capture_output=True, timeout=5, check=False)
 
 
 def fullscreen_active() -> bool:

@@ -281,16 +281,18 @@
 
     <section id="view-permissions" class="view" hidden>
       <div class="page">
-        <p class="muted">Choose what MeMo may do. Risky actions always ask first, whatever you choose here.</p>
+        <p class="muted">Choose what MeMo may do. “Do without asking” runs even risky actions at once, so use it only for what you trust.</p>
         <div class="card group">
           <h2>Confirmations</h2>
           <label class="row"><span>Do not ask, except for critical actions<small>Opens programs, clicks and types at once. Deleting, paying, sending, installing, shutting down and command lines still ask. Groups set to “Ask every time” keep asking.</small></span><input type="checkbox" class="switch" data-pref="NO_ASK"></label>
         </div>
         <div class="toolbar">
+          <button data-all="always">Never ask</button>
           <button data-all="normal">All normal</button>
           <button data-all="ask">Always ask</button>
           <button data-all="off" class="danger">Turn all off</button>
         </div>
+        <input id="access-search" type="search" placeholder="Search actions" autocomplete="off">
         <p id="access-summary" class="muted"></p>
         <div id="permissions" class="access"></div>
       </div>

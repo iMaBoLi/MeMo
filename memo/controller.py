@@ -350,6 +350,7 @@ class Controller:
                 "title": group.title,
                 "description": group.description,
                 "level": self._levels[group.id],
+                "area": permissions.AREA_OF.get(group.id, "Other"),
             }
             for group in permissions.GROUPS
         ]

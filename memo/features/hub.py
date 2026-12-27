@@ -9,6 +9,7 @@ from memo.core.audit import redact
 from memo.features import FEATURES
 from memo.features.base import Feature, FeatureError
 from memo.features.guides import GUIDES
+from memo.settings import permissions
 from memo.settings.config import data_folder
 
 log = logging.getLogger(__name__)
@@ -107,7 +108,7 @@ class Hub:
 
     def tighten(self, levels: dict[str, str]) -> dict[str, str]:
         """The user's permissions made stricter by what is running; never wider."""
-        order = ("normal", "ask", "off")
+        order = permissions.LEVELS
         found = dict(levels)
         for feature in self.features.values():
             for group, level in feature.limits().items():

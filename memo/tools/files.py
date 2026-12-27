@@ -5,6 +5,7 @@ import html
 import logging
 import os
 import re
+import shutil
 import time
 import zipfile
 from pathlib import Path
@@ -230,6 +231,32 @@ async def undo_change(args: Args) -> str:
         raise ToolError(str(error)) from error
 
 
+async def move_file(args: Args) -> str:
+    source, target = resolve(args["path"]), resolve(args["to"])
+    if source == Path.home().resolve() or not source.exists():
+        raise ToolError("That file or folder cannot be moved.")
+    if any(item.exists() and item.resolve().is_relative_to(source) for item in protected_paths()):
+        raise ToolError("That folder contains MeMo itself.")
+    if target.is_dir():
+        target = resolve(str(target / source.name))
+    if target.exists():
+        raise ToolError("Something with that name is already there.")
+    try:
+        await asyncio.to_thread(shutil.move, source, target)
+    except OSError as error:
+        raise ToolError(f"Could not move it: {error.strerror}") from error
+    return f"Moved {source} to {target}."
+
+
+async def create_folder(args: Args) -> str:
+    path = resolve(args["path"])
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        raise ToolError(f"Could not create the folder: {error.strerror}") from error
+    return f"Created {path}."
+
+
 _PATH = {"type": "string"}
 _FILTERS = {
     "type": {"type": "string"},
@@ -254,6 +281,15 @@ TOOLS = [
         write_risk,
         write_file,
     ),
+    Tool(
+        "move_file",
+        "Move or rename a file or folder. 'to' is the new path, or a folder to move into.",
+        obj(["path", "to"], path=_PATH, to=_PATH),
+        Risk.MEDIUM,
+        move_file,
+    ),
+    Tool("create_folder", "Make a new folder.", obj(["path"], path=_PATH), Risk.LOW,
+         create_folder),
     Tool(
         "trash_file",
         "Move a file or folder to the trash.",

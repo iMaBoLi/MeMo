@@ -94,11 +94,29 @@ permission on the **Access** page, which can also set it to ask or off.
 |---|---|---|---|
 | `lock_screen` | Lock the computer's screen. | — | low |
 
-### Shut down and restart (`ALLOW_POWER`)
+### Power (`ALLOW_POWER`)
 
 | Tool | What it does | Inputs | Risk |
 |---|---|---|---|
-| `power` | Shut down or restart the computer. | `action` string (shutdown, restart) | high |
+| `power` | Shut down, restart, put to sleep or sign out of the computer. | `action` string (shutdown, restart, sleep, sign_out) | high |
+
+### Screen brightness (`ALLOW_DISPLAY`)
+
+| Tool | What it does | Inputs | Risk |
+|---|---|---|---|
+| `set_brightness` | Set the brightness of the built-in screen. | `percent` integer | low |
+
+### Program windows (`ALLOW_WINDOWS`)
+
+| Tool | What it does | Inputs | Risk |
+|---|---|---|---|
+| `manage_window` | Switch to, minimize, maximize, restore or close a window. | `name` string, `action` string (focus, minimize, maximize, restore, close) | low; close: medium |
+
+### Open files and folders (`ALLOW_OPEN`)
+
+| Tool | What it does | Inputs | Risk |
+|---|---|---|---|
+| `open_path` | Open a file or folder with its own program. | `path` string | low for folders and documents, else high |
 
 ### Find files (`ALLOW_FIND`)
 
@@ -119,6 +137,8 @@ permission on the **Access** page, which can also set it to ask or off.
 | Tool | What it does | Inputs | Risk |
 |---|---|---|---|
 | `write_file` | Create a text file, or replace one when overwrite is true. | `path` string; `content` string; `overwrite`? boolean | depends on the inputs |
+| `move_file` | Move or rename a file or folder. | `path` string, `to` string | medium |
+| `create_folder` | Make a new folder. | `path` string | low |
 | `trash_file` | Move a file or folder to the trash. | `path` string | high |
 | `undo_change` | Take back the last change made to a file: a new, replaced or trashed file. | — | medium |
 

@@ -95,10 +95,10 @@ An environment variable with the same name as an AI setting wins over `settings.
 
 ## Permissions
 
-Each group on the **Access** page is stored as `ALLOW_<GROUP>` with `normal`, `ask` or `off`.
-`normal` lets the risk of the tool decide; `ask` asks every time; `off` hides the tools from the
-model. No value lets a risky action run without approval, except screen actions under
-**Autopilot**. The tools of each group are listed in [API and tools](API.md#tools).
+Each group on the **Access** page is stored as `ALLOW_<GROUP>` with `always`, `normal`, `ask` or `off`.
+`always` runs the group's tools without asking, `normal` lets the risk of the tool decide; `ask` asks every time; `off` hides the tools from the
+model. Otherwise a risky action runs without approval only for screen actions under
+**Autopilot**. An imported settings file cannot set `always`. The tools of each group are listed in [API and tools](API.md#tools).
 
 | Key | Group | Allows |
 |---|---|---|
@@ -107,10 +107,13 @@ model. No value lets a risky action run without approval, except screen actions 
 | `ALLOW_INFO` | System information | Read the system name and the time |
 | `ALLOW_SOUND` | Sound and media | Volume, play, pause, skip |
 | `ALLOW_LOCK` | Lock the screen | Lock this computer |
-| `ALLOW_POWER` | Shut down and restart | Turn the computer off |
+| `ALLOW_POWER` | Power | Shut down, restart, sleep, sign out |
+| `ALLOW_DISPLAY` | Screen brightness | Make the screen brighter or darker |
+| `ALLOW_WINDOWS` | Program windows | Switch to, resize and close open windows |
+| `ALLOW_OPEN` | Open files and folders | Open them with their own program |
 | `ALLOW_FIND` | Find files | See file and folder names |
 | `ALLOW_READ` | Read files | Open the contents of text files |
-| `ALLOW_WRITE` | Change files | Create, replace, trash |
+| `ALLOW_WRITE` | Change files | Create, replace, move, rename, trash |
 | `ALLOW_CONTROL` | Mouse and screen control | Watch the screen and operate it |
 | `ALLOW_KEYBOARD` | Keyboard | Type text and press shortcuts |
 | `ALLOW_SCREEN` | See the screen | Take a screenshot, to read or to keep |

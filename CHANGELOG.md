@@ -8,6 +8,9 @@ data format also adds a step in `memo/settings/migration.py`.
 ## Unreleased
 
 ### Added
+- Access: a fourth choice, "Do without asking", for every group and all at once.
+- New actions: switch, minimize, maximize and close windows; open files and folders; move,
+  rename and create folders; screen brightness; sleep and sign out.
 - Speech models: turbo int8 (many languages) and models tuned for Russian, Chinese, Korean,
   French, Hindi and Urdu.
 - Holo 3.1 (0.8B, 4B, 9B, 35B) by H Company: command models trained to operate a computer.
