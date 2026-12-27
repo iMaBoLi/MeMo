@@ -11,7 +11,7 @@ import re
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from memo.ai.client import LLMClient, LLMError
@@ -103,6 +103,8 @@ class Assistant:
         self._names = names or []  # empty: every sentence is a command
         # Set while a voice conversation runs: it filters what was heard and hears the answer.
         self.voice_filter: Callable[[str], str] | None = None
+        # A small model's rough first look: whether a recording may contain the name.
+        self.name_gate: Callable[[str], Awaitable[bool]] | None = None
         self._awake_until = 0.0
         self.follow_up = FOLLOW_UP_SECONDS
         self.confirm_seconds = CONFIRM_SECONDS
@@ -127,7 +129,7 @@ class Assistant:
         self._previewing = False
         self._loop = asyncio.new_event_loop()
         # Each item is (text, False) for a typed command or (recording, True) for audio.
-        self._queue: asyncio.Queue[tuple[str, bool]] = asyncio.Queue(MAX_QUEUED)
+        self._queue: asyncio.Queue[tuple[str, bool | str]] = asyncio.Queue(MAX_QUEUED)
         threading.Thread(target=self._loop.run_forever, daemon=True).start()
         self._call(self._spawn, self._work())
 
@@ -141,8 +143,9 @@ class Assistant:
         if text := text.strip()[:MAX_TYPED]:
             self._call(self._enqueue, text, False)
 
-    def recording(self, wav_base64: str) -> None:
-        self._call(self._hear, wav_base64)
+    def recording(self, wav_base64: str, direct: bool = False) -> None:
+        """direct: said with the talk key held, so it needs no name."""
+        self._call(self._hear, wav_base64, direct)
 
     def partial(self, wav_base64: str) -> None:
         """A sentence that is still being spoken, to show its words at once."""
@@ -231,11 +234,11 @@ class Assistant:
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
-    def _enqueue(self, item: str, audio: bool) -> None:
+    def _enqueue(self, item: str, audio: bool | str) -> None:
         if not audio and item in self.queued():
             return  # the same typed command already waits: once is what was meant
         if self._queue.full():
-            if not (audio and self._names):  # background talk is dropped silently
+            if not (audio is True and self._names):  # background talk is dropped silently
                 self._emit("error", text="Too many commands are waiting.")
             return
         self._queue.put_nowait((item, audio))
@@ -260,13 +263,13 @@ class Assistant:
         finally:
             self._previewing = False
 
-    def _hear(self, wav: str) -> None:
+    def _hear(self, wav: str, direct: bool = False) -> None:
         self._sentences += 1
         # While a question is open the queue is blocked, so listen for yes or no.
         if self._pending:
             self._spawn(self._hear_answer(wav, next(iter(self._pending))))
         else:
-            self._enqueue(wav, True)
+            self._enqueue(wav, "direct" if direct else True)
 
     async def _hear_answer(self, wav: str, request: str) -> None:
         with contextlib.suppress(LLMError):
@@ -324,14 +327,19 @@ class Assistant:
             # wait() does not raise if the command is cancelled by Stop.
             await asyncio.wait([self._current])
 
-    async def _handle(self, text: str, audio: bool) -> None:
+    async def _handle(self, text: str, audio: bool | str) -> None:
         try:
             if audio:
                 if not self._names:
                     self._emit("busy")
-                text = await self._addressed(
-                    (await self._llm.transcribe(text, self.language))[:MAX_TEXT]
-                )
+                direct = audio == "direct"
+                if not (direct or self.awake or self.name_gate is None
+                        or await self.name_gate(text)):
+                    self._emit("idle")  # not for MeMo: the large model is not needed
+                    return
+                text = (await self._llm.transcribe(text, self.language))[:MAX_TEXT]
+                if not direct:
+                    text = await self._addressed(text)
                 if text and self.voice_filter:
                     text = self.voice_filter(text)
                 if not text:

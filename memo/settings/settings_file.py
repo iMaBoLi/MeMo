@@ -23,7 +23,6 @@ class SettingsProblem(Exception):
 def defaults() -> dict[str, str]:
     return {
         **MODEL_DEFAULTS,
-        "LLM_API_KEY": "",
         **{name: default for name, (default, _) in preferences.PREFERENCES.items()},
         **{permissions.key(group.id): "normal" for group in permissions.GROUPS},
     }
@@ -40,9 +39,9 @@ def complete() -> None:
 
 
 def export(target: Path) -> None:
-    """A copy to keep or move to another computer. Keys are secrets and stay here."""
+    """A copy to keep or move to another computer. Keys are not in it."""
     saved = {**defaults(), **config.read_saved()}
-    shared = {key: saved[key] for key in defaults() if key != "LLM_API_KEY"}
+    shared = {key: saved[key] for key in defaults()}
     target.write_text(json.dumps(shared, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
@@ -66,7 +65,6 @@ def load(source: Path) -> int:
     except (OSError, ValueError) as error:
         raise SettingsProblem("That file could not be read as settings.") from error
     known = defaults()
-    del known["LLM_API_KEY"]
     taken = {
         key: value
         for key, value in (found.items() if isinstance(found, dict) else ())

@@ -3,14 +3,15 @@
 import json
 import threading
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
-from memo.core import atomic
+from memo.core import atomic, dates
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
 
 MAX_REMINDERS = 50
 MAX_MINUTES = 7 * 24 * 60
+MAX_DAYS = 400  # for a reminder given as a day
 
 
 class Reminders:
@@ -28,11 +29,14 @@ class Reminders:
         atomic.write_text(self._path, json.dumps(items, ensure_ascii=False, indent=2))
 
     def add(self, minutes: int, text: str) -> None:
+        self.add_at(time.time() + minutes * 60, text)
+
+    def add_at(self, at: float, text: str) -> None:
         with self._lock:
             items = self.waiting()
             if len(items) >= MAX_REMINDERS:
                 raise ToolError("There are too many reminders. Cancel one first.")
-            items.append({"at": time.time() + minutes * 60, "text": " ".join(text.split())[:300]})
+            items.append({"at": at, "text": " ".join(text.split())[:300]})
             self._save(sorted(items, key=lambda item: item["at"]))
 
     def cancel(self, number: int) -> str:
@@ -56,14 +60,22 @@ class Reminders:
 
     def tools(self) -> list[Tool]:
         async def set_reminder(args: Args) -> str:
-            self.add(args["minutes"], args["text"])
-            return f"I will remind you in {args['minutes']} minutes."
+            if "minutes" in args:
+                self.add(args["minutes"], args["text"])
+                return f"I will remind you in {args['minutes']} minutes."
+            now = datetime.now()
+            at = dates.parse(args["when"], now)
+            if not at or not now < at <= now + timedelta(days=MAX_DAYS):
+                raise ToolError("That day and time were not understood, or are in the past.")
+            self.add_at(at.timestamp(), args["text"])
+            return f"I will remind you on {dates.spoken_date(at.date())} at {at:%H:%M}."
 
         async def list_reminders(args: Args) -> str:
-            lines = [
-                f"{n}. {datetime.fromtimestamp(item['at']):%Y-%m-%d %H:%M} {item['text']}"
-                for n, item in enumerate(self.waiting(), 1)
-            ]
+            lines = []
+            for n, item in enumerate(self.waiting(), 1):
+                at = datetime.fromtimestamp(item["at"])
+                lines.append(f"{n}. {at:%Y-%m-%d %H:%M} ({dates.spoken_date(at.date())}) "
+                             f"{item['text']}")
             return "\n".join(lines) or "There are no reminders."
 
         async def cancel_reminder(args: Args) -> str:
@@ -77,19 +89,21 @@ class Reminders:
                 if "number" not in args:
                     raise ToolError("Give the number of the reminder.")
                 return await cancel_reminder(args)
-            if "minutes" not in args:
-                raise ToolError("Give the minutes from now.")
+            if "minutes" not in args and "when" not in args:
+                raise ToolError("Give the minutes from now, or when.")
             return await set_reminder({"text": "", **args})
 
         return [
             Tool(
                 "reminder",
-                "Set a timer or reminder that goes off after some minutes, list the waiting "
+                "Set a timer or reminder (after some minutes, or at 'when': the day and time "
+                "words exactly as the user said them, such as «پس‌فردا عصر»), list the waiting "
                 "ones, or cancel one by its number.",
                 obj(
                     ["action"],
                     action={"type": "string", "enum": ["set", "list", "cancel"]},
                     minutes={"type": "integer", "minimum": 1, "maximum": MAX_MINUTES},
+                    when={"type": "string"},
                     text={"type": "string"},
                     number={"type": "integer", "minimum": 1},
                 ),

@@ -12,6 +12,9 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "WAKE_WORD": ("on", ON_OFF),
     "WAKE_NAME": (config.DEFAULT_NAMES, None),
     "WAKE_SOUND": ("on", ON_OFF),
+    "PUSH_TO_TALK": ("ctrl+alt+space", None),  # hold and speak; empty: off
+    "MINI_KEY": ("ctrl+alt+m", None),  # open or close the small floating window
+    "SPEAK": ("off", ON_OFF),  # read Persian replies aloud
     "FOLLOW_UP": ("15", ("0", "5", "15", "30", "60")),
     "LIVE_TEXT": ("on", ON_OFF),
     "MIC_DEVICE": ("", None),  # empty: the system's default microphone

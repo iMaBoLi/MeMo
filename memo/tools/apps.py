@@ -8,6 +8,7 @@ import subprocess
 import webbrowser
 from urllib.parse import urlsplit
 
+from memo.settings import words
 from memo.system import installed, windows
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
 from memo.tools.files import resolve
@@ -65,6 +66,7 @@ async def open_app(args: Args) -> str:
     name = args["name"]
     if not _APP_NAME.fullmatch(name):
         raise ToolError("Give an application name, not a path or a command line.")
+    name = words.app(name) or name
     return f"Opened {await asyncio.to_thread(_open, name)}."
 
 

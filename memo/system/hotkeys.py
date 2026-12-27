@@ -7,6 +7,7 @@ log = logging.getLogger(__name__)
 
 MODIFIERS = ("ctrl", "alt", "shift", "cmd")
 NAMED = ("space", "enter", "tab", "esc", "home", "end", "page_up", "page_down", "insert")
+Action = Callable[[], None]
 
 
 def parse(text: str) -> str:
@@ -26,27 +27,46 @@ def parse(text: str) -> str:
 
 
 class Hotkeys:
+    """Each shortcut runs one action when pressed and, optionally, another when let go."""
+
     def __init__(self) -> None:
         self._listener = None
-        self._wanted: dict[str, Callable[[], None]] = {}
+        self._wanted: dict[str, tuple[Action, Action | None]] = {}
         self.error = ""
 
-    def set(self, wanted: dict[str, Callable[[], None]]) -> None:
+    def set(self, wanted: dict[str, tuple[Action, Action | None]]) -> None:
         """Listen for exactly these; nothing happens when they are unchanged."""
         if set(wanted) == set(self._wanted):
             self._wanted.update(wanted)
             return
         self.stop()
-        self._wanted = dict(wanted)
         if not wanted:
             return
+        self._wanted = dict(wanted)
         try:
             from pynput import keyboard
 
-            self._listener = keyboard.GlobalHotKeys(
-                {combo: lambda combo=combo: self._wanted[combo]() for combo in wanted}
-            )
-            self._listener.start()
+            combos = {combo: frozenset(keyboard.HotKey.parse(combo)) for combo in wanted}
+            held: set = set()
+            active: set[str] = set()
+
+            def press(key) -> None:
+                held.add(listener.canonical(key))
+                for combo, keys in combos.items():
+                    if keys <= held and combo not in active:
+                        active.add(combo)
+                        self._wanted[combo][0]()
+
+            def release(key) -> None:
+                key = listener.canonical(key)
+                held.discard(key)
+                for combo in [one for one in active if key in combos[one]]:
+                    active.discard(combo)
+                    if done := self._wanted[combo][1]:
+                        done()
+
+            listener = self._listener = keyboard.Listener(on_press=press, on_release=release)
+            listener.start()
             self.error = ""
         except Exception as error:  # no display, or the desktop does not allow it
             log.warning("Global shortcuts are not available", exc_info=True)

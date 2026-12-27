@@ -13,6 +13,7 @@ from typing import Any
 from memo import __version__
 from memo.ai import engine
 from memo.ai.client import LLMClient, split_keys
+from memo.ai.models import CATALOG
 from memo.ai.download import DownloadError
 from memo.assistant import Assistant
 from memo.commands import routines
@@ -20,18 +21,20 @@ from memo.controller.data import DataMixin
 from memo.controller.models import ModelsMixin, missing, spoken, wanted_models
 from memo.controller.voice import VoiceMixin
 from memo.core.audit import AuditLog
-from memo.settings import config, permissions, preferences, settings_file
+from memo.settings import config, permissions, preferences, settings_file, words
 from memo.settings.config import Settings, load_settings
 from memo.system import autostart, resources
+from memo.system.hotkeys import Hotkeys, parse
 from memo.system.status import Status
 from memo.tools import all_tools, control
 from memo.tools.memory import Memory
 from memo.tools.notes import note_tools
 from memo.tools.reminders import Reminders
 from memo.tools.screen import screenshot_tool
+from memo.voice import tts
 from memo.voice.audio import Microphone, Segmenter, chime, input_devices
 from memo.voice.speech import LocalTranscriber
-from memo.voice.wake import split_names
+from memo.voice.wake import might_call, split_names
 
 __all__ = ["Controller", "missing", "spoken", "wanted_models"]
 
@@ -60,6 +63,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         self.visible = True  # whether the window is on screen; it updates less when not
         self.on_attention = lambda: None  # set by the window, to come to the front
         self.on_control = lambda: None  # set by the window, to get out of the way
+        self.on_mini = lambda: None  # set by the window, to open or close the small one
         # Set by the window: show a file picker and return the chosen paths.
         self.pick_paths: Callable[[bool], list[str]] = lambda folder: []
         # Set by the window: ask where to save a file ("" when cancelled).
@@ -72,6 +76,9 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         self._levels = permissions.load()
         self._meter = resources.Meter()
         control.prefer(int(self._prefs["MONITOR"]))
+        self._hotkeys = Hotkeys()
+        self._gate: LocalTranscriber | None = None  # listens for the name only
+        self._voice_lock = threading.Lock()  # one download of the voice at a time
 
     @property
     def listening(self) -> bool:
@@ -126,6 +133,8 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             except OSError as error:
                 self._emit("error", text=f"Could not change the start-up setting: {error}")
         self._apply_preferences()
+        if name == "SPEAK" and value == "on":
+            self._get_voice()
         if name == "MIC_DEVICE" and self._microphone:
             self._microphone.stop()
             self.listen(self._listening)
@@ -200,6 +209,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             self._assistant.quick(str(name))
 
     def stop(self) -> None:
+        tts.stop()
         if self._assistant:
             self._assistant.stop()
 
@@ -225,6 +235,9 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
 
     def close(self) -> None:
         self._timers.set()
+        self._hotkeys.stop()
+        tts.stop()
+        self._gate = None
         if self._microphone:
             self._microphone.stop()
             self._microphone = None
@@ -288,6 +301,10 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             segmenter = self._microphone.segmenter
             segmenter.min_level = preferences.SENSITIVITY[prefs["MIC_SENSITIVITY"]]
             segmenter.silence = preferences.PAUSE_SECONDS[prefs["PAUSE"]]
+        if self._gate:
+            self._gate.hotwords = prefs["WAKE_NAME"]
+        if self._assistant:
+            self._set_hotkeys()
 
     def _allowed(self, tools: dict) -> dict:
         # Before the permissions, so that "Ask every time" on the Access page still asks.
@@ -311,6 +328,9 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
                 chime()
             except Exception:  # no speaker is not a reason to fail
                 log.warning("Could not play the wake sound", exc_info=True)
+        if kind in ("reply", "reminder") and self._prefs["SPEAK"] == "on":
+            text = str(data.get("text", ""))
+            threading.Thread(target=self._speak, args=(text,), daemon=True).start()
         if kind in ("wake", "confirm", "reminder"):
             self.on_attention()
         # MeMo's own window would hide what it is about to look at.
@@ -380,6 +400,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         reminders = Reminders(data / "reminders.json")
         commands = settings.data_dir / "config" / "commands.json"
         routines.create(commands)
+        words.create()
         extra = (screenshot_tool(data / "screenshots"), *memory.tools())
         listed = (*reminders.tools(), *note_tools(data / "notes.txt"), *self._tasks().tools())
         for tool in (*extra, *listed):
@@ -397,6 +418,8 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             allowed=self._allowed,
             routines=lambda text: routines.steps(commands, text),
         )
+        self._assistant.voice_filter = words.correct
+        self._assistant.name_gate = self._name_gate(settings)
         self._assistant.stream_to(self._show_piece)  # the answer appears as it is written
         self._timers = threading.Event()
         threading.Thread(target=self._ring, args=(reminders, self._timers), daemon=True).start()
@@ -408,3 +431,20 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             self._assistant.warm_up()
         self._apply_preferences()
         self.listen(self._listening)
+
+    def _name_gate(self, settings: Settings) -> Callable[[str], Any] | None:
+        """With Whisper tiny downloaded, it alone listens until the name is heard."""
+        tiny = CATALOG["whisper-tiny"]
+        if not settings.local or settings.stt_model == tiny.id or tiny.missing(settings.data_dir):
+            return None
+        self._gate = LocalTranscriber(str(tiny.folder(settings.data_dir)), "cpu")
+
+        async def might_be_called(wav: str) -> bool:
+            names = split_names(self._prefs["WAKE_NAME"])
+            try:
+                heard = await self._gate.transcribe(wav, settings.language)
+            except Exception:  # the full model decides instead
+                return True
+            return might_call(heard, names)
+
+        return might_be_called

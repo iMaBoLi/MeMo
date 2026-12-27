@@ -2,7 +2,9 @@
 
 import asyncio
 import platform
-from datetime import datetime
+from datetime import date, datetime
+
+from memo.core import dates
 
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
 from memo.tools.process import current_os, run_process
@@ -29,8 +31,9 @@ async def set_volume(percent: int) -> str:
 
 
 async def system_info() -> str:
+    today = dates.spoken_date(date.today())
     now = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
-    return f"System: {platform.system()} {platform.release()}. Local time: {now}."
+    return f"System: {platform.system()} {platform.release()}. Local time: {now}. Persian date: {today}."
 
 
 LOCK = {

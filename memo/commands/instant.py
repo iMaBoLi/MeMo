@@ -10,6 +10,7 @@ from datetime import datetime
 
 from memo.tools.base import Args
 from memo.core.text import normalize
+from memo.settings import words
 
 _DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 _PUNCTUATION = re.compile(r"[.,!?;:\"'«»()؟،؛٪%]+")
@@ -151,7 +152,7 @@ def _program(name: str, system: str) -> str | None:
     for names, programs in APPS.items():
         if _spoken(name, names):
             return programs[_SYSTEMS.index(system)]
-    return None
+    return words.app(name)
 
 
 def match(text: str, system: str) -> Instant | None:

@@ -3,11 +3,11 @@
 import json
 import threading
 import uuid
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from memo.core import atomic
+from memo.core import atomic, dates
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
 
 MAX_TASKS = 500
@@ -18,10 +18,9 @@ _lock = threading.Lock()
 def _due(text: str) -> str:
     if not text:
         return ""
-    try:
-        return date.fromisoformat(text.strip()).isoformat()
-    except ValueError as error:
-        raise ToolError("The due date must be written as YYYY-MM-DD.") from error
+    if found := dates.parse(text, datetime.now()):
+        return found.date().isoformat()
+    raise ToolError("The due date was not understood. Write it as YYYY-MM-DD.")
 
 
 def _order(task: dict[str, Any]) -> tuple:
@@ -99,7 +98,10 @@ class Tasks:
             today = date.today().isoformat()
             lines = []
             for number, task in enumerate(numbered(), 1):
-                due = f", due {task['due']}" if task["due"] else ""
+                due = ""
+                if task["due"]:
+                    day = date.fromisoformat(task["due"])
+                    due = f", due {task['due']} ({dates.spoken_date(day)})"
                 late = " (overdue)" if task["due"] and task["due"] < today else ""
                 lines.append(f"{number}. {task['title']} [{task['priority']}{due}]{late}")
             return "\n".join(lines) or "There are no unfinished tasks."
@@ -124,8 +126,8 @@ class Tasks:
         return [
             Tool(
                 "task",
-                "Add a to-do item (due as YYYY-MM-DD), list the unfinished ones, or mark one "
-                "done by its number.",
+                "Add a to-do item (due: the day words as the user said them), list the "
+                "unfinished ones, or mark one done by its number.",
                 obj(
                     ["action"],
                     action={"type": "string", "enum": ["add", "list", "done"]},

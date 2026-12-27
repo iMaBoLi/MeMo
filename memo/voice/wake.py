@@ -31,6 +31,18 @@ def _is_name(candidate: str, names: list[str]) -> bool:
     )
 
 
+def might_call(text: str, names: list[str]) -> bool:
+    """Whether a rough transcript could contain the name. It errs towards yes."""
+    words = [normalize(match.group()) for match in _WORD.finditer(text)]
+    near = [*words[:MAX_LEADING_WORDS + 1], *words[-2:]]
+    joined = ["".join(words[i : i + 2]) for i in range(MAX_LEADING_WORDS)]
+    return any(
+        SequenceMatcher(None, candidate, name).ratio() >= 0.5
+        for candidate in (*near, *joined)
+        for name in names
+    )
+
+
 def command_after_name(text: str, names: list[str]) -> str | None:
     """The request in a sentence that calls the name.
 

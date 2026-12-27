@@ -13,6 +13,7 @@ BLOCK = 480  # 30 ms
 SILENCE_SECONDS = 0.65
 MIN_SPEECH_SECONDS = 0.25
 MAX_SECONDS = 20
+MAX_HELD_SECONDS = 60  # one press of the push-to-talk key
 PRE_ROLL_BLOCKS = 10  # keeps the start of the first word
 MIN_LEVEL = 0.012
 KEEP_GOING = 0.6  # once speaking, softer sounds still belong to the sentence
@@ -121,6 +122,31 @@ class Microphone:
         self.device = ""  # part of a device name; empty means the system default
         self.on_block: Callable[[Segmenter], None] | None = None
         self._stream = None
+        self._held: list[np.ndarray] | None = None  # filled while the talk key is down
+        self._opened_to_hold = False
+
+    def press(self) -> None:
+        """Start taking everything said, until release; works with listening off too."""
+        if self._held is not None:
+            return
+        self._held = []
+        self._opened_to_hold = not self._stream
+        try:
+            self.start()
+        except Exception:
+            self._held = None
+            raise
+
+    def release(self) -> str | None:
+        """What was said while the key was down, as a WAV."""
+        held, self._held = self._held, None
+        if self._opened_to_hold:
+            self.stop()
+            self._opened_to_hold = False
+        self._segmenter.reset()
+        if not held or sum(map(len, held)) < MIN_SPEECH_SECONDS * RATE:
+            return None
+        return to_wav(np.concatenate(held))
 
     @property
     def level(self) -> float:
@@ -132,6 +158,11 @@ class Microphone:
         import sounddevice  # loads PortAudio, so only when the microphone is used
 
         def callback(data: np.ndarray, *_: object) -> None:
+            if (held := self._held) is not None:
+                self._segmenter.level = float(np.sqrt(np.mean(np.square(data))))
+                if len(held) < MAX_HELD_SECONDS * RATE // BLOCK:
+                    held.append(data[:, 0].copy())
+                return
             sentence = self._segmenter.add(data[:, 0].copy())
             if self.on_block:
                 self.on_block(self._segmenter)

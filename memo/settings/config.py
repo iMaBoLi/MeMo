@@ -20,6 +20,7 @@ from memo.ai import custom_models, hardware
 from memo.ai.engine import ASSISTANT_MODEL
 from memo.ai.models import CATALOG
 from memo.core import atomic
+from memo.system import secrets
 from memo.voice import languages
 from memo.voice.wake import DEFAULT_NAMES  # noqa: F401 - used by preferences
 
@@ -74,6 +75,9 @@ def read_saved() -> dict[str, str]:
 
 def save(values: dict[str, str]) -> None:
     merged = {**read_saved(), **{key: value for key, value in values.items() if key in SAVED}}
+    # The key never goes into the settings file, not even one written there by hand.
+    if key := merged.pop("LLM_API_KEY", ""):
+        secrets.set(data_folder(), "LLM_API_KEY", key)
     write(merged)
 
 
@@ -138,6 +142,8 @@ class Settings:
 
 
 def load_settings() -> Settings:
+    if read_saved().get("LLM_API_KEY"):
+        save({})  # moves a key written in the settings file to where keys are kept
     env = {**read_saved(), **os.environ}
     local = (env.get("MEMO_AI") or "local").lower() != "gemini"
     if local:  # the LLM_* settings belong to the online provider
@@ -145,7 +151,8 @@ def load_settings() -> Settings:
         transcribe_model, thinking = model, "none"
     else:
         base_url = env.get("LLM_BASE_URL") or GEMINI_URL
-        api_key = env.get("LLM_API_KEY") or env.get("GEMINI_API_KEY", "")
+        api_key = (env.get("LLM_API_KEY") or secrets.get(data_folder(), "LLM_API_KEY")
+                   or env.get("GEMINI_API_KEY", ""))
         model = env.get("LLM_MODEL") or DEFAULT_MODEL
         gemini = base_url == GEMINI_URL
         transcribe_model = env.get("TRANSCRIBE_MODEL") or (FAST_MODEL if gemini else model)

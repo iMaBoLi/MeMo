@@ -121,6 +121,14 @@ class Overlays:
         )
         self.box = api
 
+    def toggle(self) -> None:
+        """The mini mode shortcut: open the box for typing, or fold it away."""
+        if not self.box:
+            self.controller.set_preference("STATUS_BAR", "on")
+            self.sync()
+        if self.box:
+            self.box.expand(not self.box._open)
+
     def _destroy(self) -> None:
         box, self.box = self.box, None
         if box and box._window:

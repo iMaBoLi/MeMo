@@ -33,7 +33,7 @@ class Status:
         self._reply_until = time.monotonic() + REPLY_SECONDS
 
     def observe(self, kind: str, data: dict) -> None:
-        if kind in ("wake", "partial"):
+        if kind in ("wake", "partial", "listening"):
             self._flash("listening")
         elif kind == "transcript":
             self.task = str(data.get("text", ""))[:200]
