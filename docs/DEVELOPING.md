@@ -17,8 +17,8 @@
 2. Add the class to `FEATURES` in `memo/features/__init__.py`.
 3. Add its how-to to `memo/features/guides.py`.
 4. Every new tool needs a group in `memo/settings/permissions.py`, or it stays off.
-5. Add the Persian of every fixed word to `PERSIAN` in `memo/ui/i18n.js`. Messages with a
-   name or number use `{0}`, `{1}`.
+5. Add every fixed word to `memo/ui/en.json` and its Persian to `memo/ui/fa.json`, under
+   the same English key. Messages with a name or number use `{0}`, `{1}`.
 
 ## Data
 

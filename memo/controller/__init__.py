@@ -23,7 +23,7 @@ from memo.controller.voice import VoiceMixin
 from memo.core.audit import AuditLog
 from memo.settings import config, permissions, preferences, settings_file, words
 from memo.settings.config import Settings, load_settings
-from memo.system import autostart
+from memo.system import autostart, words
 from memo.system.hotkeys import Hotkeys, parse
 from memo.system.status import Status
 from memo.tools import all_tools, control
@@ -155,6 +155,9 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             return
         config.write({**config.read_saved(), permissions.key(group): level})
         self._levels = permissions.load()
+
+    def strings(self, language: str) -> dict:
+        return words.strings(language)
 
     def environment(self) -> dict[str, Any]:
         """What the settings screen needs to know about this computer."""

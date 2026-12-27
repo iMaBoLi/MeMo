@@ -388,6 +388,7 @@ async function poll() {
     state = await api.poll();
     onScreen = state.visible && !document.hidden;
     document.body.classList.toggle("hidden-window", !onScreen);
+    await useLanguage(api, state.prefs.UI_LANGUAGE);
     render();
   } finally {
     // Out of sight there is nothing to animate, so ask much less often.
@@ -428,7 +429,6 @@ function languageOptions(select, languages = state.settings.languages) {
 let shownLook = "";
 
 function applyLook() {
-  const { UI_LANGUAGE } = state.prefs;
   const system = darkSystem.matches;
   const look = [JSON.stringify(state.prefs), system].join();
   if (look === shownLook) return;
@@ -436,7 +436,6 @@ function applyLook() {
   applyAppearance(state.prefs);
   $("theme-toggle").querySelector("use")
     .setAttribute("href", document.body.dataset.theme === "dark" ? "#i-sun" : "#i-moon");
-  setLanguage(UI_LANGUAGE);
 }
 
 function showPreferences() {
@@ -453,6 +452,7 @@ function showPreferences() {
 
 async function setPreference(name, value) {
   state.prefs[name] = value;
+  await useLanguage(api, state.prefs.UI_LANGUAGE);
   applyLook();
   if (name === "UI_LANGUAGE") show(view); // lists and dates are written again
   showPreferences();

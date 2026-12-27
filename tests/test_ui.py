@@ -11,10 +11,7 @@ from memo.settings import permissions, preferences
 UI = Path(__file__).resolve().parent.parent / "memo" / "ui"
 PAGE = (UI / "index.html").read_text(encoding="utf-8")
 SCRIPT = (UI / "app.js").read_text(encoding="utf-8")
-WORDS = (UI / "i18n.js").read_text(encoding="utf-8")
-TABLE = json.loads(
-    "{" + WORDS.split("const PERSIAN = {", 1)[1].split("\n};", 1)[0].strip().rstrip(",") + "}"
-)
+TABLE = json.loads((UI / "fa.json").read_text(encoding="utf-8"))
 
 
 def test_every_element_the_script_asks_for_exists():
@@ -44,3 +41,8 @@ def test_script_phrases_have_persian():
 def test_translations_keep_their_blanks():
     for english, persian in TABLE.items():
         assert sorted(re.findall(r"\{\w+\}", english)) == sorted(re.findall(r"\{\w+\}", persian))
+
+
+def test_both_languages_have_the_same_keys():
+    english = json.loads((UI / "en.json").read_text(encoding="utf-8"))
+    assert english == {key: key for key in TABLE}

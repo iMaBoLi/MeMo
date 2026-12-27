@@ -5,7 +5,6 @@
 const root = document.getElementById("root");
 let api = null;
 let shown = "";
-let language = "en";
 let draft = "";
 
 const STATES = { idle: "Ready", listening: "Listening", thinking: "Thinking", working: "Working",
@@ -117,11 +116,8 @@ function draw(view) {
 async function refresh() {
   const view = await api.view();
   if (!view?.prefs) return;
-  const wanted = view.prefs.UI_LANGUAGE || "en";
-  if (wanted !== language) {
-    language = wanted;
-    setLanguage(language);
-  }
+  const language = view.prefs.UI_LANGUAGE || "en";
+  await useLanguage(api, language);
   applyAppearance(view.prefs);
   // A confirmation needs room for its buttons.
   if (view.confirm.id && !view.open) return expand(true);
