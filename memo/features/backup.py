@@ -24,7 +24,7 @@ from memo.features.base import (
     note,
 )
 from memo.features.common import size
-from memo.features.diagnostics import SKIPPED, members
+from memo.features.diagnostics import SETTINGS, SKIPPED, members, put_back, without_key
 from memo.settings import config
 from memo.tools.base import Args, Risk, Tool, obj
 
@@ -71,8 +71,8 @@ def unseal(data: bytes, password: str) -> bytes:
         raise FeatureError("The password is wrong, or the backup is damaged.") from error
 
 
-def pack(base: Path, parts: list[str]) -> bytes:
-    """The chosen files with a list of their checksums."""
+def pack(base: Path, parts: list[str], keys: bool = False) -> bytes:
+    """The chosen files with a list of their checksums. API keys only when keys is true."""
     buffer, sums = io.BytesIO(), {}
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         for top in ("config", "data"):
@@ -83,6 +83,8 @@ def pack(base: Path, parts: list[str]) -> bytes:
                         or path.name == OWN or part_of(name) not in parts):
                     continue
                 content = path.read_bytes()
+                if name == SETTINGS and not keys:
+                    content = without_key(content)
                 sums[name] = hashlib.sha256(content).hexdigest()
                 archive.writestr(name, content)
         archive.writestr("manifest.json", json.dumps(sums))
@@ -136,7 +138,7 @@ class BackupCenter(Feature):
         where = self.folder()
         try:
             where.mkdir(parents=True, exist_ok=True)
-            data = pack(self.base(), saved["parts"])
+            data = pack(self.base(), saved["parts"], keys=bool(saved["key"]))
             suffix = "zip"
             if saved["key"]:
                 data = seal(data, base64.b64decode(saved["key"]),
@@ -145,6 +147,7 @@ class BackupCenter(Feature):
             path = where / f"memo-{datetime.now():%Y%m%d-%H%M%S-%f}.{suffix}"
             temporary = path.with_suffix(".part")
             temporary.write_bytes(data)
+            temporary.chmod(0o600)
             os.replace(temporary, path)
         except OSError as error:
             raise FeatureError(f"The backup could not be written: {error.strerror}") from error
@@ -174,7 +177,8 @@ class BackupCenter(Feature):
 
     def compare(self, path: Path, password: str) -> str:
         _, then = opened(path, password)
-        with zipfile.ZipFile(io.BytesIO(pack(self.base(), list(PARTS)))) as now_zip:
+        now_data = pack(self.base(), list(PARTS), keys=path.suffix == ".memobak")
+        with zipfile.ZipFile(io.BytesIO(now_data)) as now_zip:
             now = json.loads(now_zip.read("manifest.json"))
         lines = [f"changed: {n}" for n in then if n in now and now[n] != then[n]]
         lines += [f"only in the backup: {n}" for n in then if n not in now]
@@ -190,9 +194,7 @@ class BackupCenter(Feature):
         content = {n: archive.read(n) for n in chosen}
         self.create()
         for name, data in content.items():
-            goal = self.base() / name
-            goal.parent.mkdir(parents=True, exist_ok=True)
-            goal.write_bytes(data)
+            put_back(self.base(), name, data)
         return len(chosen)
 
     def tools(self) -> list[Tool]:

@@ -83,7 +83,7 @@ def main() -> None:
     import webview
 
     from memo.controller import Controller
-    from memo.settings import preferences, settings_file
+    from memo.settings import migration, preferences, settings_file
     from memo.system.background import SingleInstance, add_tray, show
     from memo.system.overlays import Overlays
 
@@ -99,6 +99,10 @@ def main() -> None:
             migrate(Path.home() / ".memo", data_folder())
         except OSError:
             logging.warning("Could not move the files of the earlier MeMo", exc_info=True)
+    try:
+        migration.run(data_folder())
+    except OSError:
+        logging.warning("Could not update the files of an earlier version", exc_info=True)
     try:
         settings_file.complete()
     except OSError:

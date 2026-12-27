@@ -88,8 +88,7 @@ def save(values: dict[str, str]) -> None:
 def write(merged: dict[str, str]) -> None:
     path = settings_file()
     path.parent.mkdir(parents=True, exist_ok=True)
-    atomic.write_text(path, json.dumps(merged, indent=2))
-    os.chmod(path, 0o600)
+    atomic.write_text(path, json.dumps(merged, indent=2), 0o600)
 
 
 def _known(name: str | None, kind: str, default: str) -> str:

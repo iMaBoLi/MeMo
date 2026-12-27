@@ -22,7 +22,7 @@ from memo.features.base import (
     items,
     note,
 )
-from memo.settings import config
+from memo.settings import config, settings_file
 
 KEPT = 10
 # Data files and the type each must hold.
@@ -55,6 +55,37 @@ def damaged(base: Path) -> list[Path]:
     return found
 
 
+SETTINGS = "config/settings.json"
+SECRET = "LLM_API_KEY"
+
+
+def without_key(content: bytes) -> bytes:
+    """The settings file without the API keys, for a copy that is not encrypted."""
+    try:
+        found = json.loads(content.decode("utf-8-sig"))
+        found.pop(SECRET, None)
+        return json.dumps(found, indent=2).encode()
+    except (ValueError, AttributeError):
+        return b"{}"
+
+
+def put_back(base: Path, name: str, data: bytes) -> None:
+    """Restore one file. The API keys on this computer stay when the copy has none."""
+    target = base / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if name == SETTINGS:
+        try:
+            found = json.loads(data.decode("utf-8-sig"))
+            current = json.loads(target.read_text("utf-8-sig")).get(SECRET)
+            if current and not found.get(SECRET):
+                data = json.dumps({**found, SECRET: current}, indent=2).encode()
+        except (OSError, ValueError, AttributeError):
+            pass
+    target.write_bytes(data)
+    if name == SETTINGS:
+        target.chmod(0o600)
+
+
 def backup(base: Path, target: Path) -> int:
     count = 0
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -63,7 +94,11 @@ def backup(base: Path, target: Path) -> int:
                 relative = path.relative_to(base)
                 if path.is_file() and not path.is_symlink() and not set(relative.parts) & set(
                         SKIPPED):
-                    archive.write(path, relative.as_posix())
+                    name = relative.as_posix()
+                    if name == SETTINGS:
+                        archive.writestr(name, without_key(path.read_bytes()))
+                    else:
+                        archive.write(path, name)
                     count += 1
     return count
 
@@ -99,7 +134,7 @@ class Diagnostics(Feature):
         microphone = controller._microphone is not None
         bad = damaged(base)
         free = shutil.disk_usage(base if base.exists() else Path.home()).free / 1e9
-        return [
+        rows = [
             ("AI models", not needs, ", ".join(n["name"] for n in needs) or settings.llm_model),
             ("AI engine", controller._phase == "ready", controller._error or controller._phase),
             ("Voice service", microphone and controller.listening,
@@ -107,6 +142,10 @@ class Diagnostics(Feature):
             ("Settings files", not bad, ", ".join(p.name for p in bad) or "ok"),
             ("Disk space", free > 2, f"{free:.1f} GB"),
         ]
+        broken = self.hub.failures
+        rows.append(("Modules", not broken, "\n".join(broken.values()) or
+                     f"{len(self.hub.features)} loaded"))
+        return rows
 
     def report(self) -> str:
         """For sending to a developer: no keys, no commands, no file names of the user."""
@@ -138,14 +177,14 @@ class Diagnostics(Feature):
             wanted = [n for n in members(archive) if not only_damaged or n in bad]
             self.save_backup()  # what is replaced can be brought back
             for member in wanted:
-                target = base / member
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(archive.read(member))
+                put_back(base, member, archive.read(member))
         return len(wanted)
 
     def tick(self) -> None:
         if time.monotonic() < self._next or not self.hub.controller._assistant:
             return
+        if config.load_settings().local:
+            return  # nothing leaves a local MeMo unless the user asks for it
         self._next = time.monotonic() + 30
         import threading
 
@@ -178,6 +217,9 @@ class Diagnostics(Feature):
             buttons(button("Back up now", "backup"), button("Report", "report"),
                     button("Repair damaged files", "repair",
                            "Restore damaged files from the last backup?")),
+            buttons(button("Check all modules", "modules"),
+                    button("Reset settings", "reset",
+                           "Put every setting back to its default? A backup is made first.")),
             note("Backups hold settings and your data. Nothing is deleted without asking."),
             items([item(p.name, f"{p.stat().st_size // 1024} KB",
                         button("Restore", "restore", "Replace settings and data with this "
@@ -186,6 +228,35 @@ class Diagnostics(Feature):
                   "No backups yet."),
         ]
         return blocks
+
+    def check_modules(self) -> list[str]:
+        """Draw every page and build every tool; the technical side of what fails."""
+        found = []
+        self.hub.failures.clear()
+        for feature in list(self.hub.features.values()):
+            if feature is self:
+                continue
+            try:
+                feature.tools()
+                json.dumps(feature.page())
+            except FeatureError:
+                pass  # a message meant for the user, such as a missing program
+            except Exception as error:
+                found.append(self.hub.failed(feature.id, "page", error))
+        return found
+
+    def act_modules(self, args):
+        found = self.check_modules()
+        total = len(self.hub.features)
+        return {"message": "Checked.",
+                "output": "\n".join(found) or f"{total} / {total}: OK"}
+
+    def act_reset(self, args):
+        """Every setting back to how MeMo ships it; keys and your data stay."""
+        self.save_backup()
+        key = config.read_saved().get(SECRET, "")
+        config.write({**settings_file.defaults(), SECRET: key})
+        return "Restored. Restart MeMo to use it."
 
     def act_backup(self, args):
         self.save_backup()
