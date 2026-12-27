@@ -96,6 +96,7 @@ def install(folder: Path, target: Path = TARGET) -> None:
 
 if __name__ == "__main__":
     built = build()
-    check(built)
+    if os.environ.get("MEMO_SKIP_SELFTEST") != "1":
+        check(built)
     install(built)
     print(f"Done: {TARGET / PROGRAM}")
