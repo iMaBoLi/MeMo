@@ -158,8 +158,18 @@ body[data-phase="error"] #status::before { background: var(--danger); }
 .suggestions button { border-radius: 99px; }
 .chat-head { display: flex; align-items: center; gap: 8px; }
 .chat-head h2 { flex: 1; font-size: 14px; }
-#compose { display: flex; gap: 8px; }
-#text { flex: 1; min-width: 0; }
+#compose { display: flex; gap: 8px; align-items: flex-end; }
+#text { flex: 1; min-width: 0; resize: none; max-height: 160px; overflow-y: auto; }
+#log li { user-select: text; cursor: auto; }
+#log pre { margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: var(--bg);
+  white-space: pre-wrap; direction: ltr; text-align: left; }
+#log .tools { display: flex; gap: 4px; justify-content: flex-end; height: 0; overflow: hidden;
+  opacity: 0; user-select: none; }
+#log li:hover .tools, #log li:focus-within .tools { height: auto; overflow: visible; opacity: 1; }
+.context { position: fixed; z-index: 100; display: flex; flex-direction: column; gap: 2px;
+  padding: 4px; min-width: 130px; margin: 0; }
+.context[hidden] { display: none; }
+.context button { border-color: transparent; background: none; text-align: start; }
 
 label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); }
 label > select, label > input[type="password"], label > input:not([type]) { color: var(--text); }

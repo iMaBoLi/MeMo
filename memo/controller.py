@@ -29,7 +29,7 @@ from memo.features.hub import Hub
 from memo.features.voicechat import ECHO_BOOST, PAUSE
 from memo.settings import config, permissions, preferences, settings_file
 from memo.settings.config import Settings, load_settings
-from memo.system import autostart, resources
+from memo.system import autostart, clipboard, resources
 from memo.system.hotkeys import Hotkeys
 from memo.tools import all_tools, control, files
 from memo.tools.memory import Memory
@@ -499,13 +499,29 @@ class Controller:
         if not any(self._fetching(m.id) for m in wanted_models(load_settings())):
             self._begin("downloading")
 
-    def command(self, text: str) -> None:
+    def command(self, text: str) -> bool:
+        """Take a typed command; False while the model is not ready for one."""
         if not self._assistant:
-            return
+            return False
         text = str(text)
-        if self._switch_model(text):
-            return
-        self._assistant.command(text)
+        if not self._switch_model(text):
+            self._assistant.command(text)
+        return True
+
+    def clipboard_read(self) -> str:
+        """For pasting into the window."""
+        try:
+            return clipboard.read()
+        except clipboard.ClipboardError:
+            return ""
+
+    def clipboard_write(self, text: str) -> bool:
+        try:
+            clipboard.write(str(text))
+        except clipboard.ClipboardError:
+            log.warning("Could not copy", exc_info=True)
+            return False
+        return True
 
     def _switch_model(self, text: str) -> bool:
         """Use the model chosen for this program or task. A local one needs a restart."""
@@ -776,7 +792,8 @@ class Controller:
         self._voice = conversation
         if self._assistant:
             self._assistant.voice_filter = conversation.accept if conversation else None
-            self._assistant.stream_to(conversation.heard_text if conversation else None)
+            self._assistant.stream_to(
+                conversation.heard_text if conversation else self._show_piece)
         if self._microphone:
             self._microphone.on_block = self._heard_block if conversation else None
             self._microphone.segmenter.boost = 1.0
@@ -794,6 +811,10 @@ class Controller:
         allowed = permissions.apply(tools, self._hub.tighten(self._levels))
         blocked = self._hub.blocked_tools()  # single abilities the user switched off
         return {name: tool for name, tool in allowed.items() if name not in blocked}
+
+    def _show_piece(self, piece: str) -> None:
+        # Straight to the window: nothing else wants every few letters.
+        self._events.append({"kind": "delta", "text": piece})
 
     def _emit(self, kind: str, **data: Any) -> None:
         self._events.append({"kind": kind, **data})
@@ -915,6 +936,7 @@ class Controller:
             routines=lambda text: self._hub.routine(text) or routines.steps(commands, text),
             context=self._hub.context,
         )
+        self._assistant.stream_to(self._show_piece)  # the answer appears as it is written
         self._timers = threading.Event()
         threading.Thread(target=self._ring, args=(reminders, self._timers), daemon=True).start()
         # Live text only with local speech recognition: online it would spend the rate limit.

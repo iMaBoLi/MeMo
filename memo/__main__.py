@@ -122,6 +122,7 @@ def main() -> None:
         height=740,
         min_size=(420, 560),
         hidden=hidden,
+        text_select=True,  # without it nothing in the window can be selected or copied
     )
 
     def reveal() -> None:

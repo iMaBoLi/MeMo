@@ -4,6 +4,12 @@
 // anything without a translation simply stays in English. Text the user or the assistant
 // wrote is inside [data-raw] and is never touched.
 const PERSIAN = {
+  "Paste": "چسباندن",
+  "Select all": "انتخاب همه",
+  "You": "شما",
+  "Edit and send again": "ویرایش و ارسال دوباره",
+  "Send again": "ارسال دوباره",
+  "The model is not ready yet.": "مدل هنوز آماده نیست.",
   "Choose what MeMo may do. “Do without asking” runs even risky actions at once, so use it only for what you trust.": "کارهای مجاز MeMo را انتخاب کنید. «بدون پرسش انجام بده» حتی کارهای پرخطر را هم فوراً اجرا می‌کند؛ فقط برای کارهایی که به آن اعتماد دارید.",
   "Do without asking": "بدون پرسش انجام بده",
   "Never ask": "هیچ‌وقت نپرس",

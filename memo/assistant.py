@@ -27,6 +27,7 @@ log = logging.getLogger(__name__)
 
 MAX_QUEUED = 5
 MAX_TEXT = 2000
+MAX_TYPED = 12_000  # a written request may be a long one, with pasted text in it
 CONFIRM_SECONDS = 60
 FOLLOW_UP_SECONDS = 15  # after a command, the name is not needed for this long
 YES = {"بله", "آره", "اره", "تایید", "تأیید", "باشه", "yes", "yeah", "approve", "confirm"}
@@ -139,7 +140,7 @@ class Assistant:
         return self._loop
 
     def command(self, text: str) -> None:
-        if text := text.strip()[:MAX_TEXT]:
+        if text := text.strip()[:MAX_TYPED]:
             self._call(self._enqueue, text, False)
 
     def recording(self, wav_base64: str) -> None:

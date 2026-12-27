@@ -26,6 +26,9 @@ data format also adds a step in `memo/settings/migration.py`.
   Put its mmproj file beside it so it can look at the screen.
 
 ### Changed
+- Chat rebuilt: text can be selected, copied and pasted (also by right click); every message
+  has copy, edit and send-again buttons; the box takes several lines (Shift+Enter) and long
+  text, recalls earlier commands with the arrow keys, and the answer appears while written.
 - Lighter, faster model loading: the part that reads pictures and the speech model are loaded
   only when needed, the engine runs below normal priority and keeps less in memory.
 - Speech recognition: quiet voices are brought up, word endings are no longer cut off, the

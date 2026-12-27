@@ -42,7 +42,61 @@ function item(list, text, kind = "") {
   return element;
 }
 
-const say = (text, kind) => item($("log"), text, kind).scrollIntoView({ block: "nearest" });
+// The window's own clipboard is refused in some places, so the program does the copying.
+async function copyText(text) {
+  if (await api.clipboard_write(text)) toast("Copied.", "good");
+}
+
+// Text between ``` marks is shown as a block of code.
+function fill(body, text) {
+  const parts = text.split(/```[\w+-]*\n?/);
+  body.replaceChildren(...parts.map((part, index) =>
+    index % 2 ? element("pre", part.replace(/\n$/, "")) : document.createTextNode(part)));
+}
+
+function tool(icon, title, act) {
+  const button = element("button", "", "small icon");
+  button.type = "button";
+  button.title = t(title);
+  button.setAttribute("aria-label", t(title));
+  button.innerHTML = `<svg><use href="#i-${icon}"/></svg>`; // our own fixed icon names
+  button.onclick = act;
+  return button;
+}
+
+// Follow the conversation, unless the user has scrolled up to read.
+const atEnd = () => $("log").scrollHeight - $("log").scrollTop - $("log").clientHeight < 60;
+
+function say(text, kind) {
+  const follow = atEnd() || kind === "you";
+  const line = item($("log"), "", kind);
+  const body = element("div", "", "body");
+  body.dir = "auto";
+  line.raw = text;
+  fill(body, text);
+  line.append(body);
+  if (kind !== "action") {
+    const tools = element("div", "", "tools");
+    tools.append(tool("copy", "Copy", () => copyText(line.raw)));
+    if (kind === "you") {
+      tools.append(tool("edit", "Edit and send again", () => setComposer(line.raw)),
+        tool("repeat", "Send again", () => send(line.raw)));
+    }
+    line.append(tools);
+  }
+  if (follow) line.scrollIntoView({ block: "nearest" });
+  return line;
+}
+
+// The answer while it is still being written.
+let writing = null;
+function write(piece) {
+  const follow = atEnd();
+  writing ||= say("", "reply");
+  writing.raw += piece;
+  fill(writing.firstChild, writing.raw);
+  if (follow) writing.scrollIntoView({ block: "end" });
+}
 
 // A short notice in the corner, for what happens away from the page being looked at.
 const TOASTS = 4;
@@ -98,6 +152,12 @@ function flashOrb(kind) {
 }
 
 function handle(event) {
+  if (event.kind === "delta") return write(event.text);
+  if (writing && ["reply", "action", "error", "stopped", "transcript"].includes(event.kind)) {
+    // The finished reply replaces what was streamed; words before an action stay.
+    if (event.kind === "reply") writing.remove();
+    writing = null;
+  }
   if (event.kind === "reply" || event.kind === "done") flashOrb("success");
   else if (event.kind === "error") flashOrb("error");
   if (event.kind === "focus") return showFocus(event);
@@ -918,9 +978,10 @@ function store(name, list) {
   } catch { /* without storage there is only no history */ }
 }
 
-function send(text) {
-  api.command(text);
+async function send(text) {
+  if ((await api.command(text)) === false) return false;
   store("recent-commands", [text, ...stored("recent-commands").filter((t) => t !== text)].slice(0, RECENT));
+  return true;
 }
 
 const phrase = (entry) => (state.settings.language === "Persian" ? entry.persian : entry.english);
@@ -1129,6 +1190,7 @@ $("palette").onclick = (event) => {
   if (event.target === $("palette")) $("palette").close(); // a click beside the panel
 };
 $("text").oninput = () => {
+  grow();
   if ($("text").value !== "/") return;
   $("text").value = "";
   openPalette("/");
@@ -1217,12 +1279,97 @@ $("confirm").oncancel = () => api.answer(confirmId, false);
 $("orb").onclick = () => api.listen(!state.listening);
 $("stop").onclick = () => api.stop();
 $("resume").onclick = () => api.resume();
-$("compose").onsubmit = (event) => {
+function setComposer(text) {
+  $("text").value = text;
+  grow();
+  $("text").focus();
+}
+
+function grow() {
+  const box = $("text");
+  box.style.height = "auto";
+  box.style.height = `${Math.min(box.scrollHeight, 160)}px`;
+}
+
+let recalled = -1; // which earlier command the arrow keys are showing
+
+$("text").addEventListener("keydown", (event) => {
+  // isComposing: Enter that only finishes a word of an input method sends nothing.
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    $("compose").requestSubmit();
+    return;
+  }
+  const up = event.key === "ArrowUp";
+  if (!up && event.key !== "ArrowDown") return;
+  const earlier = stored("recent-commands");
+  if ($("text").value && $("text").value !== earlier[recalled]) return; // editing: move the caret
+  recalled = Math.max(-1, Math.min(earlier.length - 1, recalled + (up ? 1 : -1)));
+  event.preventDefault();
+  setComposer(earlier[recalled] || "");
+});
+
+$("compose").onsubmit = async (event) => {
   event.preventDefault();
   const text = $("text").value.trim();
-  if (text) send(text);
-  $("text").value = "";
+  if (!text) return;
+  // What was written stays in the box until the program has taken it.
+  if (!(await send(text))) return toast("The model is not ready yet.", "error");
+  recalled = -1;
+  setComposer("");
 };
+
+// Right click: the window has no menu of its own for copying and pasting.
+let menuTarget = null;
+const isField = (node) => node?.matches?.("textarea, input:not([type=checkbox], [type=radio])");
+const chosen = () => (isField(menuTarget)
+  ? menuTarget.value.slice(menuTarget.selectionStart ?? 0, menuTarget.selectionEnd ?? 0)
+  : String(getSelection()));
+
+document.addEventListener("contextmenu", (event) => {
+  event.preventDefault();
+  menuTarget = event.target;
+  const editable = isField(menuTarget);
+  const line = menuTarget.closest?.("#log li");
+  const items = { cut: editable && chosen(), copy: chosen() || line, paste: editable, all: true };
+  for (const button of $("menu").children) button.hidden = !items[button.dataset.edit];
+  // A dialog covers the page, so the menu has to be inside it.
+  (menuTarget.closest?.("dialog[open]") || document.body).append($("menu"));
+  $("menu").hidden = false;
+  const box = $("menu").getBoundingClientRect();
+  $("menu").style.left = `${Math.min(event.clientX, innerWidth - box.width - 8)}px`;
+  $("menu").style.top = `${Math.min(event.clientY, innerHeight - box.height - 8)}px`;
+});
+
+function replaceSelection(text) {
+  menuTarget.focus();
+  const start = menuTarget.selectionStart ?? menuTarget.value.length;
+  menuTarget.setRangeText(text, start, menuTarget.selectionEnd ?? start, "end");
+  menuTarget.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+$("menu").onmousedown = (event) => event.preventDefault(); // keep the selection
+$("menu").onclick = async (event) => {
+  const action = event.target.dataset.edit;
+  $("menu").hidden = true;
+  if (action === "copy") {
+    await copyText(chosen() || menuTarget.closest("#log li").raw);
+  } else if (action === "cut") {
+    await copyText(chosen());
+    replaceSelection("");
+  } else if (action === "paste") {
+    replaceSelection(await api.clipboard_read());
+  } else if (action === "all") {
+    if (isField(menuTarget)) return menuTarget.select();
+    getSelection().selectAllChildren(menuTarget.closest("#log li, .view") || document.body);
+  }
+};
+document.addEventListener("click", (event) => {
+  if (!$("menu").contains(event.target)) $("menu").hidden = true;
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") $("menu").hidden = true;
+});
 for (const control of document.querySelectorAll("[data-pref]")) {
   control.onchange = () => {
     const value = control.type === "checkbox" ? (control.checked ? "on" : "off") : control.value;
@@ -1238,10 +1385,13 @@ document.querySelector('[data-pref="ACCENT_COLOR"]').addEventListener("change", 
 $("clear").onclick = () => {
   api.new_conversation();
   $("log").replaceChildren();
+  writing = null;
 };
 $("copy").onclick = () => {
-  const text = [...$("log").children].map((line) => line.textContent).join("\n");
-  navigator.clipboard?.writeText(text);
+  const who = { you: t("You"), reply: "MeMo" };
+  copyText([...$("log").children]
+    .map((line) => (who[line.className] ? `${who[line.className]}: ${line.raw}` : line.raw))
+    .join("\n"));
 };
 $("history-search").oninput = renderHistory;
 $("history-clear").onclick = async () => {
