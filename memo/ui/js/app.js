@@ -264,6 +264,8 @@ function renderUsage() {
     ["usage-ram", ram === undefined ? "" : `RAM ${ram}/${size} GB`],
     ["usage-gpu", gpu === undefined ? "" : `GPU ${gpu}% · ${vram}/${cardSize} GB`],
   ]) {
+    const used = { "usage-cpu": cpu, "usage-ram": (100 * ram) / size, "usage-gpu": gpu }[id];
+    $(id).style.setProperty("--used", Math.round(used) || 0);
     setText($(id), text);
     $(id).hidden = !text;
   }
