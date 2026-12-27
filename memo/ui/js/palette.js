@@ -4,7 +4,7 @@
 
 // The command panel: browse ready commands, complete them while typing, pin favorites.
 // Several lines run one after another.
-const RECENT = 12;
+const SENT = 30;
 const SHOWN = 30;
 let ready = []; // ready-made commands, from the program
 let group = "All";
@@ -26,9 +26,13 @@ function store(name, list) {
   } catch { /* without storage there is only no history */ }
 }
 
+// What was sent since MeMo opened, for the arrow keys only: never saved, never suggested.
+let sent = [];
+localStorage.removeItem("recent-commands"); // versions up to 1.5.0 kept them
+
 async function send(text) {
   if ((await api.command(text)) === false) return false;
-  store("recent-commands", [text, ...stored("recent-commands").filter((t) => t !== text)].slice(0, RECENT));
+  sent = [text, ...sent.filter((t) => t !== text)].slice(0, SENT);
   return true;
 }
 
@@ -55,17 +59,15 @@ function search() {
   const browsing = wanted.startsWith("/");
   if (browsing) wanted = wanted.slice(1);
   const pinned = stored("pinned-commands");
-  const recent = stored("recent-commands");
   const byPhrase = new Map(ready.map((entry) => [bare(entry.phrase), entry]));
-  const own = (text, kind) => ({
-    text, group: kind, icon: byPhrase.get(text)?.icon || (kind === "Pinned" ? "i-star" : "i-history"),
+  const own = (text) => ({
+    text, group: "Pinned", icon: byPhrase.get(text)?.icon || "i-star",
     title: byPhrase.get(text)?.title || "",
   });
   const all = [
-    ...pinned.map((text) => own(text, "Pinned")),
-    ...recent.filter((text) => !pinned.includes(text)).map((text) => own(text, "Recent")),
+    ...pinned.map(own),
     ...ready.map((entry) => ({ ...entry, text: entry.phrase }))
-      .filter((entry) => !pinned.includes(entry.text) && !recent.includes(entry.text)),
+      .filter((entry) => !pinned.includes(entry.text)),
   ];
   return all
     .filter((row) => group === "All" || row.group === group)
@@ -85,7 +87,7 @@ function completion() {
 }
 
 function renderGroups() {
-  const names = ["All", "Pinned", "Recent", ...new Set(ready.map((entry) => entry.group))];
+  const names = ["All", "Pinned", ...new Set(ready.map((entry) => entry.group))];
   $("palette-groups").replaceChildren(...names.map((name) => {
     const button = element("button", t(name), name === group ? "active" : "");
     button.type = "button";

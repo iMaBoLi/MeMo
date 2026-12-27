@@ -154,11 +154,10 @@ $("text").addEventListener("keydown", (event) => {
   }
   const up = event.key === "ArrowUp";
   if (!up && event.key !== "ArrowDown") return;
-  const earlier = stored("recent-commands");
-  if ($("text").value && $("text").value !== earlier[recalled]) return; // editing: move the caret
-  recalled = Math.max(-1, Math.min(earlier.length - 1, recalled + (up ? 1 : -1)));
+  if ($("text").value && $("text").value !== sent[recalled]) return; // editing: move the caret
+  recalled = Math.max(-1, Math.min(sent.length - 1, recalled + (up ? 1 : -1)));
   event.preventDefault();
-  setComposer(earlier[recalled] || "");
+  setComposer(sent[recalled] || "");
 });
 
 $("compose").onsubmit = async (event) => {
