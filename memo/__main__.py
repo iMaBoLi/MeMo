@@ -21,6 +21,11 @@ def is_admin() -> bool:
     return os.geteuid() == 0
 
 
+def window_icon(ui: Path) -> str:
+    """The icon of the window. Windows accepts only an .ico file and crashes on any other."""
+    return str(ui.with_name("icon.ico" if sys.platform == "win32" else "icon.png"))
+
+
 def alert(message: str, icon: int = 0x10) -> None:
     if sys.platform == "win32":
         import ctypes
@@ -168,10 +173,10 @@ def main() -> None:
     try:
         # The window keeps its own files (cache, recent commands) here too.
         storage = str(data_folder() / "data" / "webview")
-        icon = str(UI.with_name("icon.png"))  # MeMo.exe carries its own; this is for Linux
         # Linux ships with the Qt window; asking for it skips a failing try of GTK.
         gui = "qt" if sys.platform == "linux" else None
-        webview.start(overlays.start, gui=gui, private_mode=False, storage_path=storage, icon=icon)
+        webview.start(overlays.start, gui=gui, private_mode=False, storage_path=storage,
+                      icon=window_icon(UI))
     finally:
         overlays.close()
         controller.close()

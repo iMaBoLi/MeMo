@@ -7,6 +7,9 @@ data format also adds a step in `memo/settings/migration.py`.
 
 ## Unreleased
 
+### Fixed
+- On Windows, MeMo closed right after starting because the window was given a PNG icon.
+
 ## 1.3.1 — 2026-12-27
 
 ### Added

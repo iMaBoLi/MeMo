@@ -16,6 +16,7 @@ def run(ui: Path) -> int:
         import webview
         from faster_whisper.vad import get_vad_model
 
+        from memo.__main__ import window_icon
         from memo.ai import engine
         from memo.controller import Controller
 
@@ -41,7 +42,7 @@ def run(ui: Path) -> int:
 
         import time
 
-        webview.start(check)
+        webview.start(check, icon=window_icon(ui))  # a bad icon stops MeMo on Windows
         if not seen:
             raise RuntimeError("The window did not talk to the program.")
         report.append(f"window: ok ({seen[0]})")
