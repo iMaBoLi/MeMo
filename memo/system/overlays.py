@@ -12,6 +12,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 from memo.core import atomic
@@ -24,8 +25,16 @@ log = logging.getLogger(__name__)
 PAGE = Path(__file__).resolve().parent.parent / "ui" / "overlay.html"
 TITLE = "MeMo panel"
 MAIN_TITLE = "MeMo"
-SMALL = (420, 96)  # logical pixels; Windows scales them by the screen's setting
-OPENED = (420, 600)
+# Logical pixels; Windows scales them by the screen's setting. The panel is a drop
+# hanging from the top of the screen: small, wider while something happens, or open.
+DROP = (230, 44, 22)  # width, height, roundness of the bottom corners
+WIDE = (412, 96, 30)
+OPENED = (412, 600, 30)
+FLARE = 14  # how far the drop curves out where it meets the ceiling
+WINDOW = (OPENED[0] + 2 * FLARE, OPENED[1])
+SEED = (60, 2, 1)  # where it drips from, and back to
+FLOW = 0.36  # seconds one change of shape takes
+FRAME = 1 / 90
 EVERY = 0.3
 OFF_SCREEN = -10000  # where the panel is made, so that making it is not seen
 TRIES = 3
@@ -51,27 +60,28 @@ def _monitors() -> list[dict[str, int]]:
 
 
 def saved_place() -> dict[str, int]:
-    """Where the panel was left; the middle of the top of the first screen at first."""
+    """Where along the top the panel was left; the middle of the first screen at first."""
     try:
-        found = json.loads(_place_file().read_text(encoding="utf-8"))
-        return {"x": int(found["x"]), "y": int(found["y"])}
+        return {"x": int(json.loads(_place_file().read_text(encoding="utf-8"))["x"])}
     except (OSError, ValueError, KeyError, TypeError):
-        pass
-    return {"x": max(0, (_monitors()[0]["width"] - SMALL[0]) // 2), "y": 8}
+        first = _monitors()[0]
+        return {"x": first["left"] + max(0, (first["width"] - WINDOW[0]) // 2)}
 
 
-def on_screen(x: int, y: int, width: int, height: int) -> tuple[int, int]:
-    """The nearest place where the whole panel is on a screen."""
+def on_ceiling(x: int, width: int) -> tuple[int, int]:
+    """The nearest place where the panel hangs, whole, from the top of a screen."""
     screens = _monitors()
     middle = x + width // 2
-    screen = next(
-        (s for s in screens if s["left"] <= middle < s["left"] + s["width"]
-         and s["top"] <= y < s["top"] + s["height"]),
-        screens[0],
-    )
+    screen = next((s for s in screens if s["left"] <= middle < s["left"] + s["width"]), screens[0])
     x = max(screen["left"], min(x, screen["left"] + screen["width"] - width))
-    y = max(screen["top"], min(y, screen["top"] + screen["height"] - height))
-    return x, y
+    return x, screen["top"]
+
+
+def flow(start: tuple, end: tuple, share: float) -> tuple[int, ...]:
+    """A shape part of the way to another, running a little past it like a drop."""
+    past = share - 1
+    eased = 1 + 2.2 * past**3 + 1.2 * past**2
+    return tuple(max(1, round(a + (b - a) * eased)) for a, b in zip(start, end, strict=True))
 
 
 class BoxApi:
@@ -82,6 +92,10 @@ class BoxApi:
         self._window = None
         self._hwnd = 0  # the window on Windows, once it is found
         self._open = False
+        self._wide = False  # something is happening, or the pointer is over it
+        self._shape = SEED  # what of the window is visible now
+        self._change = 0  # makes an older animation give up
+        self._drawing = threading.Lock()
         self._pinned = False  # asked for with the shortcut: shown even with MeMo in front
 
     def view(self) -> dict:
@@ -100,13 +114,15 @@ class BoxApi:
             return str(error)
 
     def move(self, dx: float, dy: float) -> None:
+        """Slide along the top edge; it never comes off it."""
         scale = winapi.scale(self._hwnd) if self._hwnd else 1
         self._place["x"] += round(dx * scale)
-        self._place["y"] += round(dy * scale)
+        x, y = on_ceiling(self._place["x"], round(WINDOW[0] * scale))
+        self._place["x"] = x
         if self._hwnd:
-            winapi.move(self._hwnd, self._place["x"], self._place["y"])
+            winapi.move(self._hwnd, x, y)
         elif self._window:
-            self._window.move(self._place["x"], self._place["y"])
+            self._window.move(x, y)
 
     def dropped(self) -> None:
         """Keep the new position."""
@@ -120,17 +136,49 @@ class BoxApi:
             self._pinned = False
         self._fit()
 
+    def widen(self, on: bool) -> None:
+        if bool(on) != self._wide:
+            self._wide = bool(on)
+            self._fit()
+
+    def _wanted(self) -> tuple[int, int, int]:
+        return OPENED if self._open else WIDE if self._wide else DROP
+
     def _fit(self) -> None:
-        """Give the window the size of its page, and keep all of it on the screen."""
-        width, height = OPENED if self._open else SMALL
+        """Hang the window from the top of the screen and flow into the wanted shape."""
+        shape = self._wanted()
         if self._hwnd:
             # Set in real pixels, so that no part is cut off at 125% or 150% scaling.
             scale = winapi.scale(self._hwnd)
-            width, height = round(width * scale), round(height * scale)
-            x, y = on_screen(self._place["x"], self._place["y"], width, height)
+            width, height = round(WINDOW[0] * scale), round(WINDOW[1] * scale)
+            x, y = on_ceiling(self._place["x"], width)
             winapi.place(self._hwnd, x, y, width, height)
-        elif self._window:
-            self._window.resize(width, height)
+            self._change += 1
+            threading.Thread(target=self._animate, args=(shape, self._change), daemon=True).start()
+        elif self._window:  # no window shapes here: the window takes the size itself
+            self._window.resize(shape[0] + 2 * FLARE, shape[1])
+
+    def _animate(self, shape: tuple, change: int, seconds: float = FLOW) -> None:
+        with self._drawing:
+            if change != self._change:
+                return
+            scale = winapi.scale(self._hwnd)
+            start, began = self._shape, time.monotonic()
+            while change == self._change:
+                share = min(1.0, (time.monotonic() - began) / seconds)
+                self._shape = flow(start, shape, share)
+                width, height, radius = (round(side * scale) for side in self._shape)
+                winapi.notch(self._hwnd, round(WINDOW[0] * scale), width,
+                             min(height, round(WINDOW[1] * scale)), radius, round(FLARE * scale))
+                if share >= 1:
+                    return
+                time.sleep(FRAME)
+
+    def _retract(self) -> None:
+        """Draw the drop back up into the ceiling."""
+        if self._hwnd:
+            self._change += 1
+            self._animate(SEED, self._change, FLOW * 0.6)
 
 
 class Overlays:
@@ -203,15 +251,19 @@ class Overlays:
         if on == self.shown or not self.box:
             return
         if not on:
+            self.box._retract()
             self.box._window.hide()
             self.shown = False
             return
         windows = sys.platform == "win32"
         front = winapi.foreground() if windows else 0
         if not windows:
-            self.box._window.move(*on_screen(self.box._place["x"], self.box._place["y"], *SMALL))
-        self.box._fit()
+            self.box._window.move(*on_ceiling(self.box._place["x"], WINDOW[0]))
+        self.box._shape = SEED
+        if windows:  # nothing but the seed shows before it starts to flow
+            winapi.notch(self.box._hwnd, 1, 1, 1, 1, 0)
         self.box._window.show()
+        self.box._fit()
         if windows:
             winapi.on_top(self.box._hwnd)
         if front:  # appearing must not take the keyboard from the program in use
@@ -238,7 +290,7 @@ class Overlays:
         # report that it is ready. Not transparent: WebView2 draws a broken frame then.
         api._window = self._webview.create_window(
             TITLE, str(PAGE), js_api=api, x=OFF_SCREEN, y=OFF_SCREEN,
-            width=SMALL[0], height=SMALL[1], min_size=(40, 40), resizable=False,
+            width=WINDOW[0], height=DROP[1], min_size=(40, 40), resizable=False,
             frameless=True, easy_drag=False, on_top=True,
             background_color="#121627",
         )
@@ -252,7 +304,7 @@ class Overlays:
             return False
         if api._hwnd:
             winapi.tool_window(api._hwnd)  # no button of its own on the taskbar
-            winapi.round_corners(api._hwnd)
+            winapi.square_corners(api._hwnd)
         api._window.hide()
         if front:
             winapi.focus(front)
@@ -275,7 +327,7 @@ class Overlays:
             self.box._pinned = True
             self.box._open = True
             self._show(True)
-            self.box._fit()
+            self.box._fit()  # also when it was already up, and only had to open
 
     def dismiss(self) -> None:
         """The panel's close button: gone until MeMo's window has been in front again."""

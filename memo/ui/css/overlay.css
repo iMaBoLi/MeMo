@@ -2,9 +2,13 @@
 
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--solid); }
 body { font-size: 13px; line-height: 1.5; user-select: none; }
-.panel { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column;
-  gap: var(--s2); overflow: hidden; padding: var(--s3); border: 1px solid var(--line);
-  border-radius: 8px;
+/* A drop hanging from the top of the screen: the window is cut to the same shape, and
+   these sizes are those of memo/system/overlays.py. */
+.panel { position: relative; width: 412px; height: 96px; margin: 0 auto; display: flex;
+  flex-direction: column; gap: var(--s2); overflow: hidden; padding: var(--s3);
+  border: 1px solid var(--line); border-top: 0; border-radius: 0 0 30px 30px;
+  transition: width .36s cubic-bezier(.3, 1.45, .5, 1), height .36s cubic-bezier(.3, 1.45, .5, 1),
+    border-radius .36s, padding .36s;
   background:
     radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--accent) var(--glow), transparent), transparent),
     var(--solid); }
@@ -81,6 +85,20 @@ section { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-directio
 #input { flex: 1; min-width: 0; user-select: text; }
 #form button { width: 36px; height: 36px; padding: 0; border-radius: 50%; flex: none; }
 
+.panel[data-size="open"] { height: 100vh; }
+.panel[data-size="drop"] { width: 230px; height: 44px; border-radius: 0 0 22px 22px;
+  padding: 4px 8px 6px; }
+[data-size="drop"] header { height: 34px; gap: var(--s2); }
+[data-size="drop"] .core { width: 34px; height: 34px; }
+[data-size="drop"] .said small, [data-size="drop"] #stop, [data-size="drop"] #toggle,
+[data-size="drop"] .wave, [data-size="drop"] .burst { display: none; }
+[data-size="drop"] .said strong { font-size: 13px; }
+[data-size="drop"] .buttons button { width: 30px; height: 30px; }
+[data-size="wide"] header, [data-size="open"] header { height: 70px; }
+/* The neck that joins the drop to the ceiling. */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: 2px; z-index: 5;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent); }
+
 @keyframes slide { from { transform: translateX(-20%); } to { transform: translateX(210%); } }
 
 /* Life: everything below only moves and colors; it changes no size, so nothing is cut off.
@@ -117,7 +135,7 @@ section { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-directio
   background: radial-gradient(closest-side, color-mix(in oklab, var(--accent), #ec4899), transparent); }
 
 /* The voice, as a row of bars along the bottom of the header. */
-.wave { position: absolute; z-index: 0; left: 96px; right: 14px; top: 68px; height: 20px; display: flex;
+.wave { position: absolute; z-index: 0; left: 96px; right: 24px; top: 68px; height: 20px; display: flex;
   align-items: flex-end; justify-content: space-between; pointer-events: none; opacity: .65; }
 .wave i { width: 3px; height: calc(3px + var(--level) * 17px); border-radius: 3px; transform-origin: bottom;
   background: linear-gradient(var(--accent-2), var(--tone)); transition: height .15s;

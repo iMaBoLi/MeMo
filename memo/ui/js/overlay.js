@@ -40,6 +40,22 @@ async function act(action, value = "") {
   await refresh();
 }
 
+let hovered = false;
+let widened = null;
+
+// A small drop while nothing happens; wider when it does, or under the pointer.
+function shape() {
+  if (!view) return;
+  const happening = view.state !== "idle" || Boolean(running()) || Boolean(view.confirm.id)
+    || view.phase === "error";
+  const size = view.open ? "open" : happening || hovered ? "wide" : "drop";
+  $("panel").dataset.size = size;
+  if (size !== "open" && widened !== (size === "wide")) {
+    widened = size === "wide";
+    api.widen(widened);
+  }
+}
+
 async function expand(on) {
   await api.expand(on);
   await refresh();
@@ -171,6 +187,7 @@ function render() {
   if (mode === "success" && $("panel").dataset.activity !== "success") celebrate();
   $("panel").dataset.activity = mode;
   $("panel").classList.toggle("open", view.open);
+  shape();
 
   const long = running();
   const active = view.state === "working" || view.state === "thinking";
@@ -258,6 +275,8 @@ $("wave").replaceChildren(...Array.from({ length: 40 }, (_, index) => {
 }));
 window.enter();
 draggable($("head"), () => expand(!view?.open));
+$("panel").onpointerenter = () => { hovered = true; if (view) shape(); };
+$("panel").onpointerleave = () => { hovered = false; if (view) shape(); };
 $("toggle").onclick = () => expand(!view?.open);
 $("mic").onclick = () => act("listen");
 $("stop").onclick = () => act("stop");

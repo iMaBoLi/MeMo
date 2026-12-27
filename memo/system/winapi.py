@@ -24,6 +24,10 @@ if sys.platform == "win32":
     user.SetWindowRgn.argtypes = [wintypes.HWND, wintypes.HRGN, wintypes.BOOL]
     user.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
     gdi.CreateRoundRectRgn.restype = wintypes.HRGN
+    gdi.CreateRectRgn.restype = wintypes.HRGN
+    gdi.CreateEllipticRgn.restype = wintypes.HRGN
+    gdi.CombineRgn.argtypes = [wintypes.HRGN, wintypes.HRGN, wintypes.HRGN, ctypes.c_int]
+    gdi.DeleteObject.argtypes = [wintypes.HRGN]
     user.WindowFromPoint.argtypes = [wintypes.POINT]
     user.WindowFromPoint.restype = wintypes.HWND
 
@@ -116,7 +120,6 @@ def tool_window(hwnd: int) -> None:
 
 def place(hwnd: int, x: int, y: int, width: int, height: int) -> None:
     user.SetWindowPos(hwnd, None, x, y, width, height, 0x14)  # keep the order and focus
-    _clip(hwnd)
 
 
 def move(hwnd: int, x: int, y: int) -> None:
@@ -128,24 +131,39 @@ def on_top(hwnd: int) -> None:
     user.SetWindowPos(hwnd, -1, 0, 0, 0, 0, 0x13)
 
 
-def _dwm_round(hwnd: int) -> bool:
-    preference = ctypes.c_int(2)  # DWMWCP_ROUND; Windows 11 only
-    return ctypes.windll.dwmapi.DwmSetWindowAttribute(
-        wintypes.HWND(hwnd), 33, ctypes.byref(preference), ctypes.sizeof(preference)) == 0
+def square_corners(hwnd: int) -> None:
+    """Stop Windows 11 rounding the window: the panel cuts its own shape."""
+    preference = ctypes.c_int(1)  # DWMWCP_DONOTROUND
+    ctypes.windll.dwmapi.DwmSetWindowAttribute(
+        wintypes.HWND(hwnd), 33, ctypes.byref(preference), ctypes.sizeof(preference))
 
 
-def round_corners(hwnd: int) -> None:
-    if not _dwm_round(hwnd):
-        _clip(hwnd)
+def notch(hwnd: int, window: int, width: int, height: int, radius: int, flare: int) -> None:
+    """Show only a drop hanging from the top edge, in the middle of a window.
 
+    All sizes are real pixels. The drop is `width` by `height` with round bottom
+    corners, and curves out by `flare` where it meets the ceiling. Clicks outside
+    it go to whatever is behind.
+    """
+    left = (window - width) // 2
+    right = left + width
+    radius = max(1, min(radius, height, width // 2))
+    flare = max(0, min(flare, height - radius, left))
+    shape = gdi.CreateRectRgn(left, 0, right, max(0, height - radius))
 
-def _clip(hwnd: int) -> None:
-    """Windows 10 has no rounded windows of its own: cut the corners off."""
-    if _dwm_round(hwnd):
-        return
-    box = wintypes.RECT()
-    user.GetWindowRect(hwnd, ctypes.byref(box))
-    corner = round(16 * scale(hwnd))
-    region = gdi.CreateRoundRectRgn(
-        0, 0, box.right - box.left + 1, box.bottom - box.top + 1, corner, corner)
-    user.SetWindowRgn(hwnd, region, True)
+    def join(region, how: int = 2) -> None:  # 2: add, 4: take away
+        gdi.CombineRgn(shape, shape, region, how)
+        gdi.DeleteObject(region)
+
+    join(gdi.CreateRoundRectRgn(left, max(0, height - 2 * radius), right + 1, height + 1,
+                                2 * radius, 2 * radius))
+    for edge, inner in ((left - flare, left), (right, right + flare)):
+        if not flare:
+            break
+        corner = gdi.CreateRectRgn(edge, 0, inner, flare)
+        away = edge if edge < left else inner  # the curve is centred on the far side
+        bite = gdi.CreateEllipticRgn(away - flare, 0, away + flare + 1, 2 * flare + 1)
+        gdi.CombineRgn(corner, corner, bite, 4)
+        gdi.DeleteObject(bite)
+        join(corner)
+    user.SetWindowRgn(hwnd, shape, True)  # Windows owns the region from now on
