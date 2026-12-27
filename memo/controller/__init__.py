@@ -23,7 +23,7 @@ from memo.controller.voice import VoiceMixin
 from memo.core.audit import AuditLog
 from memo.settings import config, permissions, preferences, settings_file, words
 from memo.settings.config import Settings, load_settings
-from memo.system import autostart, resources
+from memo.system import autostart
 from memo.system.hotkeys import Hotkeys, parse
 from memo.system.status import Status
 from memo.tools import all_tools, control
@@ -74,7 +74,6 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         self._cancel = threading.Event()
         self._prefs = preferences.load()
         self._levels = permissions.load()
-        self._meter = resources.Meter()
         control.prefer(int(self._prefs["MONITOR"]))
         self._hotkeys = Hotkeys()
         self._gate: LocalTranscriber | None = None  # listens for the name only
@@ -203,10 +202,6 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
     def answer(self, request: str, approved: bool) -> None:
         if self._assistant:
             self._assistant.answer(str(request), approved is True)
-
-    def quick(self, name: str) -> None:
-        if self._assistant:
-            self._assistant.quick(str(name))
 
     def stop(self) -> None:
         tts.stop()

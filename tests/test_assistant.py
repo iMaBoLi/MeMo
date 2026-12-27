@@ -71,12 +71,6 @@ def test_noise_is_ignored(setup):
     assert not ran
 
 
-def test_risky_tools_are_not_quick_actions(setup):
-    assistant, wait_for, ran = setup
-    assistant.quick("lock")
-    assert "not available" in wait_for("error")["text"]
-
-
 @pytest.mark.parametrize(
     "text,answer",
     [("بله.", True), ("نه", False), ("yes, no", False), ("بله ولی بعدا انجامش بده", None)],

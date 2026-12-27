@@ -19,7 +19,7 @@ from memo.core.agent import Agent
 from memo.core.audit import AuditLog
 from memo.settings import permissions
 from memo.tools import control
-from memo.tools.base import Args, Risk, Tool, ToolError
+from memo.tools.base import Args, Risk, Tool
 from memo.tools.memory import Memory
 from memo.voice.wake import command_after_name
 
@@ -61,18 +61,6 @@ CRITICAL_YES = {
     "yes confirm",
     "yes i confirm",
 }
-# Buttons that run a tool directly, with no AI request and so no delay.
-# Only harmless tools may appear here, because they are not confirmed.
-QUICK_ACTIONS: dict[str, tuple[str, Args]] = {
-    "mute": ("media", {"action": "mute"}),
-    "previous": ("media", {"action": "previous"}),
-    "play_pause": ("media", {"action": "play_pause"}),
-    "next": ("media", {"action": "next"}),
-    "volume_30": ("system", {"action": "volume", "percent": 30}),
-    "volume_70": ("system", {"action": "volume", "percent": 70}),
-    "lock": ("system", {"action": "lock"}),
-}
-
 Emit = Callable[[str, dict[str, Any]], None]
 
 
@@ -150,9 +138,6 @@ class Assistant:
     def partial(self, wav_base64: str) -> None:
         """A sentence that is still being spoken, to show its words at once."""
         self._call(self._preview, wav_base64)
-
-    def quick(self, name: str) -> None:
-        self._call(lambda: self._spawn(self._run_quick(name)))
 
     def answer(self, request: str, approved: bool) -> None:
         self._call(self._resolve, request, approved)
@@ -375,28 +360,3 @@ class Assistant:
         if self._current:
             self._current.cancel()
         self._emit("stopped")
-
-    async def _run_quick(self, name: str) -> None:
-        action = QUICK_ACTIONS.get(name)
-        tool = self._allowed(self._tools).get(action[0]) if action else None
-        # "Ask every time" raises the risk, so ask here as for a spoken command.
-        if not action or not tool:
-            self._emit("error", text="That action is switched off or not available.")
-            return
-        if tool.risk_for(action[1]) != Risk.LOW and not (
-            self._tools[action[0]].risk_for(action[1]) == Risk.LOW
-            and await self._confirm(tool.name, action[1], Risk.MEDIUM)
-        ):
-            self._emit("error", text="That action is not available.")
-            return
-        try:
-            result = await tool.run(tool.validate(action[1]))
-        except ToolError as error:
-            self._audit.record("computer", tool.name, action[1], "failed")
-            self._emit("error", text=str(error))
-        except Exception:
-            log.exception("Quick action %s failed", name)
-            self._emit("error", text="Something went wrong. Check the log.")
-        else:
-            self._audit.record("computer", tool.name, action[1], "ok")
-            self._emit("done", text=result)

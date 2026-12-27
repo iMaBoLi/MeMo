@@ -18,11 +18,7 @@ from memo.tools import files
 from memo.tools.memory import Memory
 from memo.tools.process import current_os
 from memo.tools.tasks import Tasks
-
-from memo.controller.models import wanted_models
-
 HISTORY_SHOWN = 200
-RECENT_SHOWN = 6
 
 log = logging.getLogger(__name__)
 
@@ -55,21 +51,6 @@ class DataMixin:
             return {"ok": True, "text": files.journal().undo(str(change), files.resolve)}
         except (UndoProblem, files.ToolError) as error:
             return {"ok": False, "text": str(error)}
-
-    def dashboard(self) -> dict[str, Any]:
-        """What the Home page shows beside the conversation."""
-        settings = load_settings()
-        if settings.local:
-            command, speech = (model.title for model in wanted_models(settings))
-        else:
-            command, speech = settings.llm_model, settings.transcribe_model
-        return {
-            "local": settings.local,
-            "model": command,
-            "speech": speech,
-            "resources": self._meter.read(settings.data_dir),
-            "recent": self.history()[:RECENT_SHOWN],
-        }
 
     def tasks(self) -> list[dict[str, Any]]:
         return self._tasks().all()

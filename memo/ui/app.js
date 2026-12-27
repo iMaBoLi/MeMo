@@ -152,7 +152,6 @@ function handle(event) {
     toast(event.text, event.kind === "error" ? "error" : "good");
   } else if (event.kind === "reminder") toast(t("Reminder: {text}", { text: t(event.text) }), "reminder");
   else if (["imported", "fetched"].includes(event.kind)) toast(event.text, event.ok ? "good" : "error");
-  if (["action", "reply", "error", "stopped"].includes(event.kind)) dashboardDue = true;
 
   if (event.kind === "busy") {
     working = true;
@@ -225,7 +224,6 @@ function renderOrb() {
   const level = Math.min(1, state.level * 12);
   orb.style.setProperty("--level", level.toFixed(2));
   $("wave").style.setProperty("--level", level.toFixed(2));
-  $("mic-level").style.transform = `scaleX(${level.toFixed(2)})`;
   const wake = state.prefs.WAKE_WORD === "on";
   const name = state.prefs.WAKE_NAME;
   const waiting = wake && !state.awake;
@@ -242,50 +240,11 @@ function renderOrb() {
   $("home").dataset.activity = activity;
   setText($("orb-title"), t(working ? "Working…" : title));
   setText($("orb-hint"), hint);
-  setText($("tile-mic"), t(state.listening ? "On" : "Off"));
-  const now = { waiting: "Waiting for approval", working: "Working…", hearing: "Hearing you", idle: "Ready", off: "Ready" };
-  setText($("tile-state"), t(now[activity]));
 }
 
 // Writing the same text again would still cost a layout.
 function setText(node, text) {
   if (node.textContent !== text) node.textContent = text;
-}
-
-// The Home page's figures: asked for every few seconds, and after something happens.
-const DASHBOARD_EVERY = 3000;
-let dashboardDue = true;
-let dashboardAsked = 0;
-
-async function refreshDashboard() {
-  if (view !== "home" || state.phase !== "ready" || !api.dashboard) return;
-  if (!dashboardDue && Date.now() - dashboardAsked < DASHBOARD_EVERY) return;
-  dashboardDue = false;
-  dashboardAsked = Date.now();
-  const found = await api.dashboard();
-  if (!found) return;
-  $("tile-model").classList.remove("skeleton");
-  $("tile-model").textContent = found.model;
-  $("tile-speech").textContent = found.speech;
-  const { cpu, memory_used: used, memory_total: total, disk_free: disk } = found.resources;
-  const gauge = (name, part, text) => {
-    $(`${name}-bar`).style.transform = `scaleX(${part || 0})`;
-    $(`${name}-bar`).classList.toggle("high", part > 0.85);
-    $(`${name}-text`).textContent = text;
-  };
-  gauge("cpu", cpu === null ? 0 : cpu / 100, cpu === null ? "–" : `${cpu}%`);
-  gauge("ram", total ? used / total : 0, total ? `${Math.round((used / total) * 100)}%` : "–");
-  $("disk-text").textContent = disk ? t("{size} free disk", { size: gigabytes(disk) }) : "";
-  const rows = found.recent.map((entry) => {
-    const row = element("li", "", "");
-    const what = element("div", "", "grow");
-    what.append(element("b", t(readable(entry.tool))),
-      element("small", Object.values(entry.args).flat().join(" ").slice(0, 60)));
-    what.dir = "auto";
-    row.append(element("i", "", `dot ${entry.outcome}`), what, element("small", clock(entry.time)));
-    return row;
-  });
-  $("recent").replaceChildren(...(rows.length ? rows : [emptyRow(t("No actions yet."))]));
 }
 
 const locale = () => (state?.prefs.UI_LANGUAGE === "fa" ? "fa-IR" : undefined);
@@ -383,7 +342,6 @@ function render() {
   renderImport();
   renderFetch();
   renderOrb();
-  refreshDashboard();
 }
 
 async function poll() {
@@ -871,13 +829,37 @@ function show(name) {
   } else showPage(name);
 }
 
+// The menu has three pages; the last two have sections of their own.
+const PAGES = {
+  home: ["home"],
+  activity: ["history", "tasks"],
+  settings: ["settings", "models", "memory", "permissions"],
+};
+const SECTIONS = { history: "History", tasks: "Tasks", settings: "General", models: "Models",
+  memory: "Memory", permissions: "Access" };
+const opened = {}; // the section last looked at, per page
+
+const pageOf = (name) => Object.keys(PAGES).find((page) => PAGES[page].includes(name));
+
+function renderSections(page) {
+  $("subpages").hidden = PAGES[page].length < 2;
+  $("subpages").replaceChildren(...PAGES[page].map((name) => {
+    const button = element("button", t(SECTIONS[name] || ""), name === view ? "active" : "");
+    button.setAttribute("aria-pressed", String(name === view));
+    button.onclick = () => show(name);
+    return button;
+  }));
+}
+
+// name: a page of the menu, or one of its sections.
 function showPage(name) {
-  endPreview();
-  view = name;
-  for (const button of document.querySelectorAll("nav button")) {
-    if (!button.dataset.view) continue;
-    button.classList.toggle("active", button.dataset.view === name);
-    if (button.dataset.view === name) {
+  view = PAGES[name] ? opened[name] || PAGES[name][0] : name;
+  const page = pageOf(view);
+  opened[page] = view;
+  for (const button of document.querySelectorAll("nav button[data-view]")) {
+    const current = button.dataset.view === page;
+    button.classList.toggle("active", current);
+    if (current) {
       button.setAttribute("aria-current", "page");
       // The English name, so translating it works in both directions.
       $("title").textContent = t(button.dataset.tip);
@@ -885,15 +867,14 @@ function showPage(name) {
       $("page-icon").setAttribute("href", button.querySelector("use").getAttribute("href"));
     } else button.removeAttribute("aria-current");
   }
+  renderSections(page);
   for (const section of document.querySelectorAll(".view")) {
-    section.hidden = section.id !== `view-${name}`;
+    section.hidden = section.id !== `view-${view}`;
   }
   if (!state) return;
-  dashboardDue = true;
   const load = { settings: fillSettings, models: showModels, history: showHistory, memory: showFacts,
-    tasks: showTasks,
-    permissions: showPermissions };
-  load[name]?.();
+    tasks: showTasks, permissions: showPermissions };
+  load[view]?.();
 }
 
 function answer(approved) {
@@ -1155,11 +1136,6 @@ for (const button of document.querySelectorAll("nav button[data-view]")) {
 }
 $("theme-toggle").onclick = () =>
   setPreference("THEME", document.body.dataset.theme === "dark" ? "light" : "dark");
-for (const button of document.querySelectorAll("[data-go]")) {
-  button.onclick = () =>
-    (button.dataset.go === "palette" ? openPalette() : show(button.dataset.go));
-}
-$("open-data-home").onclick = () => api.open_data_folder();
 $("ask-yes").onclick = () => $("ask").close("yes");
 $("ask-no").onclick = () => $("ask").close();
 
@@ -1190,9 +1166,6 @@ $("model-search").oninput = renderModels;
 $("history-filter").onchange = renderHistory;
 $("memory-search").oninput = renderFacts;
 $("settings-search").oninput = filterSettings;
-for (const button of document.querySelectorAll("[data-quick]")) {
-  button.onclick = () => api.quick(button.dataset.quick);
-}
 for (const button of document.querySelectorAll("[data-import]")) {
   button.onclick = () => api.import_models(button.dataset.import === "folder");
 }
