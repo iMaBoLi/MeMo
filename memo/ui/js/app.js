@@ -16,7 +16,7 @@ const REASONS = {
 };
 const PHASES = { setup: "Setup", downloading: "Downloading", loading: "Loading",
   ready: "Ready", error: "Needs attention" };
-const VIEWS = { home: "Assistant", history: "History", tasks: "Tasks", models: "Models",
+const VIEWS = { home: "Assistant", recordings: "Recordings", history: "History", tasks: "Tasks", models: "Models",
   memory: "Memory", permissions: "Access", settings: "Settings" };
 
 let api = null;
@@ -125,7 +125,10 @@ function handle(event) {
     say("Stopped.", "action");
   } else if (event.kind === "action") {
     report({ step: `${readable(event.tool)} ${Object.values(event.args).flat().join(" ").slice(0, 80)}` });
-  } else if (event.kind === "recorded") offerReplay(event.id);
+  } else if (event.kind === "recorded") {
+    offerReplay(event.id);
+    if (view === "recordings") showRecordings();
+  }
   else if (event.kind === "demonstrated") showDemo(event.steps);
   else if (event.kind === "expired") {
     say("The question timed out, so nothing was done. Ask again.", "error");
@@ -316,9 +319,10 @@ function show(name) {
     section.hidden = section.id !== `view-${view}`;
   }
   $("usage").hidden = view !== "home";
-  $("record").hidden = view !== "home";
+  $("record").hidden = view !== "home" && view !== "recordings";
   if (!state) return;
   const load = { settings: fillSettings, models: showModels, history: showHistory, memory: showFacts,
+    recordings: showRecordings,
     tasks: showTasks, permissions: showPermissions };
   load[view]?.();
 }

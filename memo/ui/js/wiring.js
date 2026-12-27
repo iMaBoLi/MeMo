@@ -35,6 +35,11 @@ choices("model-kind", "kind", (value) => {
   $("add-result").textContent = "";
   renderModels();
 });
+choices("recording-kind", "kind", (value) => {
+  recordingKind = value;
+  renderRecordings();
+});
+$("recording-search").oninput = renderRecordings;
 choices("history-tab", "tab", (value) => {
   historyTab = value;
   renderHistory();

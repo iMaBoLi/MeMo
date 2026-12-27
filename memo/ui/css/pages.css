@@ -123,3 +123,18 @@
   .settings-nav { position: static; }
   #settings-tabs { flex-direction: row; flex-wrap: wrap; }
 }
+
+/* Recorded tasks. */
+#recording-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
+.recording { flex: none; display: flex; flex-direction: column; gap: var(--s2); animation: rise .25s var(--ease); }
+.recording-head { display: flex; align-items: center; gap: var(--s3); }
+.recording-head .grow { flex: 1; min-width: 0; }
+.recording-head b, .recording-head small { display: block; overflow-wrap: anywhere; }
+.recording-head small { color: var(--muted); font-size: var(--small); }
+.recording-head input { width: 100%; }
+.recording-head button { flex: none; }
+.recording-head .recording-play { width: 42px; height: 42px; padding: 0; border-radius: 50%; }
+.recording summary { cursor: pointer; color: var(--muted); font-size: var(--small); }
+.recording-steps { max-height: 40vh; overflow-y: auto; margin: var(--s2) 0 0; }
+.recording-steps li { padding: var(--s1) 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.recording-steps small { display: block; color: var(--muted); }

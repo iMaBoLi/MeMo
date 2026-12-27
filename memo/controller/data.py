@@ -182,7 +182,7 @@ class DataMixin:
         if action == "save":
             if private:
                 return "Not saved: it holds a password or key."
-            return "Saved. Replay it from History, Recordings."
+            return "Saved. Replay it from the Recordings page."
         if problem := self._not_now():
             return f"Saved, but not run. {problem}"
         if action == "replay":

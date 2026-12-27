@@ -46,6 +46,7 @@
     <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 6v12l9-6zM18 6v12"/></symbol>
     <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 6v12l-9-6zM6 6v12"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
   </svg>
 
@@ -53,6 +54,7 @@
     <div class="brand"><img class="logo" src="icon.svg" alt=""><span>MeMo</span></div>
     <p class="nav-group">Assistant</p>
       <button data-view="home" data-about="Talk to MeMo and watch it work" class="active" aria-current="page"><svg><use href="#i-mic"/></svg><span>Assistant</span></button>
+      <button data-view="recordings" data-about="Play and manage your recorded tasks"><svg><use href="#i-record"/></svg><span>Recordings</span></button>
     <p class="nav-group">Activity</p>
       <button data-view="history" data-about="What MeMo did and what you asked"><svg><use href="#i-history"/></svg><span>History</span></button>
       <button data-view="tasks" data-about="Your to-dos, schedules and own commands"><svg><use href="#i-tasks"/></svg><span>Tasks</span></button>
@@ -171,10 +173,6 @@
               <input id="rewrite" type="checkbox" class="switch" data-pref="PLAN_FIRST"></label>
           </div>
 
-          <button id="shown-open" class="record shown card" title="The tasks you recorded">
-            <svg><use href="#i-play"/></svg><span><strong>Recorded tasks</strong><small>Play what you showed</small></span>
-          </button>
-
           <div id="usage" class="usage">
             <div id="model-box" class="stat"><small>Model</small><b id="usage-model" title="Command model"></b></div>
             <div id="system-box" class="stat" hidden><small>System</small>
@@ -219,12 +217,24 @@
       </div>
     </section>
 
+    <section id="view-recordings" class="view" hidden>
+      <div class="page">
+        <div class="toolbar wrap">
+          <div class="segmented" id="recording-kind" role="group" aria-label="Show">
+            <button data-kind="mine" class="active">My recordings</button>
+            <button data-kind="all">All tasks</button>
+          </div>
+          <input id="recording-search" type="search" placeholder="Search recordings" autocomplete="off">
+        </div>
+        <ul id="recording-list"></ul>
+      </div>
+    </section>
+
     <section id="view-history" class="view" hidden>
       <div class="page">
         <div class="toolbar wrap">
           <div class="segmented" id="history-tab" role="group" aria-label="Show">
             <button data-tab="actions" class="active">Actions</button>
-            <button data-tab="recordings">Recordings</button>
             <button data-tab="commands">Commands</button>
             <button data-tab="changes">File changes</button>
           </div>
@@ -370,12 +380,6 @@
     </div>
   </dialog>
 
-  <dialog id="shown" aria-label="Recorded tasks">
-    <h2>Recorded tasks</h2>
-    <ul id="shown-list"></ul>
-    <div class="actions"><button id="shown-close">Close</button></div>
-  </dialog>
-
   <dialog id="demo" aria-label="Recorded task">
     <h2>Recorded task</h2>
     <input id="demo-title" dir="auto" maxlength="200" placeholder="Name it" autocomplete="off">
@@ -434,6 +438,7 @@
   <script src="js/chat.js"></script>
   <script src="js/chats.js"></script>
   <script src="js/history.js"></script>
+  <script src="js/recordings.js"></script>
   <script src="js/tasks.js"></script>
   <script src="js/memory.js"></script>
   <script src="js/models.js"></script>

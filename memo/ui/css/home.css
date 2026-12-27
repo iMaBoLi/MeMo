@@ -74,11 +74,6 @@
 .record.on { border-color: #ef4444; background: #ef444422; }
 .record.on i { animation: rec 1s infinite alternate; }
 @keyframes rec { to { box-shadow: 0 0 0 9px #ef444400; transform: scale(.8); } }
-#shown { width: min(520px, calc(100vw - 32px)); }
-#shown-list { list-style: none; margin: 0; padding: 0; max-height: 55vh; overflow-y: auto; }
-#shown-list li { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
-#shown-list bdi { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-#shown-list small { display: block; color: var(--muted); }
 #demo { width: min(560px, calc(100vw - 32px)); }
 #demo input { width: 100%; }
 #demo .actions { flex-wrap: wrap; }
