@@ -139,4 +139,6 @@ class LocalTranscriber:
             return await asyncio.to_thread(self._run, base64.b64decode(wav_base64), language)
         except Exception as error:  # the model libraries raise many types
             log.exception("Speech recognition failed")
-            raise LLMError("Speech recognition failed. Check the server window.") from error
+            raise LLMError(
+                "I could not turn the voice into text. Say it again, or pick another speech model."
+            ) from error

@@ -138,7 +138,8 @@ def install(found: Found, data_dir: Path, progress: Callable[[int], None]) -> No
                         progress(len(chunk))
             partial.replace(folder / name)
     except OSError as error:
-        raise ImportProblem(f"Could not import the model: {error.strerror}") from error
+        raise ImportProblem("Could not import the model. Check free disk space and that the file can be "
+                f"read. ({error.strerror})") from error
 
 
 def why_nothing(paths: Iterable[Path], data_dir: Path) -> str:

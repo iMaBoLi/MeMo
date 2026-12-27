@@ -58,14 +58,14 @@ class Schedules:
         ):
             raise ScheduleProblem("Choose between 5 and 1440 minutes.")
         if kind not in ("daily", "every"):
-            raise ScheduleProblem("Unknown kind of schedule.")
+            raise ScheduleProblem("Unknown kind of schedule. Choose daily or every.")
         item = {"id": uuid.uuid4().hex, "command": command, "kind": kind, "value": value}
         item["enabled"] = True
         item["next"] = next_run(kind, value, now or datetime.now()).isoformat(timespec="seconds")
         with _lock:
             items = self.all()
             if len(items) >= MAX_SCHEDULES:
-                raise ScheduleProblem("There are too many scheduled commands.")
+                raise ScheduleProblem("There are too many scheduled commands. Delete one first.")
             self._save([*items, item])
 
     def change(self, item_id: str, enabled: bool | None = None) -> None:

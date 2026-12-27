@@ -202,7 +202,7 @@ def add(path: Path, text: str) -> Model:
             f"{HUB}/api/models/{repo}", params={"blobs": "true"}, follow_redirects=True, timeout=30
         )
         if response.status_code in (401, 403, 404):
-            raise ModelProblem("Hugging Face has no public model with that name.")
+            raise ModelProblem("Hugging Face has no public model with that name. Check the spelling.")
         response.raise_for_status()
         data = response.json()
         if (data.get("gguf") or {}).get("architecture") == "whisper":
@@ -216,7 +216,7 @@ def add(path: Path, text: str) -> Model:
         entry = {"repo": repo, "revision": data["sha"], "kind": kind, "files": chosen}
         model = _model(entry)
     except (httpx.HTTPError, KeyError, TypeError, ValueError) as error:
-        raise ModelProblem("Could not read that model. Check your internet (or VPN).") from error
+        raise ModelProblem("Could not read that model. Check your internet (or VPN) and try again.") from error
     _write(path, [*(e for e in _read(path) if e.get("repo") != repo), entry])
     load(path)
     return model

@@ -143,9 +143,9 @@ class LLMClient:
             raise LLMError(f"The AI provider returned HTTP {status}.{hint}", status) from error
         except httpx.HTTPError as error:
             self.last_error = type(error).__name__
-            raise LLMError("Could not reach the AI provider.") from error
+            raise LLMError("Could not reach the online model. Check your internet (or VPN) and try again.") from error
         except (ValueError, KeyError, IndexError, TypeError) as error:
-            raise LLMError("The AI provider sent an unexpected reply.") from error
+            raise LLMError("The online model sent an unreadable reply. Try again.") from error
 
     async def _stream(self, body: dict[str, Any], on_text, started: float) -> Message:
         """The same message as without streaming, with its text passed on as it arrives.

@@ -224,7 +224,7 @@ class Assistant:
             return  # the same typed command already waits: once is what was meant
         if self._queue.full():
             if not (audio is True and self._names):  # background talk is dropped silently
-                self._emit("error", text="Too many commands are waiting.")
+                self._emit("error", text="Too many commands are waiting. Wait, or press Stop.")
             return
         self._queue.put_nowait((item, audio))
         if not audio:
@@ -340,7 +340,7 @@ class Assistant:
             self._emit("error", text=str(error))
         except Exception:
             log.exception("Command failed")
-            self._emit("error", text="Something went wrong. Check the log.")
+            self._emit("error", text="Something went wrong. Try again; details are in logs/memo.log.")
 
     async def _addressed(self, heard: str) -> str:
         """The command in what was heard, or "" when it was not meant for the assistant."""

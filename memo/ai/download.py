@@ -29,7 +29,7 @@ def download(url: str, target: Path, progress: Progress, sha256: str | None = No
                 length = int(response.headers.get("Content-Length") or 0)
                 if length + SPARE > shutil.disk_usage(target.parent).free:
                     raise DownloadError(
-                        "There is not enough free disk space for this download.")
+                        "There is not enough free disk space. Free some space and try again.")
                 resumed = response.status_code == 206
                 if resumed:
                     progress(start)

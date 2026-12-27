@@ -121,7 +121,7 @@ def ensure_engine(data_dir: Path, gpu: bool, progress: Progress) -> Path:
         if sys.platform == "win32":
             copy_cpp_runtime(program.parent)
         return program
-    raise EngineError("The AI engine package does not contain the server program.")
+    raise EngineError("The downloaded AI engine is incomplete. Delete the engine folder and start again.")
 
 
 def _free_port() -> int:
@@ -261,7 +261,7 @@ class Engine:
         while time.monotonic() < deadline:
             if self.process.poll() is not None:
                 raise EngineError(
-                    f"The model could not start (too little memory?). Details: {self.log}"
+                    f"The model could not start. Close other programs or pick a smaller model. Details: {self.log}"
                 )
             try:
                 if httpx.get(f"{self.url}/health", timeout=2, trust_env=False).is_success:
@@ -269,7 +269,7 @@ class Engine:
             except httpx.HTTPError:
                 pass
             time.sleep(1)
-        raise EngineError(f"The model took too long to load. Details: {self.log}")
+        raise EngineError(f"The model took too long to load. Pick a smaller model. Details: {self.log}")
 
     def stop(self) -> None:
         self.stopped = True

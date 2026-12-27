@@ -8,7 +8,7 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "THEME": ("dark", ("dark", "light", "system")),
     "ACCENT": ("violet", ("violet", "blue", "green", "rose", "amber", "cyan", "custom")),
     "ACCENT_COLOR": ("#7c6cff", None),  # used when ACCENT is "custom"
-    "UI_LANGUAGE": ("en", ("en", "fa")),  # the language of the window
+    "UI_LANGUAGE": ("fa", ("en", "fa")),  # the language of the window
     "WAKE_WORD": ("on", ON_OFF),
     "WAKE_NAME": (config.DEFAULT_NAMES, None),
     "WAKE_SOUND": ("on", ON_OFF),

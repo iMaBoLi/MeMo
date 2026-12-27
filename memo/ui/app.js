@@ -179,7 +179,7 @@ function handle(event) {
   else if (event.kind === "action") {
     say(`${readable(event.tool)} ${Object.values(event.args).flat().join(" ").slice(0, 80)}`, "action");
   } else if (event.kind === "expired") {
-    addMessage("memo", t("The question timed out, so nothing was done."));
+    say(t("The question timed out, so nothing was done. Ask again."), "error");
   } else if (event.kind === "confirm") {
     confirmId = event.id;
     $("confirm-title").textContent = t("Allow {tool}?", { tool: t(readable(event.tool)) });
@@ -204,11 +204,11 @@ function handle(event) {
     $("confirm-args").textContent = JSON.stringify(event.args, null, 2);
     $("confirm").showModal();
   } else if (event.kind === "imported") {
-    $("import-result").textContent = event.text;
+    $("import-result").textContent = t(event.text);
     $("import-result").className = event.ok ? "good" : "error";
     if (view === "models") showModels();
   } else if (event.kind === "fetched") {
-    $("fetch-result").textContent = event.text;
+    $("fetch-result").textContent = t(event.text);
     $("fetch-result").className = event.ok ? "good" : "error";
     if (view === "models") showModels();
   } else if (event.kind === "models_changed") {
@@ -1185,7 +1185,7 @@ $("add-model").onsubmit = async (event) => {
   const repo = $("add-repo").value.trim();
   if (!repo) return;
   $("add-result").textContent = "Looking it up…";
-  $("add-result").textContent = await api.add_model(repo);
+  $("add-result").textContent = t(await api.add_model(repo));
   $("add-repo").value = "";
   picksFor = "";
   showModels();
@@ -1232,7 +1232,7 @@ $("compose").onsubmit = async (event) => {
   const text = $("text").value.trim();
   if (!text) return;
   // What was written stays in the box until the program has taken it.
-  if (!(await send(text))) return toast("The model is not ready yet.", "error");
+  if (!(await send(text))) return toast("The model is not ready yet. Wait a moment.", "error");
   recalled = -1;
   setComposer("");
 };
@@ -1326,11 +1326,11 @@ $("memory-add").onsubmit = async (event) => {
   showFacts();
 };
 $("settings-export").onclick = async () => {
-  $("settings-result").textContent = await api.export_settings();
+  $("settings-result").textContent = t(await api.export_settings());
 };
 $("settings-load").onclick = async () => {
   const result = await api.load_settings_file();
-  $("settings-result").textContent = result;
+  $("settings-result").textContent = t(result);
   // Give the restart a moment, then show the loaded choices.
   if (result) setTimeout(fillSettings, 600);
 };

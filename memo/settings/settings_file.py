@@ -71,6 +71,6 @@ def load(source: Path) -> int:
         if key in known and _valid(key, value)
     }
     if not taken:
-        raise SettingsProblem("That file has no MeMo settings.")
+        raise SettingsProblem("That file has no MeMo settings. Choose a copy saved from MeMo.")
     config.write({**config.read_saved(), **taken})
     return len(taken)

@@ -25,7 +25,8 @@ class VoiceMixin:
         except Exception as error:  # PortAudio raises its own types
             log.exception("Microphone failed")
             self._listening = False
-            self._emit("error", text=f"The microphone is not available: {error}")
+            self._emit("error", text="The microphone is not available. Check that it is connected and pick it in "
+                             f"Settings. ({error})")
 
     def _set_hotkeys(self) -> None:
         wanted = {}
@@ -43,7 +44,8 @@ class VoiceMixin:
             self._microphone.press()
         except Exception as error:  # PortAudio raises its own types
             log.warning("Could not open the microphone", exc_info=True)
-            self._emit("error", text=f"The microphone is not available: {error}")
+            self._emit("error", text="The microphone is not available. Check that it is connected and pick it in "
+                             f"Settings. ({error})")
             return
         self._emit("listening")
 

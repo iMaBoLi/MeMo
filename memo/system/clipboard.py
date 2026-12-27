@@ -35,7 +35,7 @@ def _run(argv: list[str], text: str | None = None) -> str:
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except (OSError, subprocess.SubprocessError) as error:
-        raise ClipboardError("The clipboard is not available.") from error
+        raise ClipboardError("The clipboard is not available. Try again.") from error
     return (done.stdout or b"").decode("utf-8", "replace")[:MAX_TEXT]
 
 

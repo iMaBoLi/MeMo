@@ -79,7 +79,8 @@ class Journal:
             path = allowed(entry["path"])
             if entry["kind"] == "trashed":
                 if path.exists():
-                    raise UndoProblem("Something with that name exists again, so nothing was done.")
+                    raise UndoProblem("Something with that name exists again, so nothing was done. "
+                              "Rename it and try again.")
             elif not path.is_file() or digest(path) != entry["after"]:
                 raise UndoProblem("The file was changed since then, so nothing was done.")
             copy = self._folder / f"{entry['id']}.bak"
@@ -90,7 +91,7 @@ class Journal:
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(copy.read_bytes())
             except OSError as error:
-                raise UndoProblem(f"Could not undo it: {error.strerror}") from error
+                raise UndoProblem(f"Could not undo it. Close the file and try again. ({error.strerror})") from error
             self._save([one for one in entries if one["id"] != change])
             copy.unlink(missing_ok=True)
         return f"Restored {path.name}." if entry["kind"] != "created" else f"Removed {path.name}."

@@ -58,7 +58,7 @@ class Status:
             self.say(data.get("text", ""))
             self.step = ""
         elif kind == "expired":
-            self.say("The question timed out, so nothing was done.")
+            self.say("The question timed out, so nothing was done. Ask again.")
         elif kind == "reminder":
             self.say(data.get("text", ""))
         elif kind in ("idle", "stopped"):
@@ -85,7 +85,7 @@ class Status:
         value = str(value).strip()[:2000]
         if action == "command" and value:
             if controller._phase != "ready":
-                return "MeMo is not ready yet."
+                return "MeMo is not ready yet. Wait until the model is loaded."
             controller.command(value)
         elif action == "stop":
             controller.stop()
