@@ -31,7 +31,9 @@ async function featureAction(action, args) {
   const id = openFeature.id;
   const result = await api.feature(id, action, args);
   if (!result || openFeature?.id !== id) return;
-  if (result.message) toast(t(result.message), result.ok ? "good" : "error");
+  // "Already running" is a warning: nothing went wrong.
+  const kind = result.ok ? "good" : result.message === "That is already running." ? "warning" : "error";
+  if (result.message) toast(t(result.message), kind);
   if (result.output !== undefined) {
     $("feature-output").hidden = false;
     $("feature-text").textContent = result.output;
@@ -51,14 +53,28 @@ async function featureAction(action, args) {
   await drawFeature();
 }
 
+// While an action runs its button shows it and cannot be pressed again.
+async function working(button, work) {
+  button.disabled = true;
+  button.classList.add("busy");
+  button.setAttribute("aria-busy", "true");
+  try {
+    await work();
+  } catch {
+    toast(t("That did not work. Check the log."), "error");
+  } finally {
+    button.disabled = false;
+    button.classList.remove("busy");
+    button.removeAttribute("aria-busy");
+  }
+}
+
 function actionButton(spec, className = "small") {
   const found = element("button", t(spec.label), className);
   found.type = "button";
   found.onclick = async () => {
     if (spec.confirm && !(await ask(t(spec.confirm)))) return;
-    found.disabled = true;
-    await featureAction(spec.action, spec.args);
-    found.disabled = false;
+    await working(found, () => featureAction(spec.action, spec.args));
   };
   return found;
 }
@@ -155,9 +171,7 @@ const BLOCKS = {
         args[input.name] = input.type === "checkbox" ? input.checked : input.value;
       }
       const submit = found.querySelector("button.primary");
-      submit.disabled = true;
-      await featureAction(block.action, args);
-      submit.disabled = false;
+      await working(submit, () => featureAction(block.action, args));
     };
     return found;
   },
@@ -303,12 +317,34 @@ const BLOCKS = {
   },
 };
 
+function guideOf(feature, open) {
+  if (!feature.guide) return [];
+  const found = element("details", "", "card guide");
+  found.open = Boolean(open);
+  found.append(element("summary", t("How to use this")), element("p", t(feature.guide)));
+  return [found];
+}
+
 async function drawFeature() {
   const id = openFeature.id;
-  const blocks = (await api.feature_page(id)) || [];
+  // A page that takes a while shows that it is on its way.
+  const waiting = setTimeout(() => {
+    if (openFeature?.id === id && !$("feature-body").childElementCount) {
+      $("feature-body").replaceChildren(element("div", "", "model skeleton"));
+    }
+  }, 250);
+  let blocks;
+  try {
+    blocks = (await api.feature_page(id)) || [];
+  } catch {
+    blocks = [{ type: "note", text: "This page could not be shown. Check the log." }];
+  } finally {
+    clearTimeout(waiting);
+  }
   if (openFeature?.id !== id) return;
   $("feature-title").textContent = t(openFeature.title);
-  $("feature-body").replaceChildren(...blocks.map((block, index) => {
+  const open = $("feature-body").querySelector("details.guide")?.open;
+  $("feature-body").replaceChildren(...guideOf(openFeature, open), ...blocks.map((block, index) => {
     const found = BLOCKS[block.type]?.(block) ?? element("div", "");
     found.dataset.index = index;
     return found;

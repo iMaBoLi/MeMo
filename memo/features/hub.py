@@ -8,6 +8,7 @@ from typing import Any
 from memo.core.audit import redact
 from memo.features import FEATURES
 from memo.features.base import Feature, FeatureError
+from memo.features.guides import GUIDES
 from memo.settings.config import data_folder
 
 log = logging.getLogger(__name__)
@@ -149,6 +150,6 @@ class Hub:
     def list(self) -> list[dict[str, Any]]:
         return [
             {"id": one.id, "title": one.title, "summary": one.summary, "group": one.group,
-             "live": one.live}
+             "live": one.live, "guide": GUIDES.get(one.id, "")}
             for one in self.features.values()
         ]

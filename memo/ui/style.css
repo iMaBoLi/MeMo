@@ -529,3 +529,10 @@ body[data-contrast="high"] :focus-visible { outline-width: 4px; }
 .region-frame img { display: block; max-width: 100%; }
 .region-frame i { position: absolute; border: 2px dashed var(--accent); background: #7c6cff33;
   pointer-events: none; }
+
+/* Waiting, warnings, guides and text that mixes both directions. */
+button.busy::after { content: ""; display: inline-block; width: 12px; height: 12px; margin-inline-start: 8px; vertical-align: -1px; border-radius: 50%; border: 2px solid currentColor; border-block-start-color: transparent; animation: turn .8s linear infinite; }
+.toast.warning { border-inline-start-color: #f0b429; }
+.guide summary { cursor: pointer; color: var(--muted); }
+.guide p { margin: 8px 0 0; }
+.rows b, .rows small, .toast, .feature-pre, .feature-table td, #log li { unicode-bidi: plaintext; }
