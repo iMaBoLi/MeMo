@@ -52,6 +52,18 @@ _REMINDER = (
     r"remind me in (?P<minutes>\d{1,4}) minutes?(?: to (?P<text>.+))?",
 )
 _TIME = (r"what(?: is|s)? (?:the )?time(?: is it)?",)
+# "click save", "right click on the desktop icon", "double click report number 2"
+_CLICK = re.compile(
+    r"(?P<kind>double|right|middle)?[ -]?click (?:on )?(?:the (?=.))?"
+    r"(?:(?P<nth>second|third|fourth|fifth) )?(?P<text>.+?)(?: number (?P<number>[1-9]))?")
+_NTH = {"second": 2, "third": 3, "fourth": 4, "fifth": 5}
+# More than one thing to do, or a place instead of a written label: for the model.
+_NOT_A_LABEL = re.compile(r"\b(?:and|then|after|until|where|next to|below|above|here|there|it)\b")
+_LABEL_WORDS = 6
+_SCROLL = (r"scroll (?P<way>up|down)(?P<far> a lot)?",)
+_PRESS = (r"press (?P<keys>(?:(?:ctrl|control|alt|shift|windows|win) )+(?:[a-z0-9]|enter|tab|esc"
+          r"|space|delete|backspace|up|down|left|right|home|end|f\d\d?))",)
+_KEY_NAMES = {"control": "ctrl", "windows": "cmd", "win": "cmd"}
 
 
 @dataclass(frozen=True)
@@ -92,6 +104,23 @@ def _program(name: str, system: str) -> str | None:
     return words.app(name)
 
 
+def _click(text: str) -> Instant | None:
+    found = _CLICK.fullmatch(text)
+    if not found:
+        return None
+    label = found["text"]
+    if len(label.split()) > _LABEL_WORDS or _NOT_A_LABEL.search(label):
+        return None
+    args: Args = {"text": label}
+    if found["kind"] == "double":
+        args["double"] = True
+    elif found["kind"]:
+        args["button"] = found["kind"]
+    if number := _NTH.get(found["nth"]) or int(found["number"] or 0):
+        args["occurrence"] = number
+    return Instant("click_text", args, "Done.")
+
+
 def match(text: str, system: str) -> Instant | None:
     """The one tool call a simple sentence asks for, or None."""
     text = clean(text)
@@ -101,6 +130,14 @@ def match(text: str, system: str) -> Instant | None:
     for _, phrases, keys, systems in SHORTCUTS:
         if text in phrases and system in systems:
             return Instant("press_keys", {"keys": list(keys)}, done)
+    if click := _click(text):
+        return click
+    if found := _match(_SCROLL, text):
+        notches = (15 if found["far"] else 5) * (1 if found["way"] == "down" else -1)
+        return Instant("scroll", {"x": 500, "y": 500, "notches": notches}, done)
+    if found := _match(_PRESS, text):
+        keys = [_KEY_NAMES.get(key, key) for key in found["keys"].split()]
+        return Instant("press_keys", {"keys": keys}, done)
     for wanted in (("max volume", "full volume", "volume max"), ("half volume",)):
         if text in wanted:
             percent = 50 if text == "half volume" else 100

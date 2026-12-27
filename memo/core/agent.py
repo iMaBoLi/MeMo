@@ -266,7 +266,8 @@ class Agent:
         if steps := self._routines(text):
             return await self._run_routine(text, steps)
         if (quick := instant.match(text, current_os())) and quick.tool in self._tools:
-            return await self._instantly(text, quick)
+            if (reply := await self._instantly(text, quick)) is not None:
+                return reply
         # A turn joins the history only once complete, so a cancelled request never
         # leaves a tool call without its result (providers reject such histories).
         request = await self._prepare(text)
@@ -471,12 +472,15 @@ class Agent:
             del turns[0]
         self._turns = turns
 
-    async def _instantly(self, text: str, quick: instant.Instant) -> str:
+    async def _instantly(self, text: str, quick: instant.Instant) -> str | None:
+        """The reply, or None when the model should try: the words are not on the screen."""
         function = {"name": quick.tool, "arguments": json.dumps(quick.args)}
         if quick.tool not in self._allowed(self._tools):
             reply = quick.refusal(switched_off=True)
         else:
-            ok, _ = await self._execute(function)
+            ok, result = await self._execute(function)
+            if not ok and quick.tool == "click_text" and "was not found as text" in result:
+                return None
             reply = quick.reply if ok else quick.refusal(switched_off=False)
         self._keep([{"role": "user", "content": text}, {"role": "assistant", "content": reply}])
         return reply
