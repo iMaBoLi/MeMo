@@ -60,4 +60,4 @@ incompatible with the reason and cannot be used.
 ## Marketplace catalogue
 
 An `https` address serving
-`{"plugins": [{"id": "...", "version": "...", "description": "...", "url": "https://.../x.zip"}]}`.
+`{"plugins": [{"id": "...", "version": "...", "description": "...", "url": "https://example.org/x.zip"}]}`.

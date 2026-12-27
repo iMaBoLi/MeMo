@@ -36,7 +36,6 @@ Do not commit models, settings, logs, keys or build output.
 
 ## Bugs and security
 
-Report bugs with the issue template. Do not put API keys or private text in a report. Report a
-security problem privately through
-[GitHub's security advisories](https://github.com/iMaBoLi/MeMo/security/advisories/new), not in
-a public issue.
+Report bugs with the issue template. Do not put API keys or private text in a report. For a
+security problem, do not post the details in a public issue: open an issue that only asks the
+owner for a private way to send them.
