@@ -75,6 +75,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         self.on_control = lambda: None  # set by the window, to get out of the way
         self.on_mini = lambda: None  # set by the window, to open or close the small one
         self.has_panel = lambda: False  # set by the window: the floating panel is in use
+        self.dismiss_panel = lambda: None  # set by the window: the panel's close button
         # Set by the window: show a file picker and return the chosen paths.
         self.pick_paths: Callable[[bool], list[str]] = lambda folder: []
         # Set by the window: ask where to save a file ("" when cancelled).

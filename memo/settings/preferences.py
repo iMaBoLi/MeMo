@@ -25,7 +25,7 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "ASK": ("screen", ("every", "screen", "critical")),
     "CRITICAL_CONFIRM": ("voice", ("voice", "click")),
     "CONFIRM_SECONDS": ("60", ("15", "30", "60", "120")),
-    "STATUS_BAR": ("on", ON_OFF),  # the small status box that stays above every program
+    "FLOATING_PANEL": ("on", ON_OFF),  # the small panel shown while MeMo is not in front
     "PLAN_FIRST": ("on", ON_OFF),  # the model analyzes a request before acting on it
     "CLOSE_TO_TRAY": ("on", ON_OFF),
     "AUTOSTART": ("off", ON_OFF),

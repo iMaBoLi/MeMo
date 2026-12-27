@@ -27,6 +27,16 @@ MAIN_TITLE = "MeMo"
 SMALL = (420, 96)  # logical pixels; Windows scales them by the screen's setting
 OPENED = (420, 600)
 EVERY = 0.3
+OFF_SCREEN = -10000  # where the panel is made, so that making it is not seen
+TRIES = 3
+
+
+def _handle(window) -> int:
+    """The Windows handle of a pywebview window; 0 when it cannot be read."""
+    try:
+        return int(window.native.Handle.ToInt64())
+    except (AttributeError, TypeError, ValueError):
+        return 0
 
 
 def _place_file() -> Path:
@@ -124,10 +134,12 @@ class BoxApi:
 
 
 class Overlays:
-    def __init__(self, controller, webview) -> None:
-        self.controller, self._webview = controller, webview
+    def __init__(self, controller, webview, main=None) -> None:
+        self.controller, self._webview, self._main = controller, webview, main
         self.box: BoxApi | None = None
         self.shown = False
+        self._dismissed = False  # closed by hand, until MeMo is in front again
+        self._tries = 0
         self._stop = threading.Event()
         self._lock = threading.RLock()
 
@@ -136,7 +148,7 @@ class Overlays:
 
     def active(self) -> bool:
         """Whether the panel takes over when the window is out of sight."""
-        return self.box is not None
+        return self.box is not None and not self._dismissed
 
     def _run(self) -> None:
         while not self._stop.wait(EVERY):
@@ -149,32 +161,23 @@ class Overlays:
         with self._lock:
             if self._stop.is_set():
                 return
-            if self.controller._prefs.get("STATUS_BAR") != "on":
+            if self.controller._prefs.get("FLOATING_PANEL") != "on":
                 if self.box:
                     self._destroy()
                 return
-            if not self.box:
-                self._create()
-            self._find()
+            if not self.box and not self._create():
+                return
             in_front = self._main_in_front()
             if in_front is None:  # the panel itself has the keyboard: leave it as it is
                 return
-            self._show(self.box._pinned or not in_front)
-
-    def _find(self) -> None:
-        if sys.platform != "win32":
-            return
-        hwnd = winapi.find(TITLE)
-        if hwnd and hwnd != self.box._hwnd:
-            self.box._hwnd = hwnd
-            winapi.tool_window(hwnd)  # no button of its own on the taskbar
-            self.box._fit()
-            winapi.round_corners(hwnd)
+            if in_front:
+                self._dismissed = False
+            self._show(self.box._pinned or not (in_front or self._dismissed))
 
     def _main_in_front(self) -> bool | None:
         """Whether the user is looking at MeMo's window; None while using the panel."""
         if sys.platform == "win32":
-            main = winapi.find(MAIN_TITLE)
+            main = _handle(self._main) or winapi.find(MAIN_TITLE)
             if not main or not winapi.visible(main):
                 return False
             front = winapi.foreground()
@@ -197,39 +200,68 @@ class Overlays:
             return True  # not knowable here: only a minimized window brings the panel
 
     def _show(self, on: bool) -> None:
-        if on == self.shown or not self.box or (sys.platform == "win32" and not self.box._hwnd):
+        if on == self.shown or not self.box:
             return
-        self.shown = on
         if not on:
             self.box._window.hide()
+            self.shown = False
             return
-        front = winapi.foreground() if sys.platform == "win32" else 0
-        self.box._window.show()
+        windows = sys.platform == "win32"
+        front = winapi.foreground() if windows else 0
+        if not windows:
+            self.box._window.move(*on_screen(self.box._place["x"], self.box._place["y"], *SMALL))
         self.box._fit()
+        self.box._window.show()
+        if windows:
+            winapi.on_top(self.box._hwnd)
         if front:  # appearing must not take the keyboard from the program in use
             winapi.focus(front)
+        self.shown = True  # only now: a failure above is tried again
 
-    def _create(self) -> None:
+    def _create(self) -> bool:
+        """Make the panel's window, out of sight, and hide it until it is wanted."""
+        if self._tries >= TRIES:
+            return False
+        self._tries += 1
         api = BoxApi(self.controller, saved_place())
         # Qt: a second persistent profile on the same folder hangs the new window and leaks
         # memory without end. The main window exists by now, and this one keeps nothing.
         state = getattr(self._webview, "_state", None)
         if state is not None and sys.platform != "win32":
             state["private_mode"] = True
-        # Not transparent: WebView2 draws a broken frame around a transparent window.
+        front = winapi.foreground() if sys.platform == "win32" else 0
+        # Made visible, away from the screen: a window that starts hidden may never
+        # report that it is ready. Not transparent: WebView2 draws a broken frame then.
         api._window = self._webview.create_window(
-            TITLE, str(PAGE), js_api=api, x=api._place["x"], y=api._place["y"],
+            TITLE, str(PAGE), js_api=api, x=OFF_SCREEN, y=OFF_SCREEN,
             width=SMALL[0], height=SMALL[1], min_size=(40, 40), resizable=False,
-            frameless=True, easy_drag=False, on_top=True, hidden=True,
+            frameless=True, easy_drag=False, on_top=True,
             background_color="#121627",
         )
+        ready = api._window.events.shown.wait(20)
+        if ready and sys.platform == "win32":
+            api._hwnd = _handle(api._window) or winapi.find(TITLE)
+            ready = bool(api._hwnd)
+        if not ready:
+            log.warning("The floating panel's window did not open (try %d)", self._tries)
+            api._window.destroy()
+            return False
+        if api._hwnd:
+            winapi.tool_window(api._hwnd)  # no button of its own on the taskbar
+            winapi.round_corners(api._hwnd)
+        api._window.hide()
+        if front:
+            winapi.focus(front)
         self.box, self.shown = api, False
+        log.warning("Floating panel ready")  # warnings are what reaches the log file
+        return True
 
     def toggle(self) -> None:
         """The shortcut: show the panel opened for typing, or fold it away."""
         with self._lock:
+            self._tries, self._dismissed = 0, False
             if not self.box:
-                self.controller.set_preference("STATUS_BAR", "on")
+                self.controller.set_preference("FLOATING_PANEL", "on")
                 self.sync()
             if not self.box:
                 return
@@ -241,8 +273,18 @@ class Overlays:
             self._show(True)
             self.box._fit()
 
+    def dismiss(self) -> None:
+        """The panel's close button: gone until MeMo's window has been in front again."""
+        with self._lock:
+            if not self.box:
+                return
+            self._dismissed = True
+            self.box._pinned = self.box._open = False
+            self._show(False)
+
     def _destroy(self) -> None:
         box, self.box, self.shown = self.box, None, False
+        self._tries = 0
         if box and box._window:
             box._window.destroy()
 

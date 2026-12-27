@@ -87,6 +87,11 @@ def move(hwnd: int, x: int, y: int) -> None:
     user.SetWindowPos(hwnd, None, x, y, 0, 0, 0x15)  # position only
 
 
+def on_top(hwnd: int) -> None:
+    """Above every other window, without taking the keyboard."""
+    user.SetWindowPos(hwnd, -1, 0, 0, 0, 0, 0x13)
+
+
 def _dwm_round(hwnd: int) -> bool:
     preference = ctypes.c_int(2)  # DWMWCP_ROUND; Windows 11 only
     return ctypes.windll.dwmapi.DwmSetWindowAttribute(

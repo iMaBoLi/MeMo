@@ -130,5 +130,5 @@ class Status:
             controller.clipboard_write(value)
             return "Copied."
         elif action == "hide":
-            controller.set_preference("STATUS_BAR", "off")
+            controller.dismiss_panel()
         return ""

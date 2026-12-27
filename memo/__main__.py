@@ -138,9 +138,10 @@ def main() -> None:
             return ""
         return chosen if isinstance(chosen, str) else chosen[0]
 
-    overlays = Overlays(controller, webview)
+    overlays = Overlays(controller, webview, main=window)
     controller.on_mini = overlays.toggle
     controller.has_panel = overlays.active
+    controller.dismiss_panel = overlays.dismiss
 
     def closing() -> bool:
         # With something on the desktop, closing the window only hides it (Windows has
