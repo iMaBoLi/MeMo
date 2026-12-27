@@ -72,6 +72,9 @@
     <header>
       <div class="page-title"><h1 id="title">Assistant</h1><p id="subtitle">Talk to MeMo and watch it work</p></div>
       <div class="head-actions">
+        <button id="record" class="record" title="Show a task once, MeMo repeats it">
+          <i></i><span id="record-title">Record a task</span>
+        </button>
         <button id="open-palette" title="Type a command from any page"><svg><use href="#i-search"/></svg><span>Run a command</span><kbd>Ctrl K</kbd></button>
         <button id="theme-toggle" class="icon" title="Dark or light" aria-label="Dark or light"><svg><use href="#i-moon"/></svg></button>
       </div>
@@ -167,10 +170,6 @@
               <span><strong>Detailed prompts</strong><small>The local model rewrites them first</small></span>
               <input id="rewrite" type="checkbox" class="switch" data-pref="PLAN_FIRST"></label>
           </div>
-
-          <button id="record" class="record card" title="Do a task yourself; MeMo records it and can do the same">
-            <i></i><span><strong id="record-title">Record a task</strong><small id="record-hint">Show it once, MeMo repeats it</small></span>
-          </button>
 
           <button id="shown-open" class="record shown card" title="The tasks you recorded">
             <svg><use href="#i-play"/></svg><span><strong>Recorded tasks</strong><small>Play what you showed</small></span>

@@ -316,6 +316,7 @@ function show(name) {
     section.hidden = section.id !== `view-${view}`;
   }
   $("usage").hidden = view !== "home";
+  $("record").hidden = view !== "home";
   if (!state) return;
   const load = { settings: fillSettings, models: showModels, history: showHistory, memory: showFacts,
     tasks: showTasks, permissions: showPermissions };

@@ -187,8 +187,8 @@ function renderDemoButton(steps) {
   const recording = steps !== null && steps !== undefined;
   $("record").classList.toggle("on", recording);
   $("record-title").textContent = recording ? "Stop recording" : "Record a task";
-  $("record-hint").textContent = recording
-    ? `${steps} steps · F9 stops. Do not type passwords.` : "Show it once, MeMo repeats it";
+  $("record").title = recording
+    ? `${steps} steps · F9 stops. Do not type passwords.` : "Show a task once, MeMo repeats it";
 }
 
 function showDemo(steps) {

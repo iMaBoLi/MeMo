@@ -68,15 +68,12 @@
 .always small { color: var(--muted); font-size: var(--small); }
 .always:has(:checked) { border-color: var(--accent); }
 .caption { max-width: 100%; min-height: 1.4em; color: var(--accent); overflow-wrap: anywhere; }
-.record { flex: none; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--s3);
-  height: auto; padding: var(--s3); text-align: left; }
-.record i { flex: none; width: 14px; height: 14px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 4px #ef444433; }
-.record strong, .record small { display: block; }
-.record small { color: var(--muted); font-size: var(--small); font-weight: 400; }
-.record.on { border-color: #ef4444; }
+.record { gap: var(--s2); border-color: #ef444466; font-weight: 600; }
+.record[hidden] { display: none; }
+.record i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 3px #ef444433; }
+.record.on { border-color: #ef4444; background: #ef444422; }
 .record.on i { animation: rec 1s infinite alternate; }
 @keyframes rec { to { box-shadow: 0 0 0 9px #ef444400; transform: scale(.8); } }
-.record.shown svg { flex: none; width: 18px; height: 18px; color: var(--accent); }
 #shown { width: min(520px, calc(100vw - 32px)); }
 #shown-list { list-style: none; margin: 0; padding: 0; max-height: 55vh; overflow-y: auto; }
 #shown-list li { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
