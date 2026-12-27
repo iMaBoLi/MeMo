@@ -179,9 +179,23 @@ class Agent:
         return self._paused is not None
 
     def forget_conversation(self) -> None:
-        self._turns = []
+        self.load_conversation([])
+
+    @property
+    def turns(self) -> list[list[Message]]:
+        """What the model remembers of this conversation."""
+        return list(self._turns)
+
+    def load_conversation(self, turns: list[list[Message]]) -> None:
+        """Go on with a saved conversation."""
+        self._turns = list(turns)
         self._active = []
         self._paused = None
+        self._tape = None
+        for turn in turns:
+            for message in turn:
+                if message.get("role") == "user":
+                    toolset.grow(self._active, str(message.get("content", "")))
 
     async def handle(self, text: str) -> str:
         """Carry out one spoken request and return the reply."""

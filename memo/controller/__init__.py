@@ -21,6 +21,7 @@ from memo.controller.models import ModelsMixin, missing, wanted_models
 from memo.controller.startup import Startup
 from memo.controller.voice import VoiceMixin
 from memo.core.audit import AuditLog
+from memo.core.chats import Chats
 from memo.settings import config, permissions, preferences, settings_file, words
 from memo.settings.config import Settings, load_settings
 from memo.system import autostart, usage
@@ -60,6 +61,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         self._done = 0
         self._total = 0
         self._assistant: Assistant | None = None
+        self._chats = Chats(config.data_folder() / "data" / "chats.json")
         self._llm: LLMClient | None = None
         self._tools: dict = {}
         self.startup = Startup()
@@ -129,6 +131,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             },
             "prefs": self._prefs,
             "events": events,
+            "chat": self._chats.current,
             "usage": usage.read(),
             "model_name": _model_name(settings),
             "visible": self.visible,
@@ -202,10 +205,6 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             "version": __version__,
             "data": str(load_settings().data_dir),
         }
-
-    def new_conversation(self) -> None:
-        if self._assistant:
-            self._assistant.new_conversation()
 
     def load_settings_file(self) -> str:
         """Take over the settings of a file the user picks, and restart with them."""
@@ -350,6 +349,12 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
                 return
         self._events.append({"kind": kind, **data})
         self.status.observe(kind, data)
+        try:
+            self._chats.observe(kind, data)
+            if kind in ("reply", "stopped", "error") and self._assistant:
+                self._chats.keep_turns(self._assistant.turns)
+        except (OSError, TypeError, ValueError):
+            log.warning("Could not save the chat", exc_info=True)
         if kind == "transcript":
             try:
                 self._commands().add(str(data.get("text", "")))
@@ -485,6 +490,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             allowed=self._allowed,
             routines=lambda text: routines.steps(commands, text),
         )
+        self._assistant.load_conversation(self._chats.turns())
         self._assistant.voice_filter = words.correct
         self._assistant.name_gate = self._name_gate(settings)
         self._assistant.stream_to(self._show_piece)  # the answer appears as it is written

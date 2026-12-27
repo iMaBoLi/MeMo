@@ -143,8 +143,12 @@ class Assistant:
     def warm_up(self) -> None:
         self._call(lambda: self._spawn(self._warm_up()))
 
-    def new_conversation(self) -> None:
-        self._call(self._agent.forget_conversation)
+    def load_conversation(self, turns: list[list[dict[str, Any]]]) -> None:
+        self._call(self._agent.load_conversation, turns)
+
+    @property
+    def turns(self) -> list[list[dict[str, Any]]]:
+        return self._agent.turns
 
     @property
     def awake(self) -> bool:

@@ -33,10 +33,10 @@ function sign(line, who, time = Date.now()) {
 // Follow the conversation, unless the user has scrolled up to read.
 const atEnd = () => $("log").scrollHeight - $("log").scrollTop - $("log").clientHeight < 60;
 
-function say(text, kind) {
+function say(text, kind, time) {
   const follow = atEnd() || kind === "you";
   const line = item($("log"), "", kind);
-  if (kind === "you" || kind === "reply") sign(line, kind === "you" ? t("You") : "MeMo");
+  if (kind === "you" || kind === "reply") sign(line, kind === "you" ? t("You") : "MeMo", time);
   const body = element("div", "", "body");
   body.dir = "auto";
   line.raw = text;
@@ -58,15 +58,24 @@ function say(text, kind) {
 // One message for each command, rewritten in place while MeMo works on it.
 let progress = null;
 
+function progressMessage() {
+  const line = item($("log"), "", "action running");
+  const dots = element("div", "", "dots"); // shown until there is something to say
+  dots.append(element("i"), element("i"), element("i"));
+  line.append(words("div", "", "rewritten"), words("div", "", "said"), words("div", "", "step"), dots);
+  line.count = 0;
+  return line;
+}
+
+function replayButton(id) {
+  const button = element("button", t("Replay"), "small replay");
+  button.onclick = () => replay(id);
+  return button;
+}
+
 function report({ rewritten, said, step }) {
   const follow = atEnd();
-  if (!progress) {
-    progress = item($("log"), "", "action running");
-    const dots = element("div", "", "dots"); // shown until there is something to say
-    dots.append(element("i"), element("i"), element("i"));
-    progress.append(words("div", "", "rewritten"), words("div", "", "said"), words("div", "", "step"), dots);
-    progress.count = 0;
-  }
+  progress ||= progressMessage();
   const [asked, note, now] = progress.children;
   if (rewritten) asked.textContent = rewritten;
   if (said) note.textContent = said.trim();
@@ -85,10 +94,7 @@ function report({ rewritten, said, step }) {
 
 // The task was recorded: its message can play it again.
 function offerReplay(id) {
-  if (!progress) return;
-  const button = element("button", t("Replay"), "small replay");
-  button.onclick = () => replay(id);
-  progress.append(button);
+  progress?.append(replayButton(id));
 }
 
 function endProgress(kind = "") {

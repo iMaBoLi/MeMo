@@ -38,6 +38,7 @@ dialog[open] { animation: pop .25s var(--ease); }
   animation: receive-in .55s cubic-bezier(.2, 1.35, .4, 1) backwards; }
 #log li.error { transform-origin: 0 100%; animation: receive-in .4s var(--ease) backwards, shake .5s .4s; }
 #log li.reply.still { animation: none; }
+#log li.restored { animation: rise .3s var(--ease) backwards; }
 #log li .step.changed { animation: step-in .3s var(--ease) both; }
 #compose.sent { animation: ripple .55s var(--ease); }
 #compose.sent .primary svg { animation: fly .55s var(--ease); }

@@ -94,15 +94,9 @@ for (const button of document.querySelectorAll("[data-swatches] button")) {
 // Picking your own color also switches to it.
 document.querySelector('[data-pref="ACCENT_COLOR"]').addEventListener("change", () =>
   setPreference("ACCENT", "custom"));
-$("clear").onclick = () => {
-  api.new_conversation();
-  $("log").replaceChildren();
-  writing = progress = null;
-};
 $("copy").onclick = () => {
-  const who = { you: t("You"), reply: "MeMo" };
   copyText([...$("log").children]
-    .map((line) => (who[line.className] ? `${who[line.className]}: ${line.raw}` : line.raw))
+    .map((line) => (line.dataset.who ? `${line.dataset.who}: ${line.raw}` : line.raw))
     .join("\n"));
 };
 $("history-search").oninput = renderHistory;

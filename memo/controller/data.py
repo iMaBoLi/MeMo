@@ -38,6 +38,45 @@ class DataMixin:
         (load_settings().data_dir / "logs" / "audit.log").unlink(missing_ok=True)
         self._commands().clear()
 
+    def chats(self) -> dict[str, Any]:
+        return {"current": self._chats.current, "chats": self._chats.listing()}
+
+    def chat_messages(self) -> list[dict[str, Any]]:
+        return self._chats.messages()
+
+    def new_chat(self) -> bool:
+        """False while a task runs: its answer belongs to the chat it was asked in."""
+        if self._busy():
+            return False
+        self._chats.new()
+        self._load_chat()
+        return True
+
+    def open_chat(self, key: str) -> bool:
+        if self._busy() or not self._chats.open(str(key)):
+            return False
+        self._load_chat()
+        return True
+
+    def rename_chat(self, key: str, title: str) -> None:
+        self._chats.rename(str(key), str(title))
+
+    def delete_chat(self, key: str) -> bool:
+        current = str(key) == self._chats.current
+        if current and self._busy():
+            return False
+        self._chats.delete(str(key))
+        if current:
+            self._load_chat()
+        return True
+
+    def _busy(self) -> bool:
+        return bool(self._assistant and not self._assistant.idle)
+
+    def _load_chat(self) -> None:
+        if self._assistant:
+            self._assistant.load_conversation(self._chats.turns())
+
     def recordings(self) -> list[dict[str, Any]]:
         """Finished tasks that can be played again, newest first."""
         return self._recordings().all()

@@ -112,7 +112,8 @@ class Status:
         elif action == "open":
             controller.on_attention()
         elif action == "new":
-            controller.new_conversation()
+            if not controller.new_chat():
+                return "Wait until the current task is finished, or press Stop."
             self.task, self.reply, self.steps = "", "", []
         elif action == "resume":
             controller.resume()

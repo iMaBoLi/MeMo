@@ -91,7 +91,27 @@
 .chat { display: flex; flex-direction: column; gap: var(--s3); min-height: 0; }
 .chat > * { width: min(100%, 820px); align-self: center; }
 .chat-head { display: flex; align-items: center; gap: var(--s2); }
-.chat-head h2 { flex: 1; }
+.chat-head h2 { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* The saved chats slide over the conversation from its side. */
+.chat > .chats { position: absolute; z-index: 5; left: var(--s3); top: 62px; bottom: var(--s3);
+  width: min(290px, calc(100% - 24px)); display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3);
+  border: 1px solid var(--line); border-radius: 20px; background: var(--solid); box-shadow: var(--shadow);
+  animation: drawer-in .35s var(--ease); }
+#chat-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--s1); }
+#chat-list li { display: flex; align-items: center; gap: var(--s1); flex: none; padding: var(--s1);
+  border: 1px solid transparent; border-radius: var(--radius-s); animation: drawer-in .3s var(--ease) both; }
+#chat-list li:hover { background: var(--raised); }
+#chat-list li.current { border-color: var(--accent); background: var(--raised); }
+#chat-list li.none { justify-content: center; padding: var(--s4); }
+#chat-list .open { flex: 1; min-width: 0; display: block; text-align: left; border: 0; background: none; }
+#chat-list b, #chat-list small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#chat-list small { color: var(--muted); font-size: 11px; }
+#chat-list input { flex: 1; min-width: 0; }
+#chat-list .icon { flex: none; border: 0; background: none; opacity: 0; }
+#chat-list li:hover .icon, #chat-list li:focus-within .icon { opacity: .8; }
+#chat-list .icon svg { width: 15px; height: 15px; }
+@keyframes drawer-in { from { opacity: 0; transform: translateX(-24px); } }
 #log { list-style: none; margin: 0; padding: 0 var(--s1) 0 0; flex: 1; min-height: 0; overflow-y: auto;
   display: flex; flex-direction: column; gap: var(--s3); }
 #log:empty { display: none; }

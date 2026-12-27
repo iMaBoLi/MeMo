@@ -105,6 +105,9 @@ function handle(event) {
   else if (["reply", "done"].includes(event.kind)) endProgress("finished");
   else if (event.kind === "error") endProgress("failed");
 
+  // The chat's title and place in the list follow what is said.
+  if (["transcript", "reply", "done"].includes(event.kind)) showChats();
+
   if (event.kind === "transcript") {
     transcribing = false;
     say(event.text, "you");
@@ -277,6 +280,12 @@ async function poll() {
     state = await api.poll();
     onScreen = state.visible && !document.hidden;
     document.body.classList.toggle("hidden-window", !onScreen);
+    if (state.chat !== shownChat) {
+      await loadChat(state.chat);
+      // What was said is already among the messages just drawn.
+      const drawn = ["transcript", "reply", "done", "error", "reminder", "stopped", "expired"];
+      state.events = state.events.filter((event) => !drawn.includes(event.kind));
+    }
     render();
   } catch (error) {
     // Say what is wrong instead of staying on "Starting".
