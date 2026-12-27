@@ -9,6 +9,7 @@ from typing import Any
 
 from memo.ai.client import LLMClient, LLMError, Message
 from memo.commands import instant
+from memo.core import toolset
 from memo.core.audit import AuditLog, redact
 from memo.tools import control, watch
 from memo.tools.base import Args, Risk, Tool, ToolError
@@ -18,7 +19,17 @@ log = logging.getLogger(__name__)
 
 MAX_STEPS = 40  # operating a screen takes many small steps
 MAX_SAME_FAILURES = 3  # then the model is told to try another way
-HISTORY_TURNS = 10
+# Sizes are in tokens, guessed from the number of characters.
+CHARS_PER_TOKEN = 3
+HISTORY_TOKENS = 6000  # how much of the past conversation is sent again
+TURN_TOKENS = 8000  # beyond this, older results of a long task are shortened
+MAX_RESULT = 4500  # characters of one tool result
+KEPT_RESULT = 1000  # ... once its request is over
+SHORT_RESULT = 200  # ... when room is needed
+TIMED_OUT = (
+    "The question was not answered in time, so this was not done. "
+    "Tell the user the question timed out."
+)
 
 SYSTEM_PROMPT = (
     "You are MeMo, a voice assistant controlling the user's {os} computer. "
@@ -54,8 +65,27 @@ RESUME_REQUEST = (
     "Check first what is already done, and do not repeat it."
 )
 
-Confirm = Callable[[str, Args, Risk], Awaitable[bool]]
+# True or False is the user's answer; None means there was none in time.
+Confirm = Callable[[str, Args, Risk], Awaitable[bool | None]]
 Notify = Callable[[str, Args], Awaitable[None]]
+
+
+def _size(messages: list[Message]) -> int:
+    """About how many tokens the messages are; pictures are not counted."""
+    plain = [m for m in messages if not isinstance(m.get("content"), list)]
+    return len(json.dumps(plain, ensure_ascii=False)) // CHARS_PER_TOKEN
+
+
+def _cut(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[:limit] + " […shortened]"
+
+
+def _shorten(turn: list[Message], limit: int, keep: int = 0) -> None:
+    """Cut the tool results down, leaving the newest `keep` of them whole."""
+    results = [i for i, message in enumerate(turn) if message["role"] == "tool"]
+    for index in results[: len(results) - keep]:
+        content = str(turn[index].get("content") or "")
+        turn[index] = {**turn[index], "content": _cut(content, limit)}
 
 
 def _seen(turn: list[Message]) -> bool:
@@ -122,6 +152,7 @@ class Agent:
         self._allowed = allowed  # applies the permissions the user has set now
         self._failures: dict[str, int] = {}  # how often each call has failed in this task
         self._turns: list[list[Message]] = []
+        self._active: list[str] = []  # extra tools this conversation has called for
         self._paused: list[Message] | None = None  # an interrupted task, to go on with
 
     @property
@@ -130,6 +161,7 @@ class Agent:
 
     def forget_conversation(self) -> None:
         self._turns = []
+        self._active = []
         self._paused = None
 
     async def handle(self, text: str) -> str:
@@ -137,6 +169,7 @@ class Agent:
         control.reset_monitor()
         self._shown = None
         self._reason = ""
+        toolset.grow(self._active, text)
         if self._paused and _asks_to_resume(text):
             turn = [*self._paused, {"role": "user", "content": RESUME_REQUEST}]
             self._paused = None
@@ -213,6 +246,8 @@ class Agent:
             if not calls:
                 self._keep(turn)
                 return message["content"] or "Done."
+            if _size(turn) > TURN_TOKENS:
+                _shorten(turn, SHORT_RESULT, keep=4)
             look = False
             for batch in self._batches(calls):
                 done = await asyncio.gather(
@@ -222,12 +257,16 @@ class Agent:
                     if not ok:
                         result = self._failed(call.get("function") or {}, result)
                     turn.append(
-                        {"role": "tool", "tool_call_id": call.get("id"), "content": result}
+                        {
+                            "role": "tool",
+                            "tool_call_id": call.get("id"),
+                            "content": _cut(result, MAX_RESULT),
+                        }
                     )
                     name = (call.get("function") or {}).get("name")
                     # After opening something the screen matters only if it is being operated.
                     if ok and name in control.SEEING:
-                        look = look or name not in ("open_app", "open_url") or _seen(turn)
+                        look = look or name not in ("open_app", "open") or _seen(turn)
             if look:
                 await self._show_screen(turn)
         return None
@@ -311,11 +350,18 @@ class Agent:
         return {"role": "system", "content": prompt}
 
     def _schemas(self) -> list[dict[str, Any]]:
-        return [tool.schema() for tool in self._allowed(self._tools).values()]
+        allowed = self._allowed(self._tools)
+        return [allowed[name].schema() for name in toolset.ordered(allowed, self._active)]
 
     def _keep(self, turn: list[Message]) -> None:
         _forget_pictures(turn)  # they are large and soon out of date
-        self._turns = [*self._turns, turn][-HISTORY_TURNS:]
+        _shorten(turn, KEPT_RESULT)
+        turns = [*self._turns, turn]
+        if _size(turn) > HISTORY_TOKENS:
+            _shorten(turn, SHORT_RESULT)
+        while len(turns) > 1 and sum(map(_size, turns)) > HISTORY_TOKENS:
+            del turns[0]
+        self._turns = turns
 
     async def _instantly(self, text: str, quick: instant.Instant) -> str:
         function = {"name": quick.tool, "arguments": json.dumps(quick.args)}
@@ -376,8 +422,11 @@ class Agent:
 
         risk = tool.risk_for(args)
         if risk >= Risk.MEDIUM:
-            if not await self._confirm(name, args, risk):
+            answer = await self._confirm(name, args, risk)
+            if not answer:
                 self._audit.record(self._device, name, args, "denied")
+                if answer is None:
+                    return False, TIMED_OUT
                 return False, "The user did not approve this action. Do not retry it."
             self._audit.record(self._device, name, args, "approved")
 

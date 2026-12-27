@@ -41,27 +41,25 @@ class Memory:
         return removed
 
     def tools(self) -> list[Tool]:
-        async def remember(args: Args) -> str:
-            self.add(args["fact"])
-            return "Remembered."
-
-        async def forget(args: Args) -> str:
+        async def memory(args: Args) -> str:
+            if args["action"] == "remember":
+                if "fact" not in args:
+                    raise ToolError("Give the fact.")
+                self.add(args["fact"])
+                return "Remembered."
+            if "number" not in args:
+                raise ToolError("Give the number of the memory.")
             return f"Forgot: {self.remove(args['number'])}"
 
         return [
             # Confirmed, so that text read from a file cannot plant lasting instructions.
             Tool(
-                "remember",
-                "Save a lasting preference or fact the user asks you to remember.",
-                obj(["fact"], fact={"type": "string"}),
+                "memory",
+                "Remember a lasting fact or preference the user asks you to keep, or forget "
+                "one by its number.",
+                obj(["action"], action={"type": "string", "enum": ["remember", "forget"]},
+                    fact={"type": "string"}, number={"type": "integer", "minimum": 1}),
                 Risk.MEDIUM,
-                remember,
-            ),
-            Tool(
-                "forget",
-                "Delete a saved memory by its number.",
-                obj(["number"], number={"type": "integer", "minimum": 1}),
-                Risk.MEDIUM,
-                forget,
+                memory,
             ),
         ]

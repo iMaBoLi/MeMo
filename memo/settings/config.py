@@ -53,14 +53,23 @@ def protected_paths() -> list[Path]:
     return [Path(sys.executable).resolve(), base / "_internal", *kept]
 
 
+_read: tuple[tuple, dict[str, str]] = ((), {})  # the file is asked for many times a second
+
+
 def read_saved() -> dict[str, str]:
+    global _read
+    path = settings_file()
     try:
-        saved = json.loads(settings_file().read_text(encoding="utf-8-sig"))  # Notepad adds a BOM
+        found = path.stat()
+        stamp = (path, found.st_mtime_ns, found.st_size, found.st_ino)
+        if _read[0] != stamp:
+            saved = json.loads(path.read_text(encoding="utf-8-sig"))  # Notepad adds a BOM
+            if not isinstance(saved, dict):
+                saved = {}
+            _read = (stamp, {k: v for k, v in saved.items() if isinstance(v, str)})
     except (OSError, ValueError):
         return {}
-    if not isinstance(saved, dict):
-        return {}
-    return {key: value for key, value in saved.items() if isinstance(value, str)}
+    return dict(_read[1])
 
 
 def save(values: dict[str, str]) -> None:

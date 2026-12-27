@@ -21,13 +21,21 @@ async def write_clipboard(args: Args) -> str:
     return "Copied to the clipboard."
 
 
+async def use_clipboard(args: Args) -> str:
+    if args["action"] == "read":
+        return await read_clipboard(args)
+    if "text" not in args:
+        raise ToolError("Give the text to copy.")
+    return await write_clipboard(args)
+
+
 TOOLS = [
-    Tool("read_clipboard", "Read the text the user copied.", obj(), Risk.MEDIUM, read_clipboard),
     Tool(
-        "write_clipboard",
-        "Put text on the clipboard so the user can paste it.",
-        obj(["text"], text={"type": "string"}),
-        Risk.LOW,
-        write_clipboard,
+        "clipboard",
+        "Read the text the user copied, or write text to the clipboard.",
+        obj(["action"], action={"type": "string", "enum": ["read", "write"]},
+            text={"type": "string"}),
+        lambda args: Risk.MEDIUM if args.get("action") == "read" else Risk.LOW,
+        use_clipboard,
     ),
 ]

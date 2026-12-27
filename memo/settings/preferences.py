@@ -19,8 +19,8 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "PAUSE": ("normal", ("short", "normal", "long")),
     "SPEECH_ACCURACY": ("balanced", ("fast", "balanced", "accurate")),
     "MONITOR": ("1", tuple("12345678")),  # which screen MeMo looks at and works on
-    "AUTOPILOT": ("on", ON_OFF),  # operate the screen without asking at each step
-    "NO_ASK": ("off", ON_OFF),  # ask only before critical actions
+    # every risky step, only the critical steps on screen, or only critical actions
+    "ASK": ("screen", ("every", "screen", "critical")),
     "CRITICAL_CONFIRM": ("voice", ("voice", "click")),
     "CONFIRM_SECONDS": ("60", ("15", "30", "60", "120")),
     "STATUS_BAR": ("on", ON_OFF),  # the small status box that stays above every program
@@ -44,6 +44,11 @@ def valid(name: str, value: object) -> bool:
 
 def load() -> dict[str, str]:
     saved = config.read_saved()
+    if "ASK" not in saved:  # before 2.0 this was two switches
+        if saved.get("NO_ASK") == "on":
+            saved["ASK"] = "critical"
+        elif saved.get("AUTOPILOT") == "off":
+            saved["ASK"] = "every"
     return {
         name: saved[name] if valid(name, saved.get(name)) else default
         for name, (default, _) in PREFERENCES.items()

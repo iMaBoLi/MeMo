@@ -57,6 +57,8 @@ class Status:
             self._flash("error" if kind == "error" else "success")
             self.say(data.get("text", ""))
             self.step = ""
+        elif kind == "expired":
+            self.say("The question timed out, so nothing was done.")
         elif kind == "reminder":
             self.say(data.get("text", ""))
         elif kind in ("idle", "stopped"):

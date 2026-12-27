@@ -25,9 +25,11 @@ CORNER = 5  # pixels
 SNAP = 0.12  # how far, as part of the screen, a click moves onto the text it names
 # After one of these the model is shown the screen again.
 SEEING = frozenset(
-    {"look_at_screen", "switch_monitor", "click", "click_text", "scroll", "drag", "wait", "type_text",  # noqa: E501
-     "press_keys", "open_app", "open_url", "wait_for_change"}
+    {"look_at_screen", "click", "click_text", "scroll", "drag", "wait", "type_text",
+     "press_keys", "open_app", "open"}
 )
+
+
 class Stopped(ToolError):
     """The user took over."""
 
@@ -205,22 +207,6 @@ def reason(name: str, args: Args) -> str:
     return assess(name, args)[1]
 
 
-def hands_free(tools: dict[str, Tool], on: bool) -> dict[str, Tool]:
-    """With autopilot on, only the critical steps of operating the screen still ask."""
-    if not on:
-        return tools
-    def judged(name: str):
-        return lambda args: assess(name, args)[0]
-
-    risks = {name: judged(name) for name in ("click", "click_text", "drag", "type_text", "press_keys")}  # noqa: E501
-    for name in ("look_at_screen", "wait_for_change", "see_screen", "scroll"):
-        risks[name] = lambda args: Risk.LOW
-    return {
-        name: replace(tool, risk=risks[name]) if name in risks else tool
-        for name, tool in tools.items()
-    }
-
-
 # Opening one of these can end the session or damage the system.
 _HARMFUL_APPS = re.compile(r"\b(?:shutdown|poweroff|reboot|halt|logoff|format|mkfs|rm)\b",
                            re.IGNORECASE)
@@ -236,15 +222,32 @@ def _critical(tool: Tool, args: Args) -> bool:
     return tool.risk_for(args) >= Risk.HIGH
 
 
-def only_critical(tools: dict[str, Tool], on: bool) -> dict[str, Tool]:
-    """With "do not ask" on, everything runs at once except what is critical."""
-    if not on:
+# How much MeMo asks: before every risky step, only before the critical steps of
+# operating the screen, or only before anything critical at all.
+ASK = ("every", "screen", "critical")
+
+
+def ask_before(tools: dict[str, Tool], mode: str) -> dict[str, Tool]:
+    """The tools with their risk adjusted to how much the user wants to be asked."""
+    if mode == "every":
         return tools
 
-    def judged(tool: Tool):
+    def on_screen(name: str):
+        return lambda args: assess(name, args)[0]
+
+    def critical(tool: Tool):
         return lambda args: Risk.HIGH if _critical(tool, args) else Risk.LOW
 
-    return {name: replace(tool, risk=judged(tool)) for name, tool in tools.items()}
+    if mode == "critical":
+        return {name: replace(tool, risk=critical(tool)) for name, tool in tools.items()}
+    risks = {name: on_screen(name)
+             for name in ("click", "click_text", "drag", "type_text", "press_keys")}
+    for name in ("look_at_screen", "scroll"):
+        risks[name] = lambda args: Risk.LOW
+    return {
+        name: replace(tool, risk=risks[name]) if name in risks else tool
+        for name, tool in tools.items()
+    }
 
 
 def _mouse(action: str, points: list[tuple[int, int]], button: str, count: int) -> None:
@@ -290,16 +293,13 @@ async def _act(function, *args) -> None:
 
 
 async def look_at_screen(args: Args) -> str:
-    return "The screen is shown to you next."
-
-
-async def switch_monitor(args: Args) -> str:
     global _switched
-    count = len(await asyncio.to_thread(monitors))
-    if args["number"] > count:
-        raise ToolError(f"There are only {count} monitors.")
-    _switched = args["number"]
-    return f"Now using monitor {_switched} of {count}."
+    if "monitor" in args:
+        count = len(await asyncio.to_thread(monitors))
+        if args["monitor"] > count:
+            raise ToolError(f"There are only {count} monitors.")
+        _switched = args["monitor"]
+    return "The screen is shown to you next."
 
 
 def snapped(point: tuple[int, int], target: str, monitor: dict[str, int]) -> tuple[int, int]:
@@ -361,15 +361,12 @@ async def scroll(args: Args) -> str:
 
 
 async def wait(args: Args) -> str:
-    check_takeover()
-    await asyncio.sleep(args["seconds"])
-    return "Waited."
-
-
-async def wait_for_change(args: Args) -> str:
     from memo.tools import watch
 
     check_takeover()
+    if not args.get("until_change"):
+        await asyncio.sleep(args["seconds"])
+        return "Waited."
     try:
         moved = await watch.until_changed(args["seconds"])
     except Stopped:
@@ -388,17 +385,11 @@ _TARGET = {"type": "string"}
 TOOLS = [
     Tool(
         "look_at_screen",
-        "See the screen as it is now. Do this before operating anything on it.",
-        obj(),
+        "See the screen as it is now; do this before operating anything on it. Give monitor "
+        "(1, 2, …) to move to another one.",
+        obj([], monitor={"type": "integer", "minimum": 1, "maximum": 8}),
         Risk.MEDIUM,
         look_at_screen,
-    ),
-    Tool(
-        "switch_monitor",
-        "Move to another monitor (1, 2, …) when what you need is not on the one shown.",
-        obj(["number"], number={"type": "integer", "minimum": 1, "maximum": 8}),
-        Risk.LOW,
-        switch_monitor,
     ),
     Tool(
         "click",
@@ -448,17 +439,12 @@ TOOLS = [
     ),
     Tool(
         "wait",
-        "Wait for something on the screen to finish loading.",
-        obj(["seconds"], seconds={"type": "integer", "minimum": 1, "maximum": 30}),
+        "Wait some seconds for something to load. With until_change=true, watch the screen "
+        "and return as soon as it changes, such as when a download finishes or a reply "
+        "arrives; use that instead of looking again and again.",
+        obj(["seconds"], seconds={"type": "integer", "minimum": 1, "maximum": 600},
+            until_change={"type": "boolean"}),
         Risk.LOW,
         wait,
-    ),
-    Tool(
-        "wait_for_change",
-        "Watch the screen until something changes, such as a download finishing or a "
-        "reply arriving. Use it instead of looking again and again.",
-        obj(["seconds"], seconds={"type": "integer", "minimum": 1, "maximum": 600}),
-        Risk.LOW,
-        wait_for_change,
     ),
 ]

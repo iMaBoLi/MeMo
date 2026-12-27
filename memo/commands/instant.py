@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from memo.tools.base import Args
-from memo.voice.wake import normalize
+from memo.core.text import normalize
 
 _DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 _PUNCTUATION = re.compile(r"[.,!?;:\"'«»()؟،؛٪%]+")
@@ -37,15 +37,30 @@ _OPEN = (
     r"(?:برنامه |سایت )?(?P<name>.+?)(?: رو| را)? (?:باز کن|باز کنید|اجرا کن)",
     r"open (?P<name>.+)",
 )
+_THE = r"(?: ?رو| ?را)?"
 _VOLUME = (
-    r"(?:میزان )?صدا(?: رو| را)? (?:(?:بذار|بگذار|تنظیم کن) )?(?:روی|رو) "
+    r"(?:میزان )?صدا" + _THE + r" (?:(?:بذار|بگذار|تنظیم کن) )?(?:روی|رو) "
     r"(?P<percent>\d{1,3})(?: درصد)?(?: (?:کن|بذار|بگذار|تنظیم کن))?",
     r"(?:set )?(?:the )?volume (?:to )?(?P<percent>\d{1,3})(?: percent)?",
 )
 _MEDIA = {
-    "mute": (r"صدا(?: رو| را)? (?:قطع|ببند|بی صدا)(?: کن)?", r"بی ?صدا(?: کن)?", r"mute"),
+    "mute": (
+        r"صدا" + _THE + r" (?:قطع|ببند|بی صدا)(?: کن)?",
+        r"بی ?صدا(?: کن)?",
+        r"mute",
+    ),
+    "volume_up": (
+        r"صدا" + _THE + r" (?:یکم |یه کم |کمی )?(?:زیاد|بلند)(?: ?تر)? ?کن",
+        r"(?:turn (?:the )?)?volume up",
+        r"louder",
+    ),
+    "volume_down": (
+        r"صدا" + _THE + r" (?:یکم |یه کم |کمی )?(?:کم|آروم|آرام)(?: ?تر)? ?کن",
+        r"(?:turn (?:the )?)?volume down",
+        r"quieter",
+    ),
     "play_pause": (
-        r"(?:آهنگ|موزیک|ویدیو|فیلم)(?: رو| را)? (?:پخش|قطع|متوقف|استاپ|پلی) کن",
+        r"(?:آهنگ|موزیک|ویدیو|فیلم)" + _THE + r" (?:پخش|قطع|متوقف|استاپ|پلی) کن",
         r"(?:پخش|متوقف|استاپ|پلی) کن",
         r"(?:play|pause)(?: the)?(?: music| song| video)?",
     ),
@@ -55,10 +70,23 @@ _MEDIA = {
         r"previous(?: song| track)?",
     ),
 }
+_PC = r"(?:کامپیوتر|سیستم|لپ ?تاپ)"
 _LOCK = (
-    r"(?:(?:صفحه|کامپیوتر|سیستم)(?: رو| را)? )?قفل کن",
+    r"(?:(?:صفحه|" + _PC + r")" + _THE + r" )?قفل(?:ش)? کن",
     r"lock(?: the)?(?: screen| computer| pc)?",
 )
+_SHUTDOWN = (
+    _PC + _THE + r" خاموش کن",
+    r"خاموش کن " + _PC + _THE,
+    r"shut ?down(?: the)?(?: computer| pc)?",
+)
+_CLOSE = (r"(?P<name>.+?)" + _THE + r" ببند", r"close (?P<name>.+)")
+_MINIMIZE = (
+    r"(?P<name>.+?)" + _THE + r" (?:مینیمایز|کوچیک|کوچک) کن",
+    r"(?:مینیمایز|کوچیک) کن (?P<name>.+)",
+    r"minimi[sz]e (?P<name>.+)",
+)
+_GOTO = (r"(?:برو|بریم) (?:به |تو |توی )?(?:سایت )?(?P<name>.+)", r"go to (?P<name>.+)")
 _SCREENSHOT = (
     r"(?:یه )?(?:اسکرین ?شات|از صفحه عکس) (?:بگیر|بنداز)",
     r"(?:take a )?screenshot",
@@ -105,14 +133,24 @@ def _match(patterns: tuple[str, ...], text: str) -> re.Match[str] | None:
     return next((found for p in patterns if (found := re.fullmatch(p, text))), None)
 
 
+def _spoken(name: str, names: tuple[str, ...]) -> bool:
+    known = {normalize(n) for n in names}
+    # «کرومو» is colloquial for «کروم رو».
+    return name in known or (name.endswith("و") and name[:-1] in known)
+
+
 def _target(name: str, system: str) -> tuple[str, Args] | None:
     for url, names in SITES.items():
-        if name in (normalize(n) for n in names):
-            return "open_url", {"url": url}
+        if _spoken(name, names):
+            return "open", {"target": url}
+    program = _program(name, system)
+    return ("open_app", {"name": program}) if program else None
+
+
+def _program(name: str, system: str) -> str | None:
     for names, programs in APPS.items():
-        if name in (normalize(n) for n in names):
-            program = programs[_SYSTEMS.index(system)]
-            return ("open_app", {"name": program}) if program else None
+        if _spoken(name, names):
+            return programs[_SYSTEMS.index(system)]
     return None
 
 
@@ -126,20 +164,22 @@ def match(text: str, system: str) -> Instant | None:
         percent = int(found["percent"])
         if percent > 100:
             return None
-        return Instant("set_volume", {"percent": percent}, done, persian)
+        return Instant("system", {"action": "volume", "percent": percent}, done, persian)
     for action, patterns in _MEDIA.items():
         if _match(patterns, text):
-            return Instant("media_control", {"action": action}, done, persian)
+            return Instant("media", {"action": action}, done, persian)
     if _match(_LOCK, text):
-        return Instant("lock_screen", {}, done, persian)
+        return Instant("system", {"action": "lock"}, done, persian)
+    if _match(_SHUTDOWN, text):  # still confirmed, as every power action is
+        return Instant("system", {"action": "shutdown"}, done, persian)
     if _match(_TIME, text):
         now = datetime.now().strftime("%H:%M")
         told = f"ساعت {now} است." if persian else f"It is {now}."
-        return Instant("system_info", {}, told, persian)
+        return Instant("system", {"action": "info"}, told, persian)
     if _match(_SCREENSHOT, text):
         return Instant("save_screenshot", {}, done, persian)
     if found := _match(_NOTE, text):
-        return Instant("add_note", {"text": found["text"]}, done, persian)
+        return Instant("note", {"action": "add", "text": found["text"]}, done, persian)
     if found := _match(_REMINDER, text):
         minutes = int(found["minutes"])
         if not 1 <= minutes <= 10080:
@@ -150,7 +190,13 @@ def match(text: str, system: str) -> Instant | None:
             if persian
             else f"I will remind you in {minutes} minutes."
         )
-        return Instant("set_reminder", {"minutes": minutes, "text": about}, told, persian)
-    if (found := _match(_OPEN, text)) and (target := _target(found["name"], system)):
+        args = {"action": "set", "minutes": minutes, "text": about}
+        return Instant("reminder", args, told, persian)
+    for action, patterns in (("close", _CLOSE), ("minimize", _MINIMIZE)):
+        if (found := _match(patterns, text)) and (name := _program(found["name"], system)):
+            return Instant("manage_window", {"name": name, "action": action}, done, persian)
+    if (found := _match(_OPEN, text) or _match(_GOTO, text)) and (
+        target := _target(found["name"], system)
+    ):
         return Instant(*target, done, persian)
     return None

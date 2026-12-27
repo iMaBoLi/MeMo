@@ -29,6 +29,15 @@ OPTIONS = [
     "--collect-all=ctranslate2",
     "--collect-all=onnxruntime",
 ]
+# Parts that are never used, left out to make the program smaller.
+UNUSED = (
+    "tkinter", "unittest", "pydoc", "doctest", "pytest",
+    "PyQt6.Qt3DCore", "PyQt6.QtBluetooth", "PyQt6.QtCharts", "PyQt6.QtDataVisualization",
+    "PyQt6.QtDesigner", "PyQt6.QtHelp", "PyQt6.QtMultimedia", "PyQt6.QtNfc", "PyQt6.QtSql",
+    "PyQt6.QtTest",
+)
+# Qt's own translations that are kept; MeMo's window speaks English and Persian.
+QT_LOCALES = ("en-US.pak", "fa.pak", "qtbase_fa.qm", "qtwebengine_fa.qm")
 
 
 def cpp_runtime() -> list[Path]:
@@ -48,6 +57,7 @@ def options() -> list[str]:
         extra = ["--collect-all=_sounddevice_data", "--hidden-import=pystray._win32"]
         extra.append(f"--icon={HERE / 'memo' / 'ui' / 'icon.ico'}")
         extra += [f"--add-binary={dll}{os.pathsep}." for dll in cpp_runtime()]
+    extra += [f"--exclude-module={name}" for name in UNUSED]
     return [*OPTIONS, *extra, f"--distpath={STAGE}", f"--paths={HERE}", "scripts/memo_app.py"]
 
 
@@ -57,7 +67,17 @@ def build() -> Path:
     folder = STAGE / "MeMo"
     if not (folder / PROGRAM).exists():  # only Windows adds the ".exe" by itself
         (folder / "MeMo").rename(folder / PROGRAM)
+    prune(folder)
     return folder
+
+
+def prune(folder: Path) -> None:
+    """Delete the translations of Qt that nobody will see."""
+    for path in folder.rglob("*"):
+        parts = path.relative_to(folder).parts
+        unused = path.suffix == ".qm" or (path.suffix == ".pak" and "qtwebengine_locales" in parts)
+        if unused and path.name not in QT_LOCALES:
+            path.unlink()
 
 
 def check_environment(system: str = sys.platform) -> dict[str, str]:

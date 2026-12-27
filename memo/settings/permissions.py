@@ -23,76 +23,34 @@ class Group:
 
 
 GROUPS = (
-    Group("apps", "Open applications", "Start programs on this computer", ("open_app",)),
-    Group("web", "Open web pages", "Open sites and searches in the browser", ("open_url",)),
-    Group("info", "System information", "Read the system name and the time", ("system_info",)),
-    Group("sound", "Sound and media", "Volume, play, pause, skip",
-          ("set_volume", "media_control")),
-    Group("lock", "Lock the screen", "Lock this computer", ("lock_screen",)),
-    Group("power", "Power", "Shut down, restart, sleep, sign out", ("power",)),
-    Group("display", "Screen brightness", "Make the screen brighter or darker",
-          ("set_brightness",)),
-    Group("windows", "Program windows", "Switch to, resize and close open windows",
-          ("manage_window",)),
-    Group("open", "Open files and folders", "Open them with their own program", ("open_path",)),
-    Group("find", "Find files", "See file and folder names", ("search_files", "list_folder")),
     Group(
-        "read",
-        "Read files",
-        "Open the contents of text files",
-        ("read_file", "search_contents"),
+        "apps",
+        "Programs and computer",
+        "Open programs, pages and files, windows, sound, brightness, lock and power",
+        ("open_app", "open", "manage_window", "media", "system"),
     ),
-    Group(
-        "write",
-        "Change files",
-        "Create, replace, move, rename, trash",
-        ("write_file", "move_file", "create_folder", "trash_file", "undo_change"),
-    ),
-    Group(
-        "control",
-        "Mouse and screen control",
-        "Watch the screen and operate it",
-        ("look_at_screen", "switch_monitor", "click", "click_text", "drag", "scroll", "wait",
-         "wait_for_change"),
-    ),
-    Group("keyboard", "Keyboard", "Type text and press shortcuts", ("type_text", "press_keys")),
     Group(
         "screen",
-        "See the screen",
-        "Take a screenshot, to read or to keep",
-        ("see_screen", "save_screenshot"),
+        "Screen, mouse and keyboard",
+        "See the screen, click, type and use the clipboard",
+        ("look_at_screen", "click", "click_text", "drag", "scroll", "wait", "type_text",
+         "press_keys", "save_screenshot", "clipboard"),
     ),
-    Group(
-        "reminders",
-        "Reminders",
-        "Timers and reminders",
-        ("set_reminder", "list_reminders", "cancel_reminder"),
-    ),
-    Group("notes", "Notes", "Write and read quick notes", ("add_note", "read_notes")),
-    Group(
-        "tasks",
-        "Tasks",
-        "Read and change the to-do list",
-        ("add_task", "list_tasks", "finish_task"),
-    ),
-    Group(
-        "clipboard",
-        "Clipboard",
-        "Read and write copied text",
-        ("read_clipboard", "write_clipboard"),
-    ),
+    Group("read", "Read files", "Find files and read them",
+          ("list_folder", "read_file", "find_files")),
+    Group("write", "Change files", "Create, replace, move, rename, trash",
+          ("write_file", "change_file")),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
-    Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
+    Group("personal", "Memory and lists", "Memory, reminders, notes and to-do list",
+          ("memory", "reminder", "note", "task")),
 )
-# How the Access page sorts the groups; a group named in none is listed under "Other".
-AREAS = {
-    "Computer": ("apps", "windows", "info", "sound", "display", "lock", "power",
-                 "command"),
-    "Screen": ("control", "keyboard", "screen"),
-    "Files": ("open", "find", "read", "write"),
-    "Web": ("web",),
+# The groups of version 1 that each group replaces.
+_BEFORE = {
+    "apps": ("apps", "web", "info", "sound", "lock", "power", "display", "windows", "open"),
+    "screen": ("control", "keyboard", "screen", "clipboard"),
+    "read": ("read", "find"),
+    "personal": ("memory", "reminders", "notes", "tasks"),
 }
-AREA_OF = {group: area for area, groups in AREAS.items() for group in groups}
 _BY_TOOL = {tool: group.id for group in GROUPS for tool in group.tools}
 
 
@@ -104,9 +62,14 @@ def load() -> dict[str, str]:
     saved = config.read_saved()
     levels = {}
     for group in GROUPS:
-        value = saved.get(key(group.id), "normal")
+        if key(group.id) in saved:
+            found = [saved[key(group.id)]]
+        else:  # an old choice that was stricter than normal still counts
+            old = (saved.get(key(name)) for name in _BEFORE.get(group.id, ()))
+            found = [value for value in old if value in ("ask", "off")]
         # A damaged value must not widen access.
-        levels[group.id] = value if value in LEVELS else "off"
+        values = [value if value in LEVELS else "off" for value in found]
+        levels[group.id] = max(values, key=LEVELS.index, default="normal")
     return levels
 
 

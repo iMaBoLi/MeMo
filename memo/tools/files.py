@@ -20,7 +20,8 @@ log = logging.getLogger(__name__)
 
 MAX_RESULTS = 30
 MAX_ENTRIES = 100
-MAX_READ = 20_000
+MAX_READ = 4000  # characters given to the model at a time
+MAX_FILE_BYTES = 2_000_000
 SEARCH_SECONDS = 15
 MAX_SEARCHED_BYTES = 1_000_000  # per file, when looking inside
 MAX_DOCUMENT_BYTES = 10_000_000  # a Word document holds pictures too
@@ -110,20 +111,17 @@ def _search_inside(root: Path, query: str, wanted) -> list[str]:
     return found
 
 
-async def search_files(args: Args) -> str:
+async def find_files(args: Args) -> str:
     query = args.get("query", "").strip().lower()
+    if args.get("contents"):
+        if not query:
+            raise ToolError("The search text is empty.")
+        found = await asyncio.to_thread(_search_inside, _root(args), query, _wanted(args))
+        return "\n".join(found) if found else "No file contains that."
     if not query and not (args.get("type") or "days" in args):
         raise ToolError("The search text is empty.")
     found = await asyncio.to_thread(_search, _root(args), query, _wanted(args))
     return "\n".join(found) if found else "No matching files."
-
-
-async def search_contents(args: Args) -> str:
-    query = args["query"].strip().lower()
-    if not query:
-        raise ToolError("The search text is empty.")
-    found = await asyncio.to_thread(_search_inside, _root(args), query, _wanted(args))
-    return "\n".join(found) if found else "No file contains that."
 
 
 def resolve(text: str) -> Path:
@@ -179,12 +177,19 @@ async def read_file(args: Args) -> str:
     if path.suffix.lower() == ".docx":
         if not (text := document_text(path)):
             raise ToolError("Could not read that Word document.")
-        return text[:MAX_READ]
-    with path.open("rb") as file:
-        data = file.read(MAX_READ)
-    if b"\0" in data:
-        raise ToolError("That is not a text file.")
-    return data.decode("utf-8", errors="replace") or "The file is empty."
+    else:
+        with path.open("rb") as file:
+            data = file.read(MAX_FILE_BYTES)
+        if b"\0" in data:
+            raise ToolError("That is not a text file.")
+        text = data.decode("utf-8", errors="replace")
+    offset = args.get("offset", 0)
+    part = text[offset : offset + MAX_READ]
+    if not part:
+        return "The file is empty." if not offset else "That is past the end of the file."
+    if (end := offset + len(part)) < len(text):
+        part += f"\n[{len(text) - end} more characters; read again with offset {end}]"
+    return part
 
 
 def write_risk(args: Args) -> Risk:
@@ -206,7 +211,7 @@ async def write_file(args: Args) -> str:
     return f"Saved {path}."
 
 
-async def trash_file(args: Args) -> str:
+async def trash(args: Args) -> str:
     path = resolve(args["path"])
     if path == Path.home().resolve() or not path.exists():
         raise ToolError("That file or folder cannot be removed.")
@@ -221,7 +226,7 @@ async def trash_file(args: Args) -> str:
     return f"Moved {path} to the trash."
 
 
-async def undo_change(args: Args) -> str:
+async def undo_last() -> str:
     entries = journal().entries()
     if not entries:
         raise ToolError("There is no file change to undo.")
@@ -231,7 +236,7 @@ async def undo_change(args: Args) -> str:
         raise ToolError(str(error)) from error
 
 
-async def move_file(args: Args) -> str:
+async def move(args: Args) -> str:
     source, target = resolve(args["path"]), resolve(args["to"])
     if source == Path.home().resolve() or not source.exists():
         raise ToolError("That file or folder cannot be moved.")
@@ -248,7 +253,7 @@ async def move_file(args: Args) -> str:
     return f"Moved {source} to {target}."
 
 
-async def create_folder(args: Args) -> str:
+async def new_folder(args: Args) -> str:
     path = resolve(args["path"])
     try:
         path.mkdir(parents=True, exist_ok=True)
@@ -257,12 +262,27 @@ async def create_folder(args: Args) -> str:
     return f"Created {path}."
 
 
+CHANGES = ("move", "trash", "new_folder", "undo")
+
+
+def change_risk(args: Args) -> Risk:
+    return {"trash": Risk.HIGH, "new_folder": Risk.LOW}.get(args.get("action"), Risk.MEDIUM)
+
+
+async def change_file(args: Args) -> str:
+    action = args["action"]
+    if action == "undo":
+        return await undo_last()
+    if "path" not in args:
+        raise ToolError("Give the path.")
+    if action == "move":
+        if "to" not in args:
+            raise ToolError("Give the new path as 'to'.")
+        return await move(args)
+    return await (trash if action == "trash" else new_folder)(args)
+
+
 _PATH = {"type": "string"}
-_FILTERS = {
-    "type": {"type": "string"},
-    "days": {"type": "integer", "minimum": 1},
-    "folder": _PATH,
-}
 
 TOOLS = [
     Tool(
@@ -273,7 +293,23 @@ TOOLS = [
         list_folder,
         parallel=True,
     ),
-    Tool("read_file", "Read a text file.", obj(["path"], path=_PATH), Risk.MEDIUM, read_file),
+    Tool(
+        "find_files",
+        "Find files in the home folder by part of the name, or with contents=true by words "
+        "inside text and Word files. Optional: type such as 'pdf', days since changed, folder.",
+        obj([], query=_PATH, contents={"type": "boolean"}, type=_PATH,
+            days={"type": "integer", "minimum": 1}, folder=_PATH),
+        lambda args: Risk.MEDIUM if args.get("contents") else Risk.LOW,
+        find_files,
+        parallel=True,
+    ),
+    Tool(
+        "read_file",
+        "Read a text or Word file, a part at a time from offset.",
+        obj(["path"], path=_PATH, offset={"type": "integer", "minimum": 0}),
+        Risk.MEDIUM,
+        read_file,
+    ),
     Tool(
         "write_file",
         "Create a text file, or replace one when overwrite is true.",
@@ -282,42 +318,12 @@ TOOLS = [
         write_file,
     ),
     Tool(
-        "move_file",
-        "Move or rename a file or folder. 'to' is the new path, or a folder to move into.",
-        obj(["path", "to"], path=_PATH, to=_PATH),
-        Risk.MEDIUM,
-        move_file,
-    ),
-    Tool("create_folder", "Make a new folder.", obj(["path"], path=_PATH), Risk.LOW,
-         create_folder),
-    Tool(
-        "trash_file",
-        "Move a file or folder to the trash.",
-        obj(["path"], path=_PATH),
-        Risk.HIGH,
-        trash_file,
-    ),
-    Tool(
-        "undo_change",
-        "Take back the last change made to a file: a new, replaced or trashed file.",
-        obj(),
-        Risk.MEDIUM,
-        undo_change,
-    ),
-    Tool(
-        "search_files",
-        "Find files in the home folder by part of the name. Optional: only one type such as "
-        "'pdf', only those changed in the last given days, only under one folder.",
-        obj([], query={"type": "string"}, **_FILTERS),
-        Risk.LOW,
-        search_files,
-        parallel=True,
-    ),
-    Tool(
-        "search_contents",
-        "Find text files and Word documents that contain the given words, with the line found.",
-        obj(["query"], query={"type": "string"}, **_FILTERS),
-        Risk.MEDIUM,
-        search_contents,
+        "change_file",
+        "Move or rename (to is the new path or a folder), move to the trash, make a new "
+        "folder, or undo the last file change.",
+        obj(["action"], action={"type": "string", "enum": list(CHANGES)}, path=_PATH,
+            to=_PATH),
+        change_risk,
+        change_file,
     ),
 ]

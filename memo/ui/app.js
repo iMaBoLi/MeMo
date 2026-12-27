@@ -179,6 +179,8 @@ function handle(event) {
   else if (event.kind === "stopped") say(t("Stopped."), "action");
   else if (event.kind === "action") {
     say(`${readable(event.tool)} ${Object.values(event.args).flat().join(" ").slice(0, 80)}`, "action");
+  } else if (event.kind === "expired") {
+    addMessage("memo", t("The question timed out, so nothing was done."));
   } else if (event.kind === "confirm") {
     confirmId = event.id;
     $("confirm-title").textContent = t("Allow {tool}?", { tool: t(readable(event.tool)) });
@@ -693,7 +695,6 @@ $("schedule-add").onsubmit = async (event) => {
 
 const LEVELS = [["always", "Do without asking"], ["normal", "Normal"], ["ask", "Ask"],
   ["off", "Off"]];
-const AREAS = ["Computer", "Screen", "Files", "Web", "Other"];
 let accessGroups = [];
 
 async function setPermission(groups, level) {
@@ -718,13 +719,9 @@ function permissionRow(group) {
 
 function drawPermissions() {
   const wanted = $("access-search").value.trim().toLowerCase();
-  const rows = [];
-  for (const area of AREAS) {
-    const found = accessGroups.filter((group) => group.area === area && (!wanted
-      || `${group.title} ${group.description} ${t(group.title)} ${t(group.description)}`
-        .toLowerCase().includes(wanted)));
-    if (found.length) rows.push(element("h2", t(area)), ...found.map(permissionRow));
-  }
+  const rows = accessGroups.filter((group) => !wanted
+    || `${group.title} ${group.description} ${t(group.title)} ${t(group.description)}`
+      .toLowerCase().includes(wanted)).map(permissionRow);
   $("permissions").replaceChildren(...rows);
 }
 

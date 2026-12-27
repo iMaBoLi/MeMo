@@ -1,4 +1,4 @@
-"""Open applications and web pages."""
+"""Open applications, web pages, files and folders."""
 
 import asyncio
 import os
@@ -8,8 +8,9 @@ import subprocess
 import webbrowser
 from urllib.parse import urlsplit
 
-from memo.system import installed
+from memo.system import installed, windows
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
+from memo.tools.files import resolve
 from memo.tools.process import current_os
 
 # Applications that open without confirmation. Anything else could be a destructive
@@ -67,14 +68,43 @@ async def open_app(args: Args) -> str:
     return f"Opened {await asyncio.to_thread(_open, name)}."
 
 
-async def open_url(args: Args) -> str:
-    url = args["url"]
-    parts = urlsplit(url)
-    if parts.scheme not in ("http", "https") or not parts.netloc:
+# Opening one of these shows it. Anything else may be a program, so it asks first.
+SHOWN = frozenset(
+    ".txt .md .pdf .doc .docx .xls .xlsx .ppt .pptx .odt .ods .odp .csv .jpg .jpeg .png .gif "
+    ".webp .bmp .mp3 .wav .ogg .flac .m4a .mp4 .mkv .avi .mov .webm".split()
+)
+
+
+def is_url(target: str) -> bool:
+    parts = urlsplit(target)
+    return parts.scheme in ("http", "https") and bool(parts.netloc)
+
+
+def open_risk(args: Args) -> Risk:
+    target = str(args.get("target", ""))
+    if is_url(target):
+        return Risk.LOW
+    try:
+        path = resolve(target)
+    except (ToolError, OSError):
+        return Risk.LOW  # it will be refused when run
+    return Risk.LOW if path.is_dir() or path.suffix.lower() in SHOWN else Risk.HIGH
+
+
+async def open_target(args: Args) -> str:
+    target = args["target"].strip()
+    if is_url(target):
+        if not await asyncio.to_thread(webbrowser.open, target):
+            raise ToolError("No web browser is available.")
+        return f"Opened {target}."
+    if "://" in target:
         raise ToolError("Only http and https addresses can be opened.")
-    if not await asyncio.to_thread(webbrowser.open, url):
-        raise ToolError("No web browser is available.")
-    return f"Opened {url}."
+    path = resolve(target)
+    try:
+        await asyncio.to_thread(windows.open_path, str(path))
+    except OSError as error:
+        raise ToolError("Could not open it.") from error
+    return f"Opened {path}."
 
 
 TOOLS = [
@@ -87,11 +117,12 @@ TOOLS = [
         parallel=True,
     ),
     Tool(
-        "open_url",
-        "Open a web page or web search in the default browser.",
-        obj(["url"], url={"type": "string"}),
-        Risk.LOW,
-        open_url,
+        "open",
+        "Open a web page or web search (http/https address) in the browser, or a file or "
+        "folder of the home folder with its own program.",
+        obj(["target"], target={"type": "string"}),
+        open_risk,
+        open_target,
         parallel=True,
     ),
 ]

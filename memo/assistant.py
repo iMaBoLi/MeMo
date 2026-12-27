@@ -64,13 +64,13 @@ CRITICAL_YES = {
 # Buttons that run a tool directly, with no AI request and so no delay.
 # Only harmless tools may appear here, because they are not confirmed.
 QUICK_ACTIONS: dict[str, tuple[str, Args]] = {
-    "mute": ("media_control", {"action": "mute"}),
-    "previous": ("media_control", {"action": "previous"}),
-    "play_pause": ("media_control", {"action": "play_pause"}),
-    "next": ("media_control", {"action": "next"}),
-    "volume_30": ("set_volume", {"percent": 30}),
-    "volume_70": ("set_volume", {"percent": 70}),
-    "lock": ("lock_screen", {}),
+    "mute": ("media", {"action": "mute"}),
+    "previous": ("media", {"action": "previous"}),
+    "play_pause": ("media", {"action": "play_pause"}),
+    "next": ("media", {"action": "next"}),
+    "volume_30": ("system", {"action": "volume", "percent": 30}),
+    "volume_70": ("system", {"action": "volume", "percent": 70}),
+    "lock": ("system", {"action": "lock"}),
 }
 
 Emit = Callable[[str, dict[str, Any]], None]
@@ -282,7 +282,7 @@ class Assistant:
         if answer and not answer.done():
             answer.set_result(approved)
 
-    async def _confirm(self, tool: str, args: Args, risk: Risk) -> bool:
+    async def _confirm(self, tool: str, args: Args, risk: Risk) -> bool | None:
         request = uuid.uuid4().hex
         answer: asyncio.Future[bool] = self._loop.create_future()
         self._pending[request] = answer
@@ -301,7 +301,8 @@ class Assistant:
             )
             return await asyncio.wait_for(answer, self.confirm_seconds)
         except TimeoutError:
-            return False
+            self._emit("expired", tool=tool)
+            return None
         finally:
             self._pending.pop(request, None)
             self._critical.discard(request)

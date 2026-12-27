@@ -1,4 +1,4 @@
-"""Volume, system information, screen lock, and power."""
+"""Volume, brightness, system information, screen lock, and power."""
 
 import asyncio
 import platform
@@ -19,8 +19,7 @@ def _set_windows_volume(percent: int) -> None:
         comtypes.CoUninitialize()
 
 
-async def set_volume(args: Args) -> str:
-    percent = args["percent"]
+async def set_volume(percent: int) -> str:
     system = current_os()
     if system == "windows":
         await asyncio.to_thread(_set_windows_volume, percent)
@@ -29,7 +28,7 @@ async def set_volume(args: Args) -> str:
     return f"Volume set to {percent}%."
 
 
-async def system_info(args: Args) -> str:
+async def system_info() -> str:
     now = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
     return f"System: {platform.system()} {platform.release()}. Local time: {now}."
 
@@ -54,13 +53,12 @@ POWER = {
 }
 
 
-async def lock_screen(args: Args) -> str:
+async def lock_screen() -> str:
     await run_process(LOCK[current_os()])
     return "Screen locked."
 
 
-async def set_brightness(args: Args) -> str:
-    percent = args["percent"]
+async def set_brightness(percent: int) -> str:
     system = current_os()
     if system == "windows":
         script = (
@@ -76,43 +74,43 @@ async def set_brightness(args: Args) -> str:
     return f"Brightness set to {percent}%."
 
 
-async def power(args: Args) -> str:
-    await run_process(POWER[current_os()][args["action"]])
-    return f"The computer will {args['action'].replace('_', ' ')}."
+async def power(action: str) -> str:
+    await run_process(POWER[current_os()][action])
+    return f"The computer will {action.replace('_', ' ')}."
+
+
+POWER_ACTIONS = ("shutdown", "restart", "sleep", "sign_out")
+
+
+async def system(args: Args) -> str:
+    action = args["action"]
+    if action in ("volume", "brightness"):
+        if "percent" not in args:
+            raise ToolError("Give the percent.")
+        return await (set_volume if action == "volume" else set_brightness)(args["percent"])
+    if action == "lock":
+        return await lock_screen()
+    if action == "info":
+        return await system_info()
+    return await power(action)
+
+
+def system_risk(args: Args) -> Risk:
+    return Risk.HIGH if args.get("action") in POWER_ACTIONS else Risk.LOW
 
 
 TOOLS = [
     Tool(
-        "set_volume",
-        "Set the computer's speaker volume.",
-        obj(["percent"], percent={"type": "integer", "minimum": 0, "maximum": 100}),
-        Risk.LOW,
-        set_volume,
-    ),
-    Tool(
-        "system_info",
-        "Get the operating system and local time.",
-        obj(),
-        Risk.LOW,
-        system_info,
-        parallel=True,
-    ),
-    Tool(
-        "set_brightness",
-        "Set the brightness of the built-in screen.",
-        obj(["percent"], percent={"type": "integer", "minimum": 0, "maximum": 100}),
-        Risk.LOW,
-        set_brightness,
-    ),
-    Tool("lock_screen", "Lock the computer's screen.", obj(), Risk.LOW, lock_screen),
-    Tool(
-        "power",
-        "Shut down, restart, put to sleep or sign out of the computer.",
+        "system",
+        "Set the speaker volume or screen brightness (percent), lock the screen, get the "
+        "system and local time (info), or shut down, restart, sleep or sign out.",
         obj(
             ["action"],
-            action={"type": "string", "enum": ["shutdown", "restart", "sleep", "sign_out"]},
+            action={"type": "string",
+                    "enum": ["volume", "brightness", "lock", "info", *POWER_ACTIONS]},
+            percent={"type": "integer", "minimum": 0, "maximum": 100},
         ),
-        Risk.HIGH,
-        power,
+        system_risk,
+        system,
     ),
 ]

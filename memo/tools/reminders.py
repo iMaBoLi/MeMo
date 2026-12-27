@@ -69,28 +69,31 @@ class Reminders:
         async def cancel_reminder(args: Args) -> str:
             return f"Cancelled: {self.cancel(args['number'])}"
 
-        minutes = {"type": "integer", "minimum": 1, "maximum": MAX_MINUTES}
+        async def reminder(args: Args) -> str:
+            action = args["action"]
+            if action == "list":
+                return await list_reminders(args)
+            if action == "cancel":
+                if "number" not in args:
+                    raise ToolError("Give the number of the reminder.")
+                return await cancel_reminder(args)
+            if "minutes" not in args:
+                raise ToolError("Give the minutes from now.")
+            return await set_reminder({"text": "", **args})
+
         return [
             Tool(
-                "set_reminder",
-                "Set a timer or reminder that goes off after some minutes.",
-                obj(["minutes", "text"], minutes=minutes, text={"type": "string"}),
+                "reminder",
+                "Set a timer or reminder that goes off after some minutes, list the waiting "
+                "ones, or cancel one by its number.",
+                obj(
+                    ["action"],
+                    action={"type": "string", "enum": ["set", "list", "cancel"]},
+                    minutes={"type": "integer", "minimum": 1, "maximum": MAX_MINUTES},
+                    text={"type": "string"},
+                    number={"type": "integer", "minimum": 1},
+                ),
                 Risk.LOW,
-                set_reminder,
-            ),
-            Tool(
-                "list_reminders",
-                "List waiting reminders.",
-                obj(),
-                Risk.LOW,
-                list_reminders,
-                parallel=True,
-            ),
-            Tool(
-                "cancel_reminder",
-                "Cancel a reminder by its number in the list.",
-                obj(["number"], number={"type": "integer", "minimum": 1}),
-                Risk.LOW,
-                cancel_reminder,
+                reminder,
             ),
         ]

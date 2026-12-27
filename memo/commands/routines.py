@@ -44,7 +44,7 @@ def steps(path: Path, sentence: str) -> list[tuple[str, Args]]:
         for command in json.loads(path.read_text(encoding="utf-8-sig")):
             if wanted in [instant.clean(phrase) for phrase in command["say"]]:
                 return [
-                    ("open_url", {"url": target})
+                    ("open", {"target": target})
                     if target.startswith(("http://", "https://"))
                     else ("open_app", {"name": target})
                     for target in command["open"]

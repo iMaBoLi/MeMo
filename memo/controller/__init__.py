@@ -1,0 +1,410 @@
+"""Everything the window can ask for: download, start, listen, and run commands."""
+
+import logging
+import threading
+import time
+import webbrowser
+from collections import deque
+from collections.abc import Callable
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from memo import __version__
+from memo.ai import engine
+from memo.ai.client import LLMClient, split_keys
+from memo.ai.download import DownloadError
+from memo.assistant import Assistant
+from memo.commands import routines
+from memo.controller.data import DataMixin
+from memo.controller.models import ModelsMixin, missing, spoken, wanted_models
+from memo.controller.voice import VoiceMixin
+from memo.core.audit import AuditLog
+from memo.settings import config, permissions, preferences, settings_file
+from memo.settings.config import Settings, load_settings
+from memo.system import autostart, resources
+from memo.system.status import Status
+from memo.tools import all_tools, control
+from memo.tools.memory import Memory
+from memo.tools.notes import note_tools
+from memo.tools.reminders import Reminders
+from memo.tools.screen import screenshot_tool
+from memo.voice.audio import Microphone, Segmenter, chime, input_devices
+from memo.voice.speech import LocalTranscriber
+from memo.voice.wake import split_names
+
+__all__ = ["Controller", "missing", "spoken", "wanted_models"]
+
+log = logging.getLogger(__name__)
+
+
+class Controller(ModelsMixin, VoiceMixin, DataMixin):
+    """Public methods are called by the window, from its own threads."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._events: deque[dict[str, Any]] = deque(maxlen=200)
+        self._phase = "setup"  # setup, downloading, loading, ready, error
+        self._error = ""
+        self._done = 0
+        self._total = 0
+        self._assistant: Assistant | None = None
+        self._llm: LLMClient | None = None
+        self._tools: dict = {}
+        self.status = Status(self)
+        self._engine: engine.Engine | None = None
+        self._revived = float("-inf")  # when the local model was last started again
+        self._microphone: Microphone | None = None
+        self._listening = True
+        self._timers = threading.Event()  # set to end the reminder thread
+        self.visible = True  # whether the window is on screen; it updates less when not
+        self.on_attention = lambda: None  # set by the window, to come to the front
+        self.on_control = lambda: None  # set by the window, to get out of the way
+        # Set by the window: show a file picker and return the chosen paths.
+        self.pick_paths: Callable[[bool], list[str]] = lambda folder: []
+        # Set by the window: ask where to save a file ("" when cancelled).
+        self.pick_save: Callable[[str], str] = lambda name: ""
+        self._import: tuple[int, int] | None = None  # (bytes done, bytes to do)
+        self._transcriber: LocalTranscriber | None = None
+        self._fetch: dict[str, Any] | None = None  # a download beside the running models
+        self._cancel = threading.Event()
+        self._prefs = preferences.load()
+        self._levels = permissions.load()
+        self._meter = resources.Meter()
+        control.prefer(int(self._prefs["MONITOR"]))
+
+    @property
+    def listening(self) -> bool:
+        return self._listening
+
+    def open(self) -> None:
+        """Start right away when nothing is missing."""
+        settings = load_settings()
+        if not missing(settings) and (settings.local or settings.llm_api_key):
+            self._begin("loading")
+
+    def poll(self) -> dict[str, Any]:
+        settings = load_settings()
+        events = []
+        while self._events:
+            events.append(self._events.popleft())
+        return {
+            "phase": self._phase,
+            "error": self._error,
+            "needs": missing(settings) if self._phase in ("setup", "error") else [],
+            "importing": self._import,
+            "fetch": dict(self._fetch) if self._fetch else None,
+            "done": self._done,
+            "total": self._total,
+            "listening": self._listening and self._microphone is not None,
+            "level": self._microphone.level if self._microphone else 0.0,
+            "awake": self._assistant.awake if self._assistant else False,
+            "resumable": self._assistant.resumable if self._assistant else False,
+            "settings": {
+                "ai": "local" if settings.local else "gemini",
+                "model": settings.local_model,
+                "speech": settings.stt_model,
+                "gpu": settings.local_gpu,
+                "language": settings.language,
+                "languages": spoken(settings),
+                "keys": 0 if settings.local else len(split_keys(settings.llm_api_key)),
+            },
+            "prefs": self._prefs,
+            "events": events,
+            "visible": self.visible,
+        }
+
+    def set_preference(self, name: str, value: str) -> None:
+        """Save one choice from the settings screen and apply it at once."""
+        if not preferences.valid(name, value):
+            return
+        config.write({**config.read_saved(), name: value})
+        self._prefs = preferences.load()
+        if name == "AUTOSTART":
+            try:
+                autostart.set_enabled(value == "on")
+            except OSError as error:
+                self._emit("error", text=f"Could not change the start-up setting: {error}")
+        self._apply_preferences()
+        if name == "MIC_DEVICE" and self._microphone:
+            self._microphone.stop()
+            self.listen(self._listening)
+
+    def permissions(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": group.id,
+                "title": group.title,
+                "description": group.description,
+                "level": self._levels[group.id],
+            }
+            for group in permissions.GROUPS
+        ]
+
+    def set_permission(self, group: str, level: str) -> None:
+        if group not in self._levels or level not in permissions.LEVELS:
+            return
+        config.write({**config.read_saved(), permissions.key(group): level})
+        self._levels = permissions.load()
+
+    def environment(self) -> dict[str, Any]:
+        """What the settings screen needs to know about this computer."""
+        try:
+            microphones = list(dict.fromkeys(name for _, name in input_devices()))
+        except Exception:  # PortAudio raises its own types
+            log.warning("Could not list microphones", exc_info=True)
+            microphones = []
+        try:
+            monitors = [f"{m['width']} × {m['height']}" for m in control.monitors()]
+        except Exception:  # mss raises platform-specific errors
+            log.warning("Could not list monitors", exc_info=True)
+            monitors = []
+        return {
+            "monitors": monitors,
+            "microphones": microphones,
+            "autostart": autostart.AVAILABLE,
+            "version": __version__,
+            "data": str(load_settings().data_dir),
+        }
+
+    def new_conversation(self) -> None:
+        if self._assistant:
+            self._assistant.new_conversation()
+
+    def load_settings_file(self) -> str:
+        """Take over the settings of a file the user picks, and restart with them."""
+        if self._phase in ("downloading", "loading") or not (paths := self.pick_paths(False)):
+            return ""
+        try:
+            count = settings_file.load(Path(paths[0]))
+        except settings_file.SettingsProblem as error:
+            return str(error)
+        self._prefs, self._levels = preferences.load(), permissions.load()
+        self._restart({})
+        self.open()
+        return f"Loaded {count} settings."
+
+    def command(self, text: str) -> bool:
+        """Take a typed command; False while the model is not ready for one."""
+        if not self._assistant:
+            return False
+        self._assistant.command(str(text))
+        return True
+
+    def answer(self, request: str, approved: bool) -> None:
+        if self._assistant:
+            self._assistant.answer(str(request), approved is True)
+
+    def quick(self, name: str) -> None:
+        if self._assistant:
+            self._assistant.quick(str(name))
+
+    def stop(self) -> None:
+        if self._assistant:
+            self._assistant.stop()
+
+    def resume(self) -> None:
+        if self._assistant:
+            self._assistant.resume()
+
+    def save(self, values: dict[str, str]) -> None:
+        """Store the settings screen and restart with them."""
+        if self._phase in ("downloading", "loading"):
+            return
+        values = {key: str(value).strip() for key, value in values.items()}
+        if not values.get("LLM_API_KEY"):
+            values.pop("LLM_API_KEY", None)  # empty means "keep the saved keys"
+        self._restart(values)
+        self.open()
+
+    def _restart(self, values: dict[str, str]) -> None:
+        config.save(values)
+        self.close()
+        self._phase, self._error = "setup", ""
+        self._prefs = preferences.load()
+
+    def close(self) -> None:
+        self._timers.set()
+        if self._microphone:
+            self._microphone.stop()
+            self._microphone = None
+        if self._assistant:
+            self._assistant.close()
+            self._assistant = None
+        if self._engine:
+            self._engine.stop()
+            self._engine = None
+        self._llm = None
+
+    def _ring(self, reminders: Reminders, stop: threading.Event) -> None:
+        while not stop.wait(1):
+            try:
+                due = reminders.due()
+            except (OSError, ValueError):
+                log.warning("Could not read the reminders", exc_info=True)
+                return
+            for text in due:
+                self._emit("reminder", text=text)
+            self._tick()
+
+    def _tick(self) -> None:
+        """Once a second while running: tasks that became due, and scheduled commands."""
+        try:
+            for title in self._tasks().to_remind(date.today()):
+                self._emit("reminder", text=title)
+            self._revive_engine()
+            for command in self._schedules().due():
+                self.command(command)
+        except (OSError, ValueError, KeyError, TypeError):
+            log.warning("Could not read the tasks or schedules", exc_info=True)
+
+    def _revive_engine(self) -> None:
+        """Start the local model again if it stopped by itself, at most every five minutes."""
+        running = self._engine
+        if self._phase != "ready" or not running or not running.died:
+            return
+        if time.monotonic() - self._revived < 300:
+            return
+        self._revived = time.monotonic()
+        running.launch()
+        self._emit("error", text="The local model stopped and is being started again.")
+
+    def _apply_preferences(self) -> None:
+        prefs = self._prefs
+        control.prefer(int(prefs["MONITOR"]))
+        names = split_names(prefs["WAKE_NAME"]) if prefs["WAKE_WORD"] == "on" else []
+        if self._assistant:
+            self._assistant.set_names(names)
+            self._assistant.follow_up = int(prefs["FOLLOW_UP"])
+            self._assistant.confirm_seconds = int(prefs["CONFIRM_SECONDS"])
+            self._assistant.plan_first = prefs["PLAN_FIRST"] == "on"
+            self._assistant.voice_approves_critical = prefs["CRITICAL_CONFIRM"] == "voice"
+        if self._transcriber:
+            self._transcriber.hotwords = prefs["WAKE_NAME"] if names else None
+            self._transcriber.beam_size = preferences.BEAM_SIZE[prefs["SPEECH_ACCURACY"]]
+        if self._microphone:
+            self._microphone.device = prefs["MIC_DEVICE"]
+            self._microphone.live = prefs["LIVE_TEXT"] == "on"
+            segmenter = self._microphone.segmenter
+            segmenter.min_level = preferences.SENSITIVITY[prefs["MIC_SENSITIVITY"]]
+            segmenter.silence = preferences.PAUSE_SECONDS[prefs["PAUSE"]]
+
+    def _allowed(self, tools: dict) -> dict:
+        # Before the permissions, so that "Ask every time" on the Access page still asks.
+        tools = control.ask_before(tools, self._prefs["ASK"])
+        return permissions.apply(tools, self._levels)
+
+    def _show_piece(self, piece: str) -> None:
+        # Straight to the window: nothing else wants every few letters.
+        self._events.append({"kind": "delta", "text": piece})
+
+    def _emit(self, kind: str, **data: Any) -> None:
+        self._events.append({"kind": kind, **data})
+        self.status.observe(kind, data)
+        if kind == "transcript":
+            try:
+                self._commands().add(str(data.get("text", "")))
+            except OSError:
+                log.warning("Could not save the command", exc_info=True)
+        if kind == "reminder" or (kind == "wake" and self._prefs["WAKE_SOUND"] == "on"):
+            try:
+                chime()
+            except Exception:  # no speaker is not a reason to fail
+                log.warning("Could not play the wake sound", exc_info=True)
+        if kind in ("wake", "confirm", "reminder"):
+            self.on_attention()
+        # MeMo's own window would hide what it is about to look at.
+        if kind == "action" and data.get("tool") in ("look_at_screen", "click", "click_text"):
+            self.on_control()
+
+    def _begin(self, phase: str) -> None:
+        with self._lock:
+            if self._phase in ("downloading", "loading", "ready"):
+                return
+            self._phase, self._error, self._done, self._total = phase, "", 0, 0
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def _run(self) -> None:
+        try:
+            settings = load_settings()
+            if not settings.local and not settings.llm_api_key:
+                raise engine.EngineError("Add a Gemini API key in Settings.")
+            self._download(settings)
+            self._phase = "loading"
+            self._start(settings)
+            self._phase = "ready"
+        except (engine.EngineError, DownloadError) as error:
+            self._phase, self._error = "error", str(error)
+        except Exception as error:  # model loading raises many types
+            log.exception("Could not start")
+            self._phase, self._error = "error", f"Could not start: {error}"
+
+    def _start(self, settings: Settings) -> None:
+        transcriber = None
+        base_url, api_key = settings.llm_base_url, settings.llm_api_key
+        if settings.local:
+            gpu = engine.use_gpu(settings.local_gpu)
+            llm_model, speech = wanted_models(settings)
+            folder = llm_model.folder(settings.data_dir)
+            weights, *vision = (folder / name for name, _ in llm_model.files)
+            program = engine.installed(settings.data_dir, gpu)
+            self._engine = engine.Engine(
+                program,
+                weights,
+                vision[0] if vision else None,
+                settings.data_dir / "logs" / "engine.log",
+                gpu,
+                sleep_after=int(self._prefs["IDLE_UNLOAD"]) * 60,
+                used=settings.data_dir / "data" / "vision_used",
+            )
+            path = str(speech.folder(settings.data_dir))
+            transcriber = LocalTranscriber(path, settings.stt_device)
+            if self._listening:  # with the microphone off it is loaded at first use
+                transcriber.load()  # while the engine loads its model
+            self._engine.wait_until_ready()
+            base_url, api_key = f"{self._engine.url}/v1/", self._engine.api_key
+        llm = LLMClient(
+            base_url,
+            api_key,
+            settings.llm_model,
+            transcribe_model=settings.transcribe_model,
+            thinking=settings.thinking,
+            transcriber=transcriber,
+            timeout=300 if settings.local else 60,
+        )
+        if self._engine:
+            llm.before_images = self._engine.need_vision
+        memory = Memory(settings.data_dir / "data" / "memory.json")
+        tools = all_tools()
+        data = settings.data_dir / "data"
+        reminders = Reminders(data / "reminders.json")
+        commands = settings.data_dir / "config" / "commands.json"
+        routines.create(commands)
+        extra = (screenshot_tool(data / "screenshots"), *memory.tools())
+        listed = (*reminders.tools(), *note_tools(data / "notes.txt"), *self._tasks().tools())
+        for tool in (*extra, *listed):
+            tools[tool.name] = tool
+        audit = AuditLog(settings.data_dir / "logs" / "audit.log")
+        self._llm = llm
+        self._tools = tools
+        self._assistant = Assistant(
+            llm,
+            tools,
+            audit,
+            lambda kind, data: self._emit(kind, **data),
+            memory,
+            settings.language,
+            allowed=self._allowed,
+            routines=lambda text: routines.steps(commands, text),
+        )
+        self._assistant.stream_to(self._show_piece)  # the answer appears as it is written
+        self._timers = threading.Event()
+        threading.Thread(target=self._ring, args=(reminders, self._timers), daemon=True).start()
+        # Live text only with local speech recognition: online it would spend the rate limit.
+        partial = self._assistant.partial if llm.transcribes_locally else None
+        self._microphone = Microphone(self._assistant.recording, Segmenter(), partial)
+        self._transcriber = transcriber
+        if settings.local:
+            self._assistant.warm_up()
+        self._apply_preferences()
+        self.listen(self._listening)

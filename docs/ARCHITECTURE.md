@@ -27,7 +27,7 @@ flowchart TB
 | Path | Role |
 |---|---|
 | `memo/__main__.py` | Start-up: logging, single instance, data migration, window, tray |
-| `memo/controller.py` | Everything the window can call; setup, downloads, preferences, events |
+| `memo/controller/` | Everything the window can call; setup, downloads, preferences, events |
 | `memo/assistant.py` | Runs one command at a time on its own asyncio loop; spoken and clicked approvals |
 | `memo/ai` | Model catalogue, custom models, downloads, hardware detection, engine, chat client |
 | `memo/commands` | Simple commands without the model, the user's commands, the command library |

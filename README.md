@@ -1,4 +1,3 @@
-<p align="center"><img src="docs/banner.svg" alt="MeMo, a personal assistant that runs on your computer" width="880"></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-1.3.1-7c6cff?style=for-the-badge" alt="Version 1.3.1">
@@ -15,7 +14,6 @@
 
 <p align="center">
   <a href="#-quick-start"><b>Quick start</b></a> ·
-  <a href="#-screenshots"><b>Screenshots</b></a> ·
   <a href="#-how-it-works"><b>How it works</b></a> ·
   <a href="#-using-memo"><b>Using MeMo</b></a> ·
   <a href="#-toolbox"><b>Toolbox</b></a> ·
@@ -30,7 +28,6 @@
 
 </div>
 
-<p align="center"><img src="docs/demo.gif" alt="A spoken command, the command panel, models, access and settings" width="810"></p>
 <p align="center"><sub>The window in action, with sample data.</sub></p>
 
 ## ✨ Highlights
@@ -104,22 +101,7 @@ uv run memo
 > [!NOTE]
 > On Linux the desktop needs `xdotool` and `xclip`, and screen control needs an X11 session (not Wayland). `./build-linux.sh` installs the other system packages. From the source, settings and data are kept in `portable/` (or the folder in `MEMO_DATA_DIR`).
 
-## 📸 Screenshots
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/home.png" alt="The Home page"><p align="center"><b>Home</b>: status, voice, conversation and shortcuts</p></td>
-<td width="50%"><img src="docs/screenshots/home-fa.png" alt="The Home page in Persian"><p align="center"><b>فارسی</b>: the same page, right to left</p></td>
-</tr>
-<tr>
-<td width="50%"><img src="docs/screenshots/models.png" alt="The Models page"><p align="center"><b>Models</b>: what suits this computer</p></td>
-<td width="50%"><img src="docs/screenshots/toolbox.png" alt="The Toolbox page"><p align="center"><b>Toolbox</b>: apps, themes, languages and desktop windows</p></td>
-</tr>
-</table>
-
 ## ⚙️ How it works
-
-<p align="center"><img src="docs/how.svg" alt="A request goes through the speech model, the command model and a safety check" width="880"></p>
 
 ```mermaid
 flowchart LR
@@ -137,8 +119,6 @@ Typed commands skip the speech model. Simple commands (open a common app or site
 
 ## 💬 Using MeMo
 
-<p align="center"><img src="docs/use.svg" alt="Saying a command or typing it" width="880"></p>
-
 - Say the name first («ممو», «میمو» or "MeMo"; you can change it in **Settings**). For a short while after a command the name is not needed.
 - On Windows, closing the window keeps MeMo listening next to the clock.
 
@@ -154,8 +134,6 @@ Typed commands skip the speech model. Simple commands (open a common app or site
 | **Settings** | Appearance, voice, general, AI and files |
 
 ### Handy commands
-
-<p align="center"><img src="docs/commands.svg" alt="Timers, notes and screenshots" width="880"></p>
 
 | Say or type | What happens |
 |---|---|
@@ -184,8 +162,6 @@ Your own commands, in `config/commands.json`, open apps and web pages with one s
 
 ## 🖱️ Screen control
 
-<p align="center"><img src="docs/screen.svg" alt="MeMo looks at the screen, moves the mouse, clicks and looks again" width="880"></p>
-
 For jobs inside a program or web page, MeMo takes a picture of the screen, clicks, scrolls, drags or types, then looks again. Its window gets out of the way meanwhile. With several monitors, pick one in **Settings**.
 
 - **Autopilot** (on by default) lets the mouse and keyboard work without asking at each step. Turned off, clicks and typing ask first.
@@ -206,8 +182,6 @@ For jobs inside a program or web page, MeMo takes a picture of the screen, click
 ## 🤖 Models
 
 The first screen recommends a pair for your hardware. On **Models** you can switch, download without switching, or delete at any time.
-
-<p align="center"><img src="docs/computers.svg" alt="Bigger computers run bigger models" width="880"></p>
 
 | Computer | Command model | Speech model (Persian / English) |
 |---|---|---|
@@ -234,8 +208,6 @@ Low free disk space also lowers the recommendation. A graphics card (NVIDIA, AMD
 | Holo 3.1 35B | 20.3 GB | 32 GB | 32 GB | Made for operating a computer; for powerful computers | [model](https://huggingface.co/mradermacher/Holo-3.1-35B-A3B-GGUF/resolve/987c5cc1ebc6c68b5240e19ee7d4d44cd2c3592c/Holo-3.1-35B-A3B.Q4_K_M.gguf?download=true) · [vision](https://huggingface.co/mradermacher/Holo-3.1-35B-A3B-GGUF/resolve/987c5cc1ebc6c68b5240e19ee7d4d44cd2c3592c/Holo-3.1-35B-A3B.mmproj-Q8_0.gguf?download=true) |
 
 </details>
-
-<p align="center"><img src="docs/speech.svg" alt="A voice wave turning into text" width="880"></p>
 
 <details>
 <summary><b>All 26 speech models</b> (they run on the processor)</summary>
@@ -274,27 +246,19 @@ Low free disk space also lowers the recommendation. A graphics card (NVIDIA, AMD
 
 ### Your own models
 
-<p align="center"><img src="docs/own.svg" alt="Model files dropping into the models folder" width="880"></p>
-
 - On **Models**, add any GGUF model with tool calling, or any faster-whisper model, by its Hugging Face `owner/name`.
 - Already downloaded a model from the lists above? Use **Choose a folder** or **Choose files**.
 - Any other GGUF command model works too: add it the same way, with its `mmproj` file beside it so it can look at the screen. It needs to support tool calling.
 
 ### Online mode (optional)
 
-<p align="center"><img src="docs/online.svg" alt="Requests going to Gemini and back" width="880"></p>
-
 Choose **Gemini** in Settings and enter one or more API keys, separated by commas. What you ask, and pictures of the screen when MeMo looks at it, are then sent to Google.
 
 ## 🌍 Languages
 
-<p align="center"><img src="docs/languages.svg" alt="Greetings in several languages" width="880"></p>
-
 The window is in English or Persian (**Settings**, window language), and **Localization studio** lets you correct words or add a language. What you say can be in any language of a speech model you downloaded.
 
 ## 🛡️ Safety and privacy
-
-<p align="center"><img src="docs/safety.svg" alt="A risky action waiting for approval" width="880"></p>
 
 - Risky actions ask first. For critical ones (shut down, delete or overwrite files, run programs) a simple «بله» is not enough: click Approve or say «تأیید».
 - With **Autopilot** on, ordinary clicks and typing do not ask. These still do: typing into a terminal, the Run window or a window MeMo cannot identify; keys such as Delete or Win+R; and clicks on things like delete, buy, pay, send, install or password.
@@ -348,8 +312,6 @@ Appearance, voice, approvals and the AI are set on the **Settings** page and kep
 [configuration](docs/CONFIGURATION.md).
 
 ## 📦 Build
-
-<p align="center"><img src="docs/build.svg" alt="The build screen ticking off its steps" width="880"></p>
 
 **Windows 10 or 11**, in a terminal in the project folder:
 

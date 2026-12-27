@@ -26,13 +26,18 @@ def note_tools(path: Path) -> list[Tool]:
         with path.open(encoding="utf-8") as file:
             return "".join(deque(file, maxlen=SHOWN)) or "There are no notes."
 
+    async def note(args: Args) -> str:
+        if args["action"] == "read":
+            return await read_notes(args)
+        return await add_note({"text": args.get("text", "")})
+
     return [
         Tool(
-            "add_note",
-            "Write down a note for the user.",
-            obj(["text"], text={"type": "string"}),
+            "note",
+            "Write down a note for the user, or read the latest notes.",
+            obj(["action"], action={"type": "string", "enum": ["add", "read"]},
+                text={"type": "string"}),
             Risk.LOW,
-            add_note,
+            note,
         ),
-        Tool("read_notes", "Read the latest notes.", obj(), Risk.LOW, read_notes, parallel=True),
     ]

@@ -28,6 +28,8 @@ MEDIA = {
     "next": ("media_next", "XF86AudioNext"),
     "previous": ("media_previous", "XF86AudioPrev"),
     "mute": ("media_volume_mute", "XF86AudioMute"),
+    "volume_up": ("media_volume_up", "XF86AudioRaiseVolume"),
+    "volume_down": ("media_volume_down", "XF86AudioLowerVolume"),
 }
 
 
@@ -109,8 +111,8 @@ TOOLS = [
         press_keys,
     ),
     Tool(
-        "media_control",
-        "Play or pause, skip, or mute media.",
+        "media",
+        "Play or pause, skip, mute, or turn the volume up or down.",
         obj(["action"], action={"type": "string", "enum": list(MEDIA)}),
         Risk.LOW,
         media_control,

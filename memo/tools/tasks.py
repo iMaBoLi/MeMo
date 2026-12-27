@@ -110,33 +110,31 @@ class Tasks:
                 raise ToolError("There is no task with that number.")
             return f"Done: {self.change(tasks[args['number'] - 1]['id'], True)}"
 
+        async def task(args: Args) -> str:
+            action = args["action"]
+            if action == "list":
+                return await list_tasks(args)
+            if action == "done":
+                if "number" not in args:
+                    raise ToolError("Give the number of the task.")
+                return await finish_task(args)
+            return await add_task({"title": "", **args})
+
         text = {"type": "string"}
         return [
             Tool(
-                "add_task",
-                f"Add a to-do item. due is a date as YYYY-MM-DD; today is {date.today()}.",
+                "task",
+                "Add a to-do item (due as YYYY-MM-DD), list the unfinished ones, or mark one "
+                "done by its number.",
                 obj(
-                    ["title"],
+                    ["action"],
+                    action={"type": "string", "enum": ["add", "list", "done"]},
                     title=text,
                     priority={"type": "string", "enum": list(PRIORITIES)},
                     due=text,
+                    number={"type": "integer", "minimum": 1},
                 ),
                 Risk.LOW,
-                add_task,
-            ),
-            Tool(
-                "list_tasks",
-                "List unfinished tasks.",
-                obj(),
-                Risk.LOW,
-                list_tasks,
-                parallel=True,
-            ),
-            Tool(
-                "finish_task",
-                "Mark a task done, by its number in the list.",
-                obj(["number"], number={"type": "integer", "minimum": 1}),
-                Risk.LOW,
-                finish_task,
+                task,
             ),
         ]
