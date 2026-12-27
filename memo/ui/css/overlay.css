@@ -82,3 +82,116 @@ section { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-directio
 #form button { width: 36px; height: 36px; padding: 0; border-radius: 50%; flex: none; }
 
 @keyframes slide { from { transform: translateX(-20%); } to { transform: translateX(210%); } }
+
+/* Life: everything below only moves and colors; it changes no size, so nothing is cut off.
+   --tone follows what MeMo is doing, --level follows the voice (0 to 1). */
+@property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.panel { --tone: var(--accent); --level: 0; isolation: isolate; }
+.panel[data-activity="hearing"] { --tone: var(--accent-2); }
+.panel[data-activity="transcribing"] { --tone: var(--info); }
+.panel[data-activity="waiting"] { --tone: var(--warn); }
+.panel[data-activity="success"] { --tone: var(--ok); }
+.panel[data-activity="error"] { --tone: var(--danger); }
+.panel[data-activity="off"] { --tone: var(--muted); }
+.panel > header, .panel > .ask, .panel > .note, .panel > #body { position: relative; z-index: 1; }
+
+/* A light that runs round the edge; faster while MeMo works. */
+.panel::before { content: ""; position: absolute; inset: 0; z-index: 2; padding: 2px; border-radius: inherit;
+  pointer-events: none; animation: spin 6s linear infinite;
+  background: conic-gradient(from var(--spin), transparent 0 12%, var(--tone) 28%, var(--accent-2) 38%,
+    transparent 52% 62%, var(--tone) 80%, transparent 92%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.panel[data-activity="working"]::before, .panel[data-activity="transcribing"]::before,
+.panel[data-activity="loading"]::before { animation-duration: 1.6s; }
+.panel[data-activity="waiting"]::before { animation-duration: 2.5s; }
+
+/* Clouds of color drifting behind everything. */
+.aurora { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.aurora i { position: absolute; width: 280px; height: 280px; border-radius: 50%; opacity: .34;
+  background: radial-gradient(closest-side, var(--tone), transparent); transition: opacity .4s;
+  animation: wander 9s ease-in-out infinite alternate; }
+.aurora i:nth-child(1) { top: -170px; left: -80px; }
+.aurora i:nth-child(2) { top: -130px; right: -110px; animation-duration: 12s; animation-delay: -4s;
+  background: radial-gradient(closest-side, var(--accent-2), transparent); }
+.aurora i:nth-child(3) { bottom: -180px; left: 25%; animation-duration: 15s; animation-delay: -7s;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--accent), #ec4899), transparent); }
+
+/* The voice, as a row of bars along the bottom of the header. */
+.wave { position: absolute; z-index: 0; left: 96px; right: 14px; top: 68px; height: 20px; display: flex;
+  align-items: flex-end; justify-content: space-between; pointer-events: none; opacity: .65; }
+.wave i { width: 3px; height: calc(3px + var(--level) * 17px); border-radius: 3px; transform-origin: bottom;
+  background: linear-gradient(var(--accent-2), var(--tone)); transition: height .15s;
+  animation: wave .9s ease-in-out infinite alternate; }
+.panel[data-activity="working"] .wave i, .panel[data-activity="transcribing"] .wave i,
+.panel[data-activity="loading"] .wave i { height: 12px; }
+.panel.open .wave { display: none; }
+
+.core { border-radius: 50%; filter: drop-shadow(0 0 calc(6px + var(--level) * 16px) var(--tone));
+  transform: scale(calc(1 + var(--level) * .08)); transition: transform .15s, filter .3s; }
+.said strong { width: fit-content; max-width: 100%; color: transparent; background-clip: text;
+  -webkit-background-clip: text; background-size: 250% 100%;
+  background-image: linear-gradient(100deg, var(--text) 40%, var(--tone) 50%, var(--text) 60%);
+  animation: shimmer 3.2s linear infinite; }
+.said strong.swap { animation: title-in .4s var(--ease), shimmer 3.2s linear .4s infinite; }
+
+.panel button { transition: transform .18s var(--ease), box-shadow .25s, border-color .25s, background-color .25s; }
+.panel button:hover:not(:disabled) { transform: translateY(-2px) scale(1.07);
+  box-shadow: 0 6px 18px -6px var(--tone); border-color: var(--tone); }
+.panel button:active:not(:disabled) { transform: scale(.9); }
+.panel button:hover svg { animation: wiggle .45s var(--ease); }
+#toggle:hover svg { animation: none; }
+#form:focus-within button.primary { animation: glow 1.4s ease-in-out infinite; }
+#input { transition: box-shadow .3s, border-color .3s; }
+#input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* Coming onto the screen. */
+.panel.enter .core { animation: orb-in .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+.panel.enter .said { animation: slide-in .5s var(--ease) .1s both; }
+.panel.enter .buttons button { animation: drop-in .45s cubic-bezier(.2, 1.6, .4, 1) both; }
+.panel.enter .buttons button:nth-child(1) { animation-delay: .16s; }
+.panel.enter .buttons button:nth-child(2) { animation-delay: .22s; }
+.panel.enter .buttons button:nth-child(3) { animation-delay: .28s; }
+
+/* Opening: the parts arrive one after another. */
+.open #tabs, .open .switches button, .open #form { animation: drop-in .45s var(--ease) both; }
+.open .switches button:nth-child(2) { animation-delay: .04s; }
+.open .switches button:nth-child(3) { animation-delay: .08s; }
+.open .switches button:nth-child(4) { animation-delay: .12s; }
+.open .switches button:nth-child(n+5) { animation-delay: .16s; }
+.open #form { animation-delay: .1s; }
+.tiles button { animation: tile-in .45s cubic-bezier(.2, 1.5, .4, 1) both; }
+.tiles button:nth-child(3n+2) { animation-delay: .06s; }
+.tiles button:nth-child(3n) { animation-delay: .12s; }
+.tiles button:nth-child(n+4) svg { animation-delay: .1s; }
+.tiles button:hover svg { transform: scale(1.2); }
+.task { animation: slide-in .4s var(--ease); }
+.stages li { animation: slide-in .35s var(--ease) both; }
+.answer { animation: orb-in .45s cubic-bezier(.2, 1.3, .4, 1); }
+.ask { animation: drop-in .4s var(--ease), glow 1.2s ease-in-out infinite; }
+.bar i { background-size: 200% 100%; animation: flow 1.2s linear infinite;
+  background-image: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent)); }
+.bar.unknown i { animation: slide 1.2s ease-in-out infinite alternate, flow 1.2s linear infinite; }
+
+.burst { position: absolute; z-index: 3; left: 47px; top: 47px; width: 0; height: 0; pointer-events: none; }
+.burst i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); opacity: 0;
+  animation: spark .9s var(--ease) forwards; }
+.burst i:nth-child(3n) { background: var(--accent-2); }
+.burst i:nth-child(3n+1) { background: var(--warn); }
+
+@keyframes spin { to { --spin: 360deg; } }
+@keyframes wander { to { transform: translate(70px, 40px) scale(1.3); } }
+@keyframes wave { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@keyframes title-in { from { opacity: 0; transform: translateY(10px); filter: blur(5px); } }
+@keyframes wiggle { 30% { transform: rotate(-14deg) scale(1.15); } 65% { transform: rotate(10deg); } }
+@keyframes glow { 50% { box-shadow: 0 0 16px 2px color-mix(in srgb, var(--tone) 65%, transparent); } }
+@keyframes orb-in { from { opacity: 0; transform: scale(.3) rotate(-90deg); } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(-22px); } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-14px) scale(.7); } }
+@keyframes tile-in { from { opacity: 0; transform: translateY(18px) scale(.7); } }
+@keyframes spark { from { opacity: 1; transform: translate(0, 0) scale(1.4); }
+  to { opacity: 0; transform: translate(var(--x), var(--y)) scale(.2); } }
+@media (prefers-reduced-motion: reduce) {
+  .said strong { color: var(--text); background: none; }
+  .burst { display: none; }
+}

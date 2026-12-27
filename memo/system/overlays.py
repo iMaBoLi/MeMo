@@ -217,6 +217,10 @@ class Overlays:
         if front:  # appearing must not take the keyboard from the program in use
             winapi.focus(front)
         self.shown = True  # only now: a failure above is tried again
+        try:
+            self.box._window.evaluate_js("window.enter && window.enter()")  # its entrance
+        except Exception:  # only decoration
+            log.debug("Could not animate the panel", exc_info=True)
 
     def _create(self) -> bool:
         """Make the panel's window, out of sight, and hide it until it is wanted."""

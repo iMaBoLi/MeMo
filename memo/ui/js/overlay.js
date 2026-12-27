@@ -129,9 +129,33 @@ function renderRecent() {
   $("recent").replaceChildren(...(rows.length ? rows : [element("li", "No commands yet.", "muted")]));
 }
 
+// Starts a CSS animation again by putting its class back.
+function replay(node, name) {
+  node.classList.remove(name);
+  void node.offsetWidth;
+  node.classList.add(name);
+}
+
+// Called by the program each time the panel comes onto the screen.
+window.enter = () => replay($("panel"), "enter");
+
+// Sparks that fly out of the core when something is done.
+function celebrate() {
+  $("burst").replaceChildren(...Array.from({ length: 18 }, (_, index) => {
+    const spark = element("i");
+    const angle = (index / 18) * Math.PI * 2;
+    const far = 40 + (index % 3) * 26;
+    spark.style.setProperty("--x", `${Math.cos(angle) * far}px`);
+    spark.style.setProperty("--y", `${Math.sin(angle) * far}px`);
+    spark.style.animationDelay = `${(index % 4) * 30}ms`;
+    return spark;
+  }));
+}
+
 function render() {
   applyAppearance(view.prefs);
   const [title, detail] = headline();
+  if ($("title").textContent !== title) replay($("title"), "swap");
   setText($("title"), title);
   setText($("detail"), detail);
   const busy = view.phase === "downloading" || view.phase === "loading";
@@ -142,6 +166,9 @@ function render() {
   if (busy) mode = "loading";
   if (view.phase === "error") mode = "error";
   orb.set(mode, view.microphone ? view.level : 0);
+  const level = view.microphone ? Math.min(1, view.level * 12) : 0;
+  $("panel").style.setProperty("--level", level.toFixed(2));
+  if (mode === "success" && $("panel").dataset.activity !== "success") celebrate();
   $("panel").dataset.activity = mode;
   $("panel").classList.toggle("open", view.open);
 
@@ -224,6 +251,12 @@ function connect() {
 }
 
 orb = new Orb($("core"));
+$("wave").replaceChildren(...Array.from({ length: 40 }, (_, index) => {
+  const bar = element("i");
+  bar.style.animationDelay = `${-((index * 137) % 900)}ms`;
+  return bar;
+}));
+window.enter();
 draggable($("head"), () => expand(!view?.open));
 $("toggle").onclick = () => expand(!view?.open);
 $("mic").onclick = () => act("listen");
