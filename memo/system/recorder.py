@@ -21,7 +21,7 @@ from memo.tools.desktop import NAMED_KEYS
 log = logging.getLogger(__name__)
 
 STOP_KEY = "f9"
-MAX_STEPS = 60
+MAX_STEPS = 300
 EVERY = 0.25  # seconds between two looks at the screen
 SIDE = 960  # pictures kept for the model
 DRAG = 12  # pixels the pointer moves before a click counts as a drag
@@ -48,6 +48,7 @@ class Recorder:
         self._held: set[str] = set()
         self._alone = ""  # a modifier pressed with nothing else so far
         self._down: tuple | None = None  # the mouse button being held
+        self._began = 0.0
         self._ended = 0.0  # when the last step happened
         self._clicked = 0.0
 
@@ -57,6 +58,7 @@ class Recorder:
         control.reset_monitor()
         self._area = control.current_monitor()
         self._frame = self._look()
+        self._began = time.monotonic()
         threading.Thread(target=self._watch, daemon=True).start()
         self._listeners = [
             mouse.Listener(on_click=self._on_click, on_scroll=self._on_scroll),
@@ -97,13 +99,13 @@ class Recorder:
             return None
         return round(across * control.GRID), round(down * control.GRID)
 
-    def _add(self, tool: str, args: dict[str, Any], picture=None) -> None:
-        """Call with the lock held."""
+    def _add(self, tool: str, args: dict[str, Any], picture=None, at: float = 0) -> None:
+        """Call with the lock held. at: when it began, if not now."""
         if len(self.steps) >= MAX_STEPS:
             return
         now = time.monotonic()
-        pause = min(5.0, now - self._ended) if self._ended else 0
-        self.steps.append({"tool": tool, "args": args, "pause": round(pause, 2)})
+        self.steps.append({"tool": tool, "args": args,
+                           "at": round((at or now) - self._began, 3)})
         self.pictures.append(picture or self._frame)
         self._ended = now
 
@@ -113,18 +115,18 @@ class Recorder:
             return
         with self._lock:
             if pressed:
-                self._down = (name, int(x), int(y), self._frame)
+                self._down = (name, int(x), int(y), self._frame, time.monotonic())
                 return
             down, self._down = self._down, None
             if not down or down[0] != name:
                 return
-            _, from_x, from_y, picture = down
+            _, from_x, from_y, picture, pressed_at = down
             start, end = self._grid(from_x, from_y), self._grid(int(x), int(y))
             if not start or not end:
                 return
             if name == "left" and max(abs(x - from_x), abs(y - from_y)) > DRAG:
                 self._add("drag", {"x": start[0], "y": start[1], "to_x": end[0],
-                                   "to_y": end[1], "target": "recorded drag"}, picture)
+                                   "to_y": end[1], "target": "recorded drag"}, picture, pressed_at)
                 return
             last = self.steps[-1] if self.steps else None
             if (last and last["tool"] == "click" and time.monotonic() - self._clicked < DOUBLE
@@ -137,7 +139,7 @@ class Recorder:
                         "target": control.element_at(*start) or "recorded click"}
                 if name != "left":
                     args["button"] = name
-                self._add("click", args, picture)
+                self._add("click", args, picture, pressed_at)
             self._clicked = time.monotonic()
 
     def _on_scroll(self, x, y, dx, dy) -> None:
@@ -147,7 +149,7 @@ class Recorder:
         notches = -1 if dy > 0 else 1  # the tool counts down as positive
         with self._lock:
             last = self.steps[-1] if self.steps else None
-            if (last and last["tool"] == "scroll" and time.monotonic() - self._ended < 1
+            if (last and last["tool"] == "scroll" and time.monotonic() - self._ended < 0.15
                     and abs(last["args"]["notches"] + notches) <= 30
                     and last["args"]["notches"] * notches > 0):
                 last["args"]["notches"] += notches
@@ -200,10 +202,15 @@ class Recorder:
 
     def _type(self, character: str) -> None:
         if self.steps and self.steps[-1]["tool"] == "type_text":
+            now = time.monotonic()
             self.steps[-1]["args"]["text"] += character
-            self._ended = time.monotonic()
+            self.steps[-1]["gaps"].append(round(now - self._ended, 3))  # the typing rhythm
+            self._ended = now
         else:
+            before = len(self.steps)
             self._add("type_text", {"text": character})
+            if len(self.steps) > before:
+                self.steps[-1]["gaps"] = []
 
     def _erase(self) -> bool:
         """A backspace right after typing only takes the typed letter back."""
@@ -211,6 +218,7 @@ class Recorder:
             return False
         args = self.steps[-1]["args"]
         args["text"] = args["text"][:-1]
+        del self.steps[-1]["gaps"][-1:]
         if not args["text"]:
             self.steps.pop()
             self.pictures.pop()

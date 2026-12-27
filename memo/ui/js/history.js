@@ -110,10 +110,39 @@ function recordingRow(entry) {
   return row;
 }
 
+// MeMo gets out of sight, counts 3, 2, 1 and plays it.
 async function replay(id) {
   show("home");
-  if (!(await api.replay_recording(id))) toast(t("The model is not ready yet. Wait a moment."), "error");
+  const problem = await api.replay_recording(id);
+  if (problem) toast(problem, "error");
 }
+
+// The tasks the user recorded, or gave a name, in a list of their own.
+async function showShown() {
+  const mine = ((await api.recordings()) || []).filter((entry) => entry.shown || entry.named);
+  $("shown-list").replaceChildren(...mine.map((entry) => {
+    const row = element("li", "");
+    const what = element("bdi", "");
+    what.append(element("b", entry.title), element("small", `${entry.steps.length} ${t("steps")}`));
+    const play = tool("play", "Play", () => {
+      $("shown").close();
+      replay(entry.id);
+    });
+    play.classList.add("primary");
+    play.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+    const remove = tool("trash", "Delete", async () => {
+      $("shown").close();
+      if (await ask(t("Delete this recording?"))) await api.delete_recording(entry.id);
+      showShown();
+    });
+    row.append(what, play, remove);
+    return row;
+  }));
+  if (!mine.length) $("shown-list").append(element("li", "Nothing yet. Press «Record a task» first.", "muted"));
+  if (!$("shown").open) $("shown").showModal();
+}
+$("shown-open").onclick = showShown;
+$("shown-close").onclick = () => $("shown").close();
 
 function renderHistory() {
   const wanted = $("history-search").value.trim().toLowerCase();

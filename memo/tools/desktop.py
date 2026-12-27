@@ -1,10 +1,14 @@
 """Keyboard and media control. Windows uses pynput; Linux (X11) uses xdotool."""
 
 import asyncio
+import contextvars
+import time
 
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
 from memo.tools.process import current_os, run_process
 
+# While a recording plays: the seconds between one typed character and the next.
+GAPS: contextvars.ContextVar[tuple] = contextvars.ContextVar("gaps", default=())
 MODIFIERS = {"ctrl", "alt", "shift", "cmd"}
 NAMED_KEYS = {
     "enter": "Return",
@@ -62,7 +66,14 @@ def _pynput_press(keys: list[str]) -> None:
 def _pynput_type(text: str) -> None:
     from pynput.keyboard import Controller
 
-    Controller().type(text)
+    keyboard = Controller()
+    gaps = GAPS.get()
+    if len(gaps) != len(text) - 1:
+        keyboard.type(text)
+        return
+    for character, gap in zip(text, (0, *gaps), strict=True):
+        time.sleep(gap)
+        keyboard.type(character)
 
 
 async def press_keys(args: Args) -> str:
@@ -77,7 +88,13 @@ async def press_keys(args: Args) -> str:
 
 async def type_text(args: Args) -> str:
     if current_os() == "linux":
-        await run_process(["xdotool", "type", "--", args["text"]])
+        text, gaps = args["text"], GAPS.get()
+        if len(gaps) != len(text) - 1:
+            await run_process(["xdotool", "type", "--", text])
+        else:
+            for character, gap in zip(text, (0, *gaps), strict=True):
+                await asyncio.sleep(gap)
+                await run_process(["xdotool", "type", "--", character])
     else:
         await asyncio.to_thread(_pynput_type, args["text"])
     return "Typed the text into the active window."

@@ -280,7 +280,10 @@ class Assistant:
                 reason=why,
                 permission=permissions.title_of(tool),
             )
-            return await asyncio.wait_for(answer, self.confirm_seconds)
+            approved = await asyncio.wait_for(answer, self.confirm_seconds)
+            if approved:
+                await asyncio.sleep(0.6)  # the question's window gets out of the way
+            return approved
         except TimeoutError:
             self._emit("expired", tool=tool)
             return None

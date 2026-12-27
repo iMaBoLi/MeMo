@@ -143,6 +143,14 @@ function grow() {
   box.style.height = `${Math.min(box.scrollHeight, 160)}px`;
 }
 
+// A new window size: keep the end of the conversation in sight and refit the box.
+let followed = true;
+$("log").addEventListener("scroll", () => { followed = atEnd(); });
+new ResizeObserver(() => {
+  if (followed) $("log").scrollTop = $("log").scrollHeight;
+}).observe($("log"));
+window.addEventListener("resize", grow);
+
 let recalled = -1; // which earlier command the arrow keys are showing
 
 $("text").addEventListener("keydown", (event) => {

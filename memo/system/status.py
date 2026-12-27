@@ -109,6 +109,8 @@ class Status:
                 controller.on_attention()
                 return "Approve this one in the MeMo window."
             controller.answer(str(self.confirm["id"]), action == "approve")
+        elif action == "record":
+            return controller.start_demo()
         elif action == "open":
             controller.on_attention()
         elif action == "new":

@@ -40,6 +40,7 @@
     <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
     <div id="wave" class="wave" aria-hidden="true"></div>
     <div id="burst" class="burst" aria-hidden="true"></div>
+    <div id="count" class="count" hidden><b></b><small>F9 stops recording</small></div>
     <header id="head">
       <div class="core"><canvas id="core"></canvas></div>
       <div class="said" role="status">
@@ -47,6 +48,7 @@
         <small id="detail" dir="auto">Waiting for the program</small>
       </div>
       <div class="buttons">
+        <button id="rec" title="Record a task" aria-label="Record a task"><i></i></button>
         <button id="mic" title="Microphone"><svg><use href="#i-mic"/></svg></button>
         <button id="stop" title="Stop" class="danger"><svg><use href="#i-stop"/></svg></button>
         <button id="toggle" title="Open or close the panel"><svg><use href="#i-down"/></svg></button>

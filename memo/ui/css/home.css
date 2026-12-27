@@ -41,6 +41,7 @@
 .side > :nth-child(2) { animation-delay: .08s; }
 .side > :nth-child(3) { animation-delay: .16s; }
 .side > :nth-child(4) { animation-delay: .24s; }
+.side > :nth-child(5) { animation-delay: .32s; }
 @keyframes side-in { from { opacity: 0; transform: translateX(30px); } }
 .home .card { position: relative; border-radius: 26px; border: 1px solid transparent;
   background:
@@ -75,6 +76,12 @@
 .record.on { border-color: #ef4444; }
 .record.on i { animation: rec 1s infinite alternate; }
 @keyframes rec { to { box-shadow: 0 0 0 9px #ef444400; transform: scale(.8); } }
+.record.shown svg { flex: none; width: 18px; height: 18px; color: var(--accent); }
+#shown { width: min(520px, calc(100vw - 32px)); }
+#shown-list { list-style: none; margin: 0; padding: 0; max-height: 55vh; overflow-y: auto; }
+#shown-list li { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
+#shown-list bdi { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#shown-list small { display: block; color: var(--muted); }
 #demo { width: min(560px, calc(100vw - 32px)); }
 #demo input { width: 100%; }
 #demo .actions { flex-wrap: wrap; }
@@ -197,9 +204,23 @@
 #text { flex: 1; min-width: 0; max-height: 160px; resize: none; overflow-y: auto; border: 0;
   background: none; box-shadow: none; }
 
+/* The conversation, empty or full, sizes itself to the room it has. */
+.chat { container-type: inline-size; }
+.chat > * { width: min(100%, max(820px, 80cqi)); }
+#log li, #text { font-size: clamp(13px, 9px + .8cqi, 18px); }
+#log li.action { font-size: clamp(12px, 8px + .7cqi, 15px); }
+#empty { min-height: 0; max-height: 100%; overflow-y: auto; padding: var(--s2); align-items: center; }
+#empty h3 { font-size: clamp(17px, 3.6cqi, 34px); }
+#empty p, .suggestions button { font-size: clamp(12px, 8px + .9cqi, 17px); }
+.suggestions { max-width: min(100%, 60cqi + 160px); }
+@container (max-width: 520px) {
+  #log li { max-width: 96%; padding: var(--s2) var(--s3); }
+  .chat-head button { font-size: 0; gap: 0; }
+}
+
 @media (max-width: 900px) {
   .view:has(.home:not([hidden])) { overflow-y: auto; }
-  .home { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: 460px auto; }
+  .home { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(360px, 72vh) auto; }
   .side { overflow: visible; }
 }
 #log li.action .replay { margin-block: var(--s1); }

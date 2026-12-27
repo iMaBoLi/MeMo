@@ -2,6 +2,7 @@
 
 import json
 import logging
+import threading
 import webbrowser
 from collections import deque
 from pathlib import Path
@@ -82,13 +83,45 @@ class DataMixin:
         """Finished tasks that can be played again, newest first."""
         return self._recordings().all()
 
-    def replay_recording(self, key: str) -> bool:
-        """False when it is gone or the model is not ready."""
+    def replay_recording(self, key: str) -> str:
+        """Hide MeMo, count down and play it; return "" or why it cannot."""
         found = self._recordings().get(str(key))
-        if not found or not self._assistant:
-            return False
-        self._assistant.replay(str(found["title"]), found["steps"])
-        return True
+        if not found:
+            return "That recording is gone."
+        if problem := self._not_now():
+            return problem
+        title, steps = str(found["title"]), found["steps"]
+        self._behind("replay", lambda: self._assistant.replay(title, steps))
+        return ""
+
+    def _not_now(self) -> str:
+        if not self._assistant:
+            return "The model is not ready yet. Wait a moment."
+        if self._quiet or self._demo or self._busy():
+            return "Wait until the running task is finished."
+        return ""
+
+    def _behind(self, purpose: str, then) -> None:
+        """Get all of MeMo out of sight, count 3, 2, 1, then go."""
+        self._quiet = purpose
+
+        def run() -> None:
+            try:
+                self.on_control()
+                self.countdown()
+                if self._quiet == purpose:  # not stopped during the countdown
+                    then()
+            except Exception as error:  # no display, or the desktop does not allow it
+                log.warning("Could not start", exc_info=True)
+                self._leave_quiet()
+                self._emit("error", text=f"Could not start: {error}"[:200])
+                self.on_attention()
+
+        threading.Thread(target=run, daemon=True).start()
+
+    def _leave_quiet(self) -> None:
+        self._quiet = ""
+        self.end_quiet()
 
     def rename_recording(self, key: str, title: str) -> None:
         self._recordings().rename(str(key), str(title))
@@ -98,21 +131,22 @@ class DataMixin:
 
     def start_demo(self) -> str:
         """Record what the user does; return "" or why it cannot start."""
-        if self._demo:
+        if self._demo or self._quiet == "record":
             return ""
-        if not self._assistant:
-            return "The model is not ready yet. Wait a moment."
-        if self._busy():
-            return "Wait until the running task is finished."
-        demo = recorder.Recorder(self.stop_demo)
-        try:
-            demo.start()
-        except Exception as error:  # no display, or the desktop does not allow it
-            log.warning("Could not record", exc_info=True)
-            demo.stop()
-            return f"Recording is not available: {error}"[:200]
-        self._demo, self._shown_demo = demo, None
-        self.on_control()  # out of the way of what is to be shown
+        if problem := self._not_now():
+            return problem
+        self._shown_demo = None
+
+        def begin() -> None:
+            demo = recorder.Recorder(self.stop_demo)
+            try:
+                demo.start()
+            except Exception:
+                demo.stop()
+                raise
+            self._demo = demo
+
+        self._behind("record", begin)
         return ""
 
     def stop_demo(self) -> None:
@@ -120,6 +154,7 @@ class DataMixin:
         if not demo:
             return
         demo.stop()
+        self._leave_quiet()
         self._shown_demo = demo
         self._emit("demonstrated", steps=[recorder.describe(step) for step in demo.steps])
         self.on_attention()
@@ -140,7 +175,7 @@ class DataMixin:
         private = any(redact(step["args"]) != step["args"] for step in steps)
         if not private:
             try:
-                key = self._recordings().add(title, steps)
+                key = self._recordings().add(title, steps, shown=True)
                 self._recordings().rename(key, title)  # named: it stays until deleted
             except OSError as error:
                 return f"Could not save the recording: {error.strerror}"
@@ -148,14 +183,14 @@ class DataMixin:
             if private:
                 return "Not saved: it holds a password or key."
             return "Saved. Replay it from History, Recordings."
-        if not self._assistant:
-            return "Saved, but the model is not ready to run it."
-        self.on_control()
+        if problem := self._not_now():
+            return f"Saved, but not run. {problem}"
         if action == "replay":
-            self._assistant.replay(title, steps)
+            self._behind("replay", lambda: self._assistant.replay(title, steps))
         else:
             pictures = recorder.pictures_for_model(steps, [picture for _, picture in kept])
-            self._assistant.imitate(title, recorder.instructions(title, steps), pictures)
+            told = recorder.instructions(title, steps)
+            self._behind("replay", lambda: self._assistant.imitate(title, told, pictures))
         return ""
 
     def command_history(self) -> list[dict[str, str]]:

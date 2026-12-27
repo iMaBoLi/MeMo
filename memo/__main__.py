@@ -147,6 +147,8 @@ def main() -> None:
     controller.on_mini = overlays.toggle
     controller.has_panel = overlays.active
     controller.dismiss_panel = overlays.dismiss
+    controller.countdown = overlays.countdown
+    controller.end_quiet = overlays.release
 
     def closing() -> bool:
         # With something on the desktop, closing the window only hides it (Windows has

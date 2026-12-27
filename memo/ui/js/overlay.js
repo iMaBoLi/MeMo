@@ -45,7 +45,7 @@ let widened = null;
 
 // A small drop while nothing happens; wider when it does, or under the pointer.
 function shape() {
-  if (!view) return;
+  if (!view || counting) return;
   const happening = view.state !== "idle" || Boolean(running()) || Boolean(view.confirm.id)
     || view.phase === "error";
   const size = view.open ? "open" : happening || hovered ? "wide" : "drop";
@@ -151,6 +151,18 @@ function replay(node, name) {
   void node.offsetWidth;
   node.classList.add(name);
 }
+
+// 3, 2, 1 before a task is recorded or replayed; 0 ends it.
+let counting = false;
+window.count = (number) => {
+  counting = number > 0;
+  $("count").hidden = !counting;
+  const digit = $("count").querySelector("b");
+  digit.textContent = number || "";
+  replay(digit, "tick");
+  if (counting) $("panel").dataset.size = "count";
+  else shape();
+};
 
 // Called by the program each time the panel comes onto the screen.
 window.enter = () => replay($("panel"), "enter");
@@ -279,6 +291,7 @@ $("panel").onpointerenter = () => { hovered = true; if (view) shape(); };
 $("panel").onpointerleave = () => { hovered = false; if (view) shape(); };
 $("toggle").onclick = () => expand(!view?.open);
 $("mic").onclick = () => act("listen");
+$("rec").onclick = () => act("record");
 $("stop").onclick = () => act("stop");
 $("open").onclick = () => act("open");
 $("hide").onclick = () => act("hide");

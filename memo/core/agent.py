@@ -12,7 +12,7 @@ from memo.ai.client import LLMClient, LLMError, Message
 from memo.commands import instant
 from memo.core import toolset
 from memo.core.audit import AuditLog, redact
-from memo.tools import control, watch
+from memo.tools import control, desktop, watch
 from memo.tools.base import Args, Risk, Tool, ToolError
 from memo.tools.process import current_os
 
@@ -232,9 +232,19 @@ class Agent:
         """
         control.reset_monitor()
         self._tape, self._reason = None, ""
+        last = None  # when the previous step started, and its time in the recording
         try:
             for number, step in enumerate(steps, 1):
-                await asyncio.sleep(float(step.get("pause") or 0))
+                at = step.get("at")
+                if at is None:
+                    wait = float(step.get("pause") or 0)
+                elif last:  # the same time between two steps as when it was shown
+                    wait = last[0] + float(at) - last[1] - time.monotonic()
+                else:
+                    wait = float(at)
+                await asyncio.sleep(max(0.0, wait))
+                last = None if at is None else (time.monotonic(), float(at))
+                desktop.GAPS.set(tuple(step.get("gaps") or ()))
                 control.check_takeover()
                 function = {"name": step["tool"], "arguments": json.dumps(step["args"])}
                 ok, _ = await self._execute(function)
@@ -242,6 +252,8 @@ class Agent:
                     return f"Stopped at step {number} of {len(steps)}: it did not work."
         except control.Stopped:
             return "Stopped."
+        finally:
+            desktop.GAPS.set(())
         return "Replayed."
 
     def _keep_step(self, name: str, args: Any, started: float) -> None:

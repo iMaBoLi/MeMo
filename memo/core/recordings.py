@@ -26,12 +26,14 @@ class Recordings:
     def get(self, key: str) -> dict[str, Any] | None:
         return next((one for one in self.all() if one.get("id") == key), None)
 
-    def add(self, title: str, steps: list[dict[str, Any]]) -> str:
+    def add(self, title: str, steps: list[dict[str, Any]], shown: bool = False) -> str:
+        """shown: the user showed it by doing it."""
         entry = {
             "id": uuid.uuid4().hex,
             "time": datetime.now().astimezone().isoformat(timespec="seconds"),
             "title": title[:200],
             "named": False,
+            "shown": shown,
             "steps": steps,
         }
         kept, unnamed = [], 0

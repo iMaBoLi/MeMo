@@ -77,6 +77,9 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         self.visible = True  # whether the window is on screen; it updates less when not
         self.on_attention = lambda: None  # set by the window, to come to the front
         self.on_control = lambda: None  # set by the window, to get out of the way
+        self.countdown = lambda: None  # set by the window: hide the panel after 3, 2, 1
+        self.end_quiet = lambda: None
+        self._quiet = ""  # "record" or "replay" while all of MeMo stays out of sight
         self.on_mini = lambda: None  # set by the window, to open or close the small one
         self.has_panel = lambda: False  # set by the window: the floating panel is in use
         self.dismiss_panel = lambda: None  # set by the window: the panel's close button
@@ -374,8 +377,14 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             text = str(data.get("text", ""))
             threading.Thread(target=self._speak, args=(text,), daemon=True).start()
         # With the floating panel, MeMo's window stays where the user left it.
-        if kind in ("wake", "confirm", "reminder") and not self.has_panel():
+        if (kind in ("wake", "confirm", "reminder") and not self.has_panel()
+                and (not self._quiet or kind == "confirm")):
             self.on_attention()
+        if self._quiet == "replay":
+            if kind == "confirm_closed":  # answered: out of the way again
+                self.on_control()
+            elif kind in ("reply", "error", "stopped"):
+                self._leave_quiet()
         # MeMo's own window would hide what it is about to look at.
         if kind == "action" and data.get("tool") in ("look_at_screen", "click", "click_text"):
             self.on_control()

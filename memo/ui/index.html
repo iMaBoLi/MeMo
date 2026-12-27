@@ -172,6 +172,10 @@
             <i></i><span><strong id="record-title">Record a task</strong><small id="record-hint">Show it once, MeMo repeats it</small></span>
           </button>
 
+          <button id="shown-open" class="record shown card" title="The tasks you recorded">
+            <svg><use href="#i-play"/></svg><span><strong>Recorded tasks</strong><small>Play what you showed</small></span>
+          </button>
+
           <div id="usage" class="usage">
             <div id="model-box" class="stat"><small>Model</small><b id="usage-model" title="Command model"></b></div>
             <div id="system-box" class="stat" hidden><small>System</small>
@@ -365,6 +369,12 @@
       <button id="deny">Deny</button>
       <button id="approve" class="primary">Approve</button>
     </div>
+  </dialog>
+
+  <dialog id="shown" aria-label="Recorded tasks">
+    <h2>Recorded tasks</h2>
+    <ul id="shown-list"></ul>
+    <div class="actions"><button id="shown-close">Close</button></div>
   </dialog>
 
   <dialog id="demo" aria-label="Recorded task">

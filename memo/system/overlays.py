@@ -27,9 +27,10 @@ TITLE = "MeMo panel"
 MAIN_TITLE = "MeMo"
 # Logical pixels; Windows scales them by the screen's setting. The panel is a drop
 # hanging from the top of the screen: small, wider while something happens, or open.
-DROP = (230, 44, 22)  # width, height, roundness of the bottom corners
+DROP = (268, 44, 22)  # width, height, roundness of the bottom corners
 WIDE = (412, 96, 30)
 OPENED = (412, 600, 30)
+COUNT = (230, 150, 30)  # the 3, 2, 1 before MeMo gets out of the way
 FLARE = 14  # how far the drop curves out where it meets the ceiling
 WINDOW = (OPENED[0] + 2 * FLARE, OPENED[1])
 SEED = (60, 2, 1)  # where it drips from, and back to
@@ -93,6 +94,7 @@ class BoxApi:
         self._hwnd = 0  # the window on Windows, once it is found
         self._open = False
         self._wide = False  # something is happening, or the pointer is over it
+        self._counting = False
         self._shape = SEED  # what of the window is visible now
         self._change = 0  # makes an older animation give up
         self._drawing = threading.Lock()
@@ -120,7 +122,8 @@ class BoxApi:
         x, y = on_ceiling(self._place["x"], round(WINDOW[0] * scale))
         self._place["x"] = x
         if self._hwnd:
-            winapi.move(self._hwnd, x, y)
+            inset = (WINDOW[0] - self._shape[0] - 2 * FLARE) / 2
+            winapi.move(self._hwnd, x + round(inset * scale), y)
         elif self._window:
             self._window.move(x, y)
 
@@ -142,17 +145,14 @@ class BoxApi:
             self._fit()
 
     def _wanted(self) -> tuple[int, int, int]:
+        if self._counting:
+            return COUNT
         return OPENED if self._open else WIDE if self._wide else DROP
 
     def _fit(self) -> None:
         """Hang the window from the top of the screen and flow into the wanted shape."""
         shape = self._wanted()
         if self._hwnd:
-            # Set in real pixels, so that no part is cut off at 125% or 150% scaling.
-            scale = winapi.scale(self._hwnd)
-            width, height = round(WINDOW[0] * scale), round(WINDOW[1] * scale)
-            x, y = on_ceiling(self._place["x"], width)
-            winapi.place(self._hwnd, x, y, width, height)
             self._change += 1
             threading.Thread(target=self._animate, args=(shape, self._change), daemon=True).start()
         elif self._window:  # no window shapes here: the window takes the size itself
@@ -168,8 +168,14 @@ class BoxApi:
                 share = min(1.0, (time.monotonic() - began) / seconds)
                 self._shape = flow(start, shape, share)
                 width, height, radius = (round(side * scale) for side in self._shape)
-                winapi.notch(self._hwnd, round(WINDOW[0] * scale), width,
-                             min(height, round(WINDOW[1] * scale)), radius, round(FLARE * scale))
+                flare = round(FLARE * scale)
+                # The window is never larger than the drop itself (in real pixels), so
+                # nothing blank can show under it, even where cutting its shape fails.
+                full = round(WINDOW[0] * scale)
+                left, top = on_ceiling(self._place["x"], full)
+                window = width + 2 * flare
+                winapi.place(self._hwnd, left + (full - window) // 2, top, window, height)
+                winapi.notch(self._hwnd, window, width, height, radius, flare)
                 if share >= 1:
                     return
                 time.sleep(FRAME)
@@ -188,6 +194,7 @@ class Overlays:
         self.shown = False
         self._dismissed = False  # closed by hand, until MeMo is in front again
         self._tries = 0
+        self._quiet = False  # a task is being recorded or replayed: nothing of MeMo shows
         self._stop = threading.Event()
         self._lock = threading.RLock()
 
@@ -196,7 +203,41 @@ class Overlays:
 
     def active(self) -> bool:
         """Whether the panel takes over when the window is out of sight."""
-        return self.box is not None and not self._dismissed
+        return self.box is not None and not self._dismissed and not self._quiet
+
+    def countdown(self) -> None:
+        """Show 3, 2, 1 at the top of the screen, then stay out of sight."""
+        with self._lock:
+            self._quiet, self._tries = True, 0
+            if self._stop.is_set() or (not self.box and not self._create()):
+                box = None
+            else:
+                box = self.box
+                self._show(False)
+                box._open = box._pinned = False
+                box._counting = True
+                self._show(True)
+        for number in (3, 2, 1):
+            if box:
+                try:
+                    box._window.evaluate_js(f"window.count && window.count({number})")
+                except Exception:  # only the number is lost
+                    log.debug("Could not show the countdown", exc_info=True)
+            time.sleep(1)
+        with self._lock:
+            if box and self.box is box:
+                self._show(False)
+                box._counting = False
+                try:
+                    box._window.evaluate_js("window.count && window.count(0)")
+                except Exception:
+                    log.debug("Could not end the countdown", exc_info=True)
+        time.sleep(0.4)  # let the screen repaint without MeMo
+
+    def release(self) -> None:
+        """The recording or replay is over: the panel may come back."""
+        with self._lock:
+            self._quiet = self._dismissed = False
 
     def _run(self) -> None:
         while not self._stop.wait(EVERY):
@@ -207,7 +248,7 @@ class Overlays:
 
     def sync(self) -> None:
         with self._lock:
-            if self._stop.is_set():
+            if self._stop.is_set() or self._quiet:
                 return
             if self.controller._prefs.get("FLOATING_PANEL") != "on":
                 if self.box:
@@ -315,6 +356,8 @@ class Overlays:
     def toggle(self) -> None:
         """The shortcut: show the panel opened for typing, or fold it away."""
         with self._lock:
+            if self._quiet:
+                return
             self._tries, self._dismissed = 0, False
             if not self.box:
                 self.controller.set_preference("FLOATING_PANEL", "on")
