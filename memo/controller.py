@@ -23,12 +23,10 @@ from memo.core.audit import AuditLog
 from memo.core.commands_log import CommandLog
 from memo.core.schedules import ScheduleProblem, Schedules
 from memo.core.undo import UndoProblem
-from memo.features import localization
-from memo.features.hub import Hub
 from memo.settings import config, permissions, preferences, settings_file
 from memo.settings.config import Settings, load_settings
 from memo.system import autostart, clipboard, resources
-from memo.system.hotkeys import Hotkeys
+from memo.system.status import Status
 from memo.tools import all_tools, control, files
 from memo.tools.memory import Memory
 from memo.tools.notes import note_tools
@@ -97,9 +95,7 @@ class Controller:
         self._assistant: Assistant | None = None
         self._llm: LLMClient | None = None
         self._tools: dict = {}
-        self._pending_command = ""
-        self._hotkeys = Hotkeys()
-        self._hub = Hub(self)
+        self.status = Status(self)
         self._engine: engine.Engine | None = None
         self._revived = float("-inf")  # when the local model was last started again
         self._microphone: Microphone | None = None
@@ -160,7 +156,6 @@ class Controller:
                 "keys": 0 if settings.local else len(split_keys(settings.llm_api_key)),
             },
             "prefs": self._prefs,
-            "look": self._hub.features["appearance"].look(),
             "events": events,
             "visible": self.visible,
         }
@@ -279,20 +274,12 @@ class Controller:
         self._restart({"MEMO_AI": "local", "LOCAL_MODEL": best.llm, "STT_MODEL": best.speech})
         self.install()
 
-    def ui_languages(self) -> list[dict]:
-        """The languages the window can be shown in."""
-        return localization.languages(load_settings().data_dir)
-
-    def ui_language(self, code: str) -> dict:
-        return localization.load(load_settings().data_dir, str(code))
-
     def set_preference(self, name: str, value: str) -> None:
         """Save one choice from the settings screen and apply it at once."""
         if not preferences.valid(name, value):
             return
         config.write({**config.read_saved(), name: value})
         self._prefs = preferences.load()
-        self._hub.features["appearance"].preference_chosen(name)
         if name == "AUTOSTART":
             try:
                 autostart.set_enabled(value == "on")
@@ -306,25 +293,6 @@ class Controller:
     def poll_language(self) -> str:
         """The language the user speaks."""
         return load_settings().language
-
-    def features(self) -> list[dict[str, str]]:
-        return self._hub.list()
-
-    def feature_page(self, name: str) -> list[dict[str, Any]]:
-        found = self._hub.features.get(str(name))
-        return found.page() if found else []
-
-    def feature(self, name: str, action: str, args: dict[str, Any] | None = None) -> dict:
-        """A button or form on a Toolbox page."""
-        found = self._hub.features.get(str(name))
-        if not found:
-            return {"ok": False, "message": "That is not available."}
-        return found.run(str(action), args if isinstance(args, dict) else {})
-
-    def pick(self, folder: bool) -> str:
-        """Ask the user for a file or folder; "" when cancelled."""
-        found = self.pick_paths(folder is True)
-        return found[0] if found else ""
 
     def permissions(self) -> list[dict[str, Any]]:
         return [
@@ -486,9 +454,7 @@ class Controller:
         """Take a typed command; False while the model is not ready for one."""
         if not self._assistant:
             return False
-        text = str(text)
-        if not self._switch_model(text):
-            self._assistant.command(text)
+        self._assistant.command(str(text))
         return True
 
     def clipboard_read(self) -> str:
@@ -505,28 +471,6 @@ class Controller:
             log.warning("Could not copy", exc_info=True)
             return False
         return True
-
-    def _switch_model(self, text: str) -> bool:
-        """Use the model chosen for this program or task. A local one needs a restart."""
-        wanted = self._hub.model_for(text)
-        settings = load_settings()
-        if not settings.local:
-            if self._llm:
-                self._llm.override = wanted
-            return False
-        model = CATALOG.get(wanted)
-        if not model or model.id == settings.local_model or model.missing(settings.data_dir):
-            return False
-        if not self._assistant.idle:
-            return False
-        self._pending_command = text  # sent by the tick once the model is loaded
-        self.use(model.id)
-        return True
-
-    def record_reply(self, app: str) -> None:
-        """Note in the audit log that a notification was answered; never the words."""
-        audit = AuditLog(load_settings().data_dir / "logs" / "audit.log")
-        audit.record("computer", "type_text", {"program": app}, "ok")
 
     def library(self) -> list[dict[str, str]]:
         """What the command panel suggests: the user's own commands, then the ready ones."""
@@ -595,7 +539,6 @@ class Controller:
 
     def close(self) -> None:
         self._timers.set()
-        self._hub.close()
         if self._microphone:
             self._microphone.stop()
             self._microphone = None
@@ -694,11 +637,6 @@ class Controller:
             self._revive_engine()
             for command in self._schedules().due():
                 self.command(command)
-            self._hub.tick()
-            self._hotkeys.set(self._hub.wanted_hotkeys())
-            if self._pending_command and self._phase == "ready" and self._assistant:
-                text, self._pending_command = self._pending_command, ""
-                self._assistant.command(text)
         except (OSError, ValueError, KeyError, TypeError):
             log.warning("Could not read the tasks or schedules", exc_info=True)
 
@@ -740,7 +678,7 @@ class Controller:
         tools = control.hands_free(tools, self._prefs["AUTOPILOT"] == "on")
         # Before the permissions, so that "Ask every time" on the Access page still asks.
         tools = control.only_critical(tools, self._prefs["NO_ASK"] == "on")
-        return permissions.apply(tools, self._hub.tighten(self._levels))
+        return permissions.apply(tools, self._levels)
 
     def _show_piece(self, piece: str) -> None:
         # Straight to the window: nothing else wants every few letters.
@@ -748,15 +686,13 @@ class Controller:
 
     def _emit(self, kind: str, **data: Any) -> None:
         self._events.append({"kind": kind, **data})
-        self._hub.observe(kind, data)
+        self.status.observe(kind, data)
         if kind == "transcript":
             try:
                 self._commands().add(str(data.get("text", "")))
             except OSError:
                 log.warning("Could not save the command", exc_info=True)
-        if kind == "reminder" or (
-            kind == "wake" and self._prefs["WAKE_SOUND"] == "on" and not self._hub.quiet()
-        ):
+        if kind == "reminder" or (kind == "wake" and self._prefs["WAKE_SOUND"] == "on"):
             try:
                 chime()
             except Exception:  # no speaker is not a reason to fail
@@ -849,7 +785,6 @@ class Controller:
         routines.create(commands)
         extra = (screen_tool(llm), screenshot_tool(data / "screenshots"), *memory.tools())
         listed = (*reminders.tools(), *note_tools(data / "notes.txt"), *self._tasks().tools())
-        listed += tuple(self._hub.tools())
         for tool in (*extra, *listed):
             tools[tool.name] = tool
         audit = AuditLog(settings.data_dir / "logs" / "audit.log")
@@ -863,8 +798,7 @@ class Controller:
             memory,
             settings.language,
             allowed=self._allowed,
-            routines=lambda text: self._hub.routine(text) or routines.steps(commands, text),
-            context=self._hub.context,
+            routines=lambda text: routines.steps(commands, text),
         )
         self._assistant.stream_to(self._show_piece)  # the answer appears as it is written
         self._timers = threading.Event()

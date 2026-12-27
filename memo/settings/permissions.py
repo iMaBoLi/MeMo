@@ -81,14 +81,12 @@ GROUPS = (
         "Read and write copied text",
         ("read_clipboard", "write_clipboard"),
     ),
-    Group("launch", "Installed programs", "Find and start any installed program",
-          ("find_apps", "launch_app")),
     Group("command", "Run programs", "Any command, with arguments", ("run_command",)),
     Group("memory", "Memory", "Remember and forget facts", ("remember", "forget")),
 )
 # How the Access page sorts the groups; a group named in none is listed under "Other".
 AREAS = {
-    "Computer": ("apps", "launch", "windows", "info", "sound", "display", "lock", "power",
+    "Computer": ("apps", "windows", "info", "sound", "display", "lock", "power",
                  "command"),
     "Screen": ("control", "keyboard", "screen"),
     "Files": ("open", "find", "read", "write"),

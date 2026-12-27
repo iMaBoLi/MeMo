@@ -24,8 +24,6 @@ async def set_volume(args: Args) -> str:
     system = current_os()
     if system == "windows":
         await asyncio.to_thread(_set_windows_volume, percent)
-    elif system == "macos":
-        await run_process(["osascript", "-e", f"set volume output volume {percent}"])
     else:
         await run_process(["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{percent}%"])
     return f"Volume set to {percent}%."
@@ -39,7 +37,6 @@ async def system_info(args: Args) -> str:
 LOCK = {
     "windows": ["rundll32.exe", "user32.dll,LockWorkStation"],
     "linux": ["loginctl", "lock-session"],
-    "macos": ["pmset", "displaysleepnow"],
 }
 POWER = {
     "windows": {
@@ -53,12 +50,6 @@ POWER = {
         "restart": ["systemctl", "reboot"],
         "sleep": ["systemctl", "suspend"],
         "sign_out": ["loginctl", "terminate-session", "self"],
-    },
-    "macos": {
-        "shutdown": ["osascript", "-e", 'tell application "System Events" to shut down'],
-        "restart": ["osascript", "-e", 'tell application "System Events" to restart'],
-        "sleep": ["pmset", "sleepnow"],
-        "sign_out": ["osascript", "-e", 'tell application "System Events" to log out'],
     },
 }
 

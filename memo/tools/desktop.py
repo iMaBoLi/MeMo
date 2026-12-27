@@ -1,4 +1,4 @@
-"""Keyboard and media control. Windows and macOS use pynput; Linux (X11) uses xdotool."""
+"""Keyboard and media control. Windows uses pynput; Linux (X11) uses xdotool."""
 
 import asyncio
 

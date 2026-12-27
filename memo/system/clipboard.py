@@ -44,8 +44,6 @@ def read(selection: bool = False) -> str:
     if sys.platform == "win32":
         script = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Clipboard -Raw"
         return _run(["powershell", "-NoProfile", "-Command", script]).rstrip("\r\n")
-    if sys.platform == "darwin":
-        return _run(["pbpaste"])
     return _run(_linux(False, selection))
 
 
@@ -57,4 +55,4 @@ def write(text: str) -> None:
         )
         _run(["powershell", "-NoProfile", "-Command", script], text)
     else:
-        _run(["pbcopy"] if sys.platform == "darwin" else _linux(True, False), text)
+        _run(_linux(True, False), text)

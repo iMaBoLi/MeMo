@@ -83,7 +83,6 @@ class LLMClient:
         self._key = 0
         self.usage = {"requests": 0, "prompt": 0, "completion": 0, "ms": 0}
         self.last_error = ""
-        self.override = ""  # the model chosen for the command at hand (online only)
         self._model = model
         self._transcribe_model = transcribe_model or model
         self._thinking = thinking
@@ -114,7 +113,7 @@ class LLMClient:
         on_text=None,
     ) -> Message:
         """Return the assistant message for the conversation."""
-        chosen = model or self.override or self._model
+        chosen = model or self._model
         body: dict[str, Any] = {"model": chosen, "messages": messages}
         if tools:
             body["tools"] = tools

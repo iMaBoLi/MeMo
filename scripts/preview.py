@@ -56,8 +56,8 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         name = self.path.removeprefix("/api/")
         method = None if name.startswith("_") else getattr(controller, name, None)
-        if name == "window_view":  # what a desktop window draws: overlay.html#orb and so on
-            method = controller._hub.features["desktop"].window_view
+        if name == "view":  # what the status box draws: overlay.html
+            method = controller.status.view
         # Only this page may call: another site cannot send JSON without permission.
         if (
             self.headers.get("Host") not in ORIGINS

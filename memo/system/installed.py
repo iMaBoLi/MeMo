@@ -6,7 +6,12 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
+
+from memo.core.text import normalize
+
+_cache: tuple[float, list[dict[str, str]]] = (0.0, [])
 
 
 def _desktop_folders() -> list[Path]:
@@ -89,3 +94,28 @@ def launch(app: dict[str, str]) -> None:
         stderr=subprocess.DEVNULL,
         start_new_session=True,
     )
+
+
+def find(query: str) -> dict[str, str] | None:
+    """The program a person means: by its name first, then by what it says it does."""
+    global _cache
+    at, apps = _cache
+    if not apps or time.monotonic() - at > 60:
+        _cache = (time.monotonic(), apps := scan())
+    wanted = normalize(query).strip()
+    words = wanted.split()
+    if not words:
+        return None
+
+    def score(app) -> int:
+        name = normalize(app["name"])
+        if name == wanted:
+            return 4
+        if name.startswith(wanted):
+            return 3
+        if all(word in name for word in words):
+            return 2
+        return int(all(word in f"{name} {normalize(app['about'])}" for word in words))
+
+    best = max(apps, key=lambda app: (score(app), -len(app["name"])), default=None)
+    return best if best and score(best) else None

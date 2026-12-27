@@ -44,7 +44,6 @@
     <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M5 11V9a3 3 0 0 1 3-3h11l-3-3M19 13v2a3 3 0 0 1-3 3H5l3 3"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></symbol>
     <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M4 7l2 2 3-4M4 17l2 2 3-4M12 7h8M12 17h8"/></symbol>
-    <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></symbol>
   </svg>
 
   <nav aria-label="Pages">
@@ -53,15 +52,12 @@
     <button data-view="models" data-tip="Models" data-about="Choose and download the models that run here"><svg><use href="#i-models"/></svg><span>Models</span></button>
     <button data-view="history" data-tip="History" data-about="Everything MeMo has done"><svg><use href="#i-history"/></svg><span>History</span></button>
     <button data-view="tasks" data-tip="Tasks" data-about="Your to-do list and commands on a schedule"><svg><use href="#i-tasks"/></svg><span>Tasks</span></button>
-    <button data-view="toolbox" data-tip="Toolbox" data-about="All tools in one place"><svg><use href="#i-grid"/></svg><span>Toolbox</span></button>
     <button data-view="memory" data-tip="Memory" data-about="What MeMo remembers about you"><svg><use href="#i-memory"/></svg><span>Memory</span></button>
     <button data-view="permissions" data-tip="Access" data-about="Choose what MeMo may do"><svg><use href="#i-shield"/></svg><span>Access</span></button>
     <button data-view="settings" data-tip="Settings" data-about="Looks, voice and behaviour"><svg><use href="#i-settings"/></svg><span>Settings</span></button>
-    <button id="collapse" class="collapse" data-tip="Menu" aria-label="Collapse or expand the menu"><svg><use href="#i-menu"/></svg><span>Collapse</span></button>
   </nav>
 
   <main>
-      <div id="focus-bar" class="card focus-bar" hidden><b id="focus-task" dir="auto" data-raw></b><progress id="focus-done" max="1"></progress><output id="focus-left"></output></div>
     <header>
       <div class="page-title">
         <span class="page-icon" aria-hidden="true"><svg><use id="page-icon" href="#i-home"/></svg></span>
@@ -255,20 +251,6 @@
       </div>
     </section>
 
-    <section id="view-toolbox" class="view" hidden>
-      <div class="page">
-        <div id="feature-list"></div>
-        <div id="feature" hidden>
-          <div class="toolbar"><button id="feature-back" class="small">All tools</button><h2 id="feature-title" class="grow"></h2><button id="feature-refresh" class="small">Refresh</button></div>
-          <div id="feature-output" class="card" hidden>
-            <pre id="feature-text" dir="auto" data-raw></pre>
-            <button id="feature-copy" class="small">Copy</button>
-          </div>
-          <div id="feature-body"></div>
-        </div>
-      </div>
-    </section>
-
     <section id="view-memory" class="view" hidden>
       <div class="page">
         <p class="muted">Things MeMo remembers and uses in every conversation.</p>
@@ -330,18 +312,6 @@
               <input type="color" data-pref="ACCENT_COLOR" title="Your own color" aria-label="Your own color">
             </div>
           </div>
-          <h3>Size</h3>
-          <label class="row">Text size
-            <select data-pref="TEXT_SIZE"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select>
-          </label>
-          <h3>Effects and motion</h3>
-          <label class="row"><span>Glass effect<small>How see-through the panels are</small></span>
-            <select data-pref="GLASS"><option value="off">Off</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
-          </label>
-          <label class="row">Animations
-            <select data-pref="ANIMATIONS"><option value="on">Full</option><option value="reduced">Reduced</option><option value="off">Off</option></select>
-          </label>
-          <div class="row"><span>Theme Studio<small>Themes with a live preview, strength of effects, animation speed, size and density</small></span><button id="open-studio" type="button">Open Theme Studio</button></div>
         </div>
 
         <div class="card group" data-category="voice">
@@ -463,7 +433,6 @@
   <script src="i18n.js"></script>
   <script src="theme.js"></script>
   <script src="app.js"></script>
-  <script src="toolbox.js"></script>
   <div id="menu" class="context card" role="menu" hidden>
     <button role="menuitem" data-edit="cut">Cut</button>
     <button role="menuitem" data-edit="copy">Copy</button>

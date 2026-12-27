@@ -1,7 +1,6 @@
 """Look at this computer to suggest which local models suit it."""
 
 import os
-import platform
 import shutil
 import subprocess
 import sys
@@ -83,8 +82,6 @@ def detect() -> Hardware:
     gpu, vram = _nvidia()
     if not gpu and sys.platform == "win32":
         gpu, vram = _windows_gpu()
-    if not gpu and sys.platform == "darwin" and platform.machine() == "arm64":
-        gpu, vram = "Apple Silicon", ram  # memory is shared with the processor
     return Hardware(round(ram, 1), os.cpu_count() or 1, gpu, round(vram, 1))
 
 
@@ -108,13 +105,12 @@ class Choice:
 
 def recommend(hardware: Hardware, language: str = "Persian", disk_gb: float = 1000) -> Choice:
     """The most accurate models that still answer quickly on this computer."""
-    apple = hardware.gpu == "Apple Silicon"
     if language == "Persian":
         speech = "persian-turbo" if fits(hardware, 6) else "whisper-small"
     else:
         speech = "whisper-medium" if fits(hardware, 8) and hardware.cores >= 8 else "whisper-small"
 
-    big_card = hardware.vram_gb >= (15 if apple else 7.5)
+    big_card = hardware.vram_gb >= 7.5
     if fits(hardware, 16) and big_card and disk_gb >= 9:
         llm, why = "holo-3.1-9b", "a large graphics memory runs the most accurate model quickly"
     elif fits(hardware, 8) and (hardware.vram_gb >= 3.5 or hardware.cores >= 8) and disk_gb >= 5:

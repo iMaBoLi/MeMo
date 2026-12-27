@@ -21,21 +21,21 @@
 
 ## مرحله ۲: جدا کردن وابستگی‌ها (قبل از حذف)
 
-- [ ] 4. توابع مشترک `textactions.py` و `common.py` را که ماژول‌های ماندنی لازم دارند به `core` منتقل کن.
-- [ ] 5. وابستگی `controller.py` به `appearance`، `insights` و `localization` را قطع کن.
-- [ ] 6. وابستگی `hub.py` به `center` را بردار. گروه‌های دسترسی در `permissions.py` و راهنماهای `guides.py` را همراه هر حذف پاک کن.
+- [x] 4. توابع مشترک `textactions.py` و `common.py` را که ماژول‌های ماندنی لازم دارند به `core` منتقل کن.
+- [x] 5. وابستگی `controller.py` به `appearance`، `insights` و `localization` را قطع کن.
+- [x] 6. وابستگی `hub.py` به `center` را بردار. گروه‌های دسترسی در `permissions.py` و راهنماهای `guides.py` را همراه هر حذف پاک کن.
 
 ## مرحله ۳: حذف امکانات اضافه
 
-- [ ] 7. همه Studioها: API، Sandbox، Coding، Data analysis، Database، Design، Document، Conversion، Git، Image، Media، Presentation، Terminal و Spreadsheet.
-- [ ] 8. بخش System: Backup، Control centre، Desktop companions، Developer، Diagnostics، Error diagnosis، Integration، Localization، Network، Performance، Quality، Software، Cleanup و Themes. انتخاب تم تیره/روشن و رنگ در Settings بماند.
-- [ ] 9. بخش Knowledge و Files: Insights، Knowledge graph، Timeline، Visual reports، Search everything، Files by meaning، Knowledge base (اگر استفاده نمی‌کنی) و Archive.
-- [ ] 10. بخش Productivity: Launcher، Focus، Meeting، Notifications، Projects، Screen selection، Selection toolbar، Suggestions، Sessions و Workspaces.
-- [ ] 11. بخش Agent و Automation: App profiles، Mission control، Phone companion، Agents team، Rules، Browser agent، Plugins و Templates.
+- [x] 7. همه Studioها: API، Sandbox، Coding، Data analysis، Database، Design، Document، Conversion، Git، Image، Media، Presentation، Terminal و Spreadsheet.
+- [x] 8. بخش System: Backup، Control centre، Desktop companions، Developer، Diagnostics، Error diagnosis، Integration، Localization، Network، Performance، Quality، Software، Cleanup و Themes. انتخاب تم تیره/روشن و رنگ در Settings بماند.
+- [x] 9. بخش Knowledge و Files: Insights، Knowledge graph، Timeline، Visual reports، Search everything، Files by meaning، Knowledge base (اگر استفاده نمی‌کنی) و Archive.
+- [x] 10. بخش Productivity: Launcher، Focus، Meeting، Notifications، Projects، Screen selection، Selection toolbar، Suggestions، Sessions و Workspaces.
+- [x] 11. بخش Agent و Automation: App profiles، Mission control، Phone companion، Agents team، Rules، Browser agent، Plugins و Templates.
 - [ ] 12. ادغام ماندنی‌ها: Text actions با Translator یکی شود. Workflows، «دستورهای من» و زمان‌بندی در یک صفحه بیایند. Web search و `appsense` فقط ابزار مدل باشند. Live voice و Clipboard داخل Home بروند.
-- [ ] 13. چارچوب Toolbox (`hub.py`، `base.py` و `toolbox.js`) را حذف یا خیلی کوچک کن.
-- [ ] 14. Local API و سرور موبایل (`local_api.py` و `companion_server.py`) را حذف کن، اگر استفاده نمی‌کنی. سطح حمله هم کمتر می‌شود.
-- [ ] 15. کدهای بی‌استفاده باقی‌مانده را پاک کن: پوشه `examples/plugins`، `docs/plugins.md`، مسیرهای macOS که پشتیبانی نمی‌شوند و مهاجرت داده نسخه‌های خیلی قدیمی.
+- [x] 13. چارچوب Toolbox (`hub.py`، `base.py` و `toolbox.js`) را حذف یا خیلی کوچک کن.
+- [x] 14. Local API و سرور موبایل (`local_api.py` و `companion_server.py`) را حذف کن، اگر استفاده نمی‌کنی. سطح حمله هم کمتر می‌شود.
+- [x] 15. کدهای بی‌استفاده باقی‌مانده را پاک کن: پوشه `examples/plugins`، `docs/plugins.md`، مسیرهای macOS که پشتیبانی نمی‌شوند و مهاجرت داده نسخه‌های خیلی قدیمی.
 
 ## مرحله ۴: سبک کردن
 

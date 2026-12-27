@@ -124,12 +124,3 @@ def test_memory_and_history_can_be_managed(data_dir):
     assert [entry["tool"] for entry in app.history()] == ["power", "open_app"]
     app.clear_history()
     assert app.history() == []
-
-
-def test_files_of_an_earlier_version_move_next_to_the_program(tmp_path):
-    old, base = tmp_path / "old", tmp_path / "new"
-    (old / "models" / "m").mkdir(parents=True)
-    (old / "settings.json").write_text("{}")
-    config.migrate(old, base)
-    assert (base / "config" / "settings.json").is_file() and (base / "models" / "m").is_dir()
-    assert not (old / "models").exists()

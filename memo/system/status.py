@@ -1,0 +1,102 @@
+"""What MeMo is doing, as the status box on the desktop shows it.
+
+memo/system/overlays.py turns this into a window.
+"""
+
+import time
+
+FLASH_SECONDS = 4.0
+REPLY_SECONDS = 30.0
+REPLY_TEXT = 600
+
+
+class Status:
+    def __init__(self, controller) -> None:
+        self.controller = controller
+        self._state, self._until = "idle", 0.0
+        self.task = ""  # the command being worked on
+        self.step = ""  # the tool in use
+        self.reply, self._reply_until = "", 0.0
+        self.confirm: dict = {}
+
+    def state(self) -> str:
+        if self._state in ("success", "error", "listening") and time.monotonic() > self._until:
+            self._state = "idle"
+        return self._state
+
+    def _flash(self, state: str) -> None:
+        self._state, self._until = state, time.monotonic() + FLASH_SECONDS
+
+    def say(self, text: str) -> None:
+        text = str(text).strip()
+        self.reply = text if len(text) <= REPLY_TEXT else text[: REPLY_TEXT - 1] + "…"
+        self._reply_until = time.monotonic() + REPLY_SECONDS
+
+    def observe(self, kind: str, data: dict) -> None:
+        if kind in ("wake", "partial"):
+            self._flash("listening")
+        elif kind == "transcript":
+            self.task = str(data.get("text", ""))[:200]
+            self.reply = ""
+        elif kind == "busy":
+            self._state, self.step = "thinking", ""
+        elif kind == "action":
+            self._state, self.step = "working", str(data.get("tool", "")).replace("_", " ")
+        elif kind == "confirm":
+            self._state = "waiting"
+            self.confirm = {
+                "id": data.get("id"),
+                "tool": str(data.get("tool", "")).replace("_", " "),
+                "risk": data.get("risk"),
+            }
+        elif kind == "confirm_closed":
+            self.confirm = {}
+            if self._state == "waiting":
+                self._state = "working"
+        elif kind in ("reply", "done", "error"):
+            self._flash("error" if kind == "error" else "success")
+            self.say(data.get("text", ""))
+            self.step = ""
+        elif kind == "reminder":
+            self.say(data.get("text", ""))
+        elif kind in ("idle", "stopped"):
+            self._state, self.step, self.confirm = "idle", "", {}
+
+    def view(self) -> dict:
+        controller = self.controller
+        microphone = controller._microphone
+        return {
+            "phase": controller._phase,
+            "state": self.state(),
+            "task": self.task,
+            "step": self.step,
+            "reply": self.reply if time.monotonic() < self._reply_until else "",
+            "confirm": self.confirm,
+            "microphone": controller.listening and microphone is not None,
+            "level": microphone.level if microphone else 0.0,
+            "prefs": controller._prefs,
+        }
+
+    def act(self, action: str, value: str = "") -> str:
+        """What a click in the status box does. Returns what to show, if anything."""
+        controller = self.controller
+        value = str(value).strip()[:2000]
+        if action == "command" and value:
+            if controller._phase != "ready":
+                return "MeMo is not ready yet."
+            controller.command(value)
+        elif action == "stop":
+            controller.stop()
+        elif action == "listen":
+            controller.listen(not controller.listening)
+        elif action in ("approve", "deny") and self.confirm:
+            # A critical action is approved in MeMo's window, where its details are shown.
+            if action == "approve" and self.confirm.get("risk") != "medium":
+                controller.on_attention()
+                return "Approve this one in the MeMo window."
+            controller.answer(str(self.confirm["id"]), action == "approve")
+        elif action == "open":
+            controller.on_attention()
+        elif action == "hide":
+            controller.set_preference("STATUS_BAR", "off")
+        return ""

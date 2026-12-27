@@ -167,7 +167,7 @@ def open_path(path: str) -> None:
         os.startfile(path)  # type: ignore[attr-defined]
         return
     subprocess.Popen(
-        ["open" if sys.platform == "darwin" else "xdg-open", path],
+        ["xdg-open", path],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         start_new_session=True,
@@ -208,39 +208,3 @@ def change(window_id, action: str) -> None:
         "restore": [*state, f"remove,{maximized}"],
     }[action]
     subprocess.run(command, capture_output=True, timeout=5, check=False)
-
-
-def fullscreen_active() -> bool:
-    """Whether the window in front covers a whole screen, as games and videos do."""
-    try:
-        if sys.platform == "win32":
-            import ctypes
-            from ctypes import wintypes
-
-            user = ctypes.windll.user32
-            handle = user.GetForegroundWindow()
-            name = ctypes.create_unicode_buffer(64)
-            user.GetClassNameW(handle, name, 64)
-            if not handle or name.value in ("Progman", "WorkerW"):  # the desktop itself
-                return False
-            box = wintypes.RECT()
-            user.GetWindowRect(handle, ctypes.byref(box))
-            return any(
-                box.left <= s["left"] and box.top <= s["top"]
-                and box.right >= s["left"] + s["width"] and box.bottom >= s["top"] + s["height"]
-                for s in monitors()
-            )
-        if not shutil.which("xprop"):
-            return False
-
-        def ask(*args: str) -> str:
-            return subprocess.run(
-                ["xprop", *args], capture_output=True, text=True, timeout=2
-            ).stdout
-
-        front = ask("-root", "_NET_ACTIVE_WINDOW").rsplit(" ", 1)[-1].strip()
-        if not front.startswith("0x") or int(front, 16) == 0:
-            return False
-        return "_NET_WM_STATE_FULLSCREEN" in ask("-id", front, "_NET_WM_STATE")
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return False

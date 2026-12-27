@@ -22,16 +22,16 @@ SITES = {
     "https://mail.google.com": ("gmail", "جیمیل"),
     "https://www.wikipedia.org": ("wikipedia", "ویکیپدیا", "ویکی پدیا"),
 }
-# spoken names -> (Windows, Linux, macOS) program
+# spoken names -> (Windows, Linux) program
 APPS = {
-    ("chrome", "کروم", "گوگل کروم"): ("chrome", "google-chrome", "google chrome"),
-    ("firefox", "فایرفاکس"): ("firefox", "firefox", "firefox"),
-    ("calculator", "ماشین حساب"): ("calc", "gnome-calculator", "calculator"),
-    ("notepad", "نوتپد", "نوت پد", "دفترچه یادداشت"): ("notepad", "gedit", "textedit"),
-    ("paint", "پینت"): ("mspaint", None, None),
-    ("file explorer", "فایل اکسپلورر"): ("explorer", "nautilus", "finder"),
+    ("chrome", "کروم", "گوگل کروم"): ("chrome", "google-chrome"),
+    ("firefox", "فایرفاکس"): ("firefox", "firefox"),
+    ("calculator", "ماشین حساب"): ("calc", "gnome-calculator"),
+    ("notepad", "نوتپد", "نوت پد", "دفترچه یادداشت"): ("notepad", "gedit"),
+    ("paint", "پینت"): ("mspaint", None),
+    ("file explorer", "فایل اکسپلورر"): ("explorer", "nautilus"),
 }
-_SYSTEMS = ("windows", "linux", "macos")
+_SYSTEMS = ("windows", "linux")
 
 _OPEN = (
     r"(?:برنامه |سایت )?(?P<name>.+?)(?: رو| را)? (?:باز کن|باز کنید|اجرا کن)",

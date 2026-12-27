@@ -12,7 +12,6 @@ Everything MeMo downloads or creates stays next to the program:
 
 import json
 import os
-import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -52,22 +51,6 @@ def protected_paths() -> list[Path]:
     if not FROZEN:
         return [SOURCE, *kept]
     return [Path(sys.executable).resolve(), base / "_internal", *kept]
-
-
-def migrate(old: Path, base: Path) -> None:
-    """Bring over what an earlier MeMo kept in the home folder, once."""
-    moves = {
-        "settings.json": "config/settings.json",
-        "memory.json": "data/memory.json",
-        "audit.log": "logs/audit.log",
-        "models": "models",
-        "engine": "engine",
-    }
-    for name, place in moves.items():
-        source, target = old / name, base / place
-        if source.exists() and not target.exists():
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(source, target)
 
 
 def read_saved() -> dict[str, str]:

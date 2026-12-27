@@ -11,9 +11,7 @@ OUTPUT_LIMIT = 4000
 
 
 def current_os() -> str:
-    if sys.platform == "win32":
-        return "windows"
-    return "macos" if sys.platform == "darwin" else "linux"
+    return "windows" if sys.platform == "win32" else "linux"
 
 
 async def run_process(argv: list[str], seconds: float = 30) -> str:

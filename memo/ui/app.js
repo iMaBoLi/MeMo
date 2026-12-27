@@ -131,18 +131,6 @@ function showTask(tool) {
     : t("Thinking…");
 }
 
-function showFocus(event) {
-  const state = event.state;
-  document.body.classList.toggle("focused", Boolean(state && event.quiet));
-  $("focus-bar").hidden = !state;
-  if (!state) return;
-  const minutes = String(Math.floor(state.left / 60)).padStart(2, "0");
-  const seconds = String(state.left % 60).padStart(2, "0");
-  $("focus-task").textContent = state.task;
-  $("focus-left").textContent = `${minutes}:${seconds}`;
-  $("focus-done").value = 1 - state.left / state.total;
-}
-
 // The orb answers a finished or failed command with a short movement of its own.
 let flashTimer = 0;
 function flashOrb(kind) {
@@ -160,7 +148,6 @@ function handle(event) {
   }
   if (event.kind === "reply" || event.kind === "done") flashOrb("success");
   else if (event.kind === "error") flashOrb("error");
-  if (event.kind === "focus") return showFocus(event);
   if (["reply", "done", "error"].includes(event.kind) && view !== "home") {
     toast(event.text, event.kind === "error" ? "error" : "good");
   } else if (event.kind === "reminder") toast(t("Reminder: {text}", { text: t(event.text) }), "reminder");
@@ -443,29 +430,15 @@ function languageOptions(select) {
 let shownLook = "";
 
 function applyLook() {
-  const { SIDEBAR, UI_LANGUAGE } = state.prefs;
+  const { UI_LANGUAGE } = state.prefs;
   const system = darkSystem.matches;
-  const look = [JSON.stringify(state.prefs), JSON.stringify(state.look), system].join();
+  const look = [JSON.stringify(state.prefs), system].join();
   if (look === shownLook) return;
   shownLook = look;
-  applyAppearance(state.prefs, state.look || {});
-  document.body.dataset.sidebar = SIDEBAR;
+  applyAppearance(state.prefs);
   $("theme-toggle").querySelector("use")
     .setAttribute("href", document.body.dataset.theme === "dark" ? "#i-sun" : "#i-moon");
   setLanguage(UI_LANGUAGE);
-  loadLanguage(UI_LANGUAGE);
-}
-
-// The files of the Localization studio add to and correct what is built in.
-async function loadLanguage(code) {
-  if (!api.ui_languages) return;
-  const select = document.querySelector('[data-pref="UI_LANGUAGE"]');
-  const found = (await api.ui_languages()) || [];
-  select.replaceChildren(...found.map((one) => new Option(one.name, one.code)));
-  select.value = code;
-  if (code === "en") return;
-  const table = await api.ui_language(code);
-  if (table && state.prefs.UI_LANGUAGE === code) setLanguage(code, table);
 }
 
 function showPreferences() {
@@ -922,7 +895,6 @@ function showPage(name) {
   dashboardDue = true;
   const load = { settings: fillSettings, models: showModels, history: showHistory, memory: showFacts,
     tasks: showTasks,
-    toolbox: showToolbox,
     permissions: showPermissions };
   load[name]?.();
 }
@@ -1184,8 +1156,6 @@ document.addEventListener("keydown", (event) => {
 for (const button of document.querySelectorAll("nav button[data-view]")) {
   button.onclick = () => show(button.dataset.view);
 }
-$("collapse").onclick = () =>
-  setPreference("SIDEBAR", state.prefs.SIDEBAR === "open" ? "collapsed" : "open");
 $("theme-toggle").onclick = () =>
   setPreference("THEME", document.body.dataset.theme === "dark" ? "light" : "dark");
 for (const button of document.querySelectorAll("[data-go]")) {
@@ -1393,13 +1363,6 @@ $("settings-load").onclick = async () => {
   $("settings-result").textContent = result;
   // Give the restart a moment, then show the loaded choices.
   if (result) setTimeout(fillSettings, 600);
-};
-$("open-studio").onclick = async () => {
-  const found = ((await api.features()) || []).find((one) => one.id === "appearance");
-  if (!found) return;
-  openFeature = found;
-  $("feature-output").hidden = true;
-  show("toolbox");
 };
 $("open-commands").onclick = () => api.open_commands_file();
 $("open-data").onclick = () => api.open_data_folder();

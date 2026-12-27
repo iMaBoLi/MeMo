@@ -46,10 +46,6 @@ PACKAGES = {
         f"llama-{BUILD}-bin-win-cpu-arm64.zip",
         "4836a8c7dc638dd1b53d14e32a728d7259a9a1543bb1be2f82288c4247b632c1",
     ),
-    ("darwin", "arm64", False): (
-        f"llama-{BUILD}-bin-macos-arm64.tar.gz",
-        "40ba871e5613e1df7121c0504a08c8e582508b2f368bdb7fa99dc828b25f01c7",
-    ),
     ("linux", "x64", False): (
         f"llama-{BUILD}-bin-ubuntu-x64.tar.gz",
         "2ef0698769f3c2d37a9c07fabeb6bfef1303b4e31dcfb002bf17de97834dbcbd",
@@ -214,7 +210,7 @@ class Engine:
         command += ["--no-warmup", "--cache-type-k", "q8_0"]
         if sleep_after:
             command += ["--sleep-idle-seconds", str(sleep_after)]
-        if not gpu and sys.platform != "darwin":
+        if not gpu:
             command += ["--gpu-layers", "0"]
         self._command = command
         self._pid_file = log.with_name("engine.pid")

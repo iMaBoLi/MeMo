@@ -224,17 +224,16 @@ def hands_free(tools: dict[str, Tool], on: bool) -> dict[str, Tool]:
 # Opening one of these can end the session or damage the system.
 _HARMFUL_APPS = re.compile(r"\b(?:shutdown|poweroff|reboot|halt|logoff|format|mkfs|rm)\b",
                            re.IGNORECASE)
-_ALWAYS_ASK = frozenset({"use_plugin", "sandbox_run"})  # they run code MeMo cannot judge
 
 
 def _critical(tool: Tool, args: Args) -> bool:
     if tool.name in ("click", "click_text", "drag", "type_text", "press_keys"):
         return assess(tool.name, args)[0] >= Risk.HIGH
-    if tool.name in ("open_app", "launch_app"):
+    if tool.name == "open_app":
         name = str(args.get("name", ""))
         return bool(risk.CRITICAL.search(name) or risk.is_sensitive(name)
                     or _HARMFUL_APPS.search(name))
-    return tool.name in _ALWAYS_ASK or tool.risk_for(args) >= Risk.HIGH
+    return tool.risk_for(args) >= Risk.HIGH
 
 
 def only_critical(tools: dict[str, Tool], on: bool) -> dict[str, Tool]:
