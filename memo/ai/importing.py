@@ -1,7 +1,8 @@
 """Use model files the user downloaded themselves (browser, another computer, a USB stick).
 
 A file is accepted only when it is one of the supported models' files: the exact
-size of the pinned version and, for small files, also the same name.
+size of the pinned version (or of another known conversion of the same model) and,
+for small files, also the same name.
 """
 
 import os
@@ -15,6 +16,15 @@ LARGE = 50_000_000  # a file this big is recognized by its size, even when renam
 MAX_DEPTH = 4
 MAX_SEEN = 5000
 CHUNK = 1 << 22
+# The same models as published by LM Studio (lmstudio-community): same name, other size.
+OTHER_SIZES = {
+    "Qwen3.5-0.8B-Q4_K_M.gguf": 527502816,
+    "Qwen3.5-2B-Q4_K_M.gguf": 1270808032,
+    "Qwen3.5-4B-Q4_K_M.gguf": 2707513696,
+    "Qwen3.5-9B-Q4_K_M.gguf": 5627044256,
+    "Qwen3.5-27B-Q4_K_M.gguf": 16540271680,
+    "Qwen3.5-35B-A3B-Q4_K_M.gguf": 21169116992,
+}
 
 
 class ImportProblem(Exception):
@@ -58,7 +68,8 @@ def find(paths: Iterable[Path], data_dir: Path) -> list[Found]:
         missing = model.missing(data_dir)
         matches = {}
         for name, size in missing:
-            same_size = [path for path, length in candidates if length == size]
+            sizes = (size, OTHER_SIZES.get(name))
+            same_size = [path for path, length in candidates if length in sizes]
             same_name = [path for path in same_size if path.name == name]
             if same_name or (same_size and size > LARGE):
                 matches[name] = (same_name or same_size)[0]
@@ -91,9 +102,18 @@ def install(found: Found, data_dir: Path, progress: Callable[[int], None]) -> No
         raise ImportProblem(f"Could not import the model: {error.strerror}") from error
 
 
-def supported_files() -> str:
-    """What the user can download by hand, for the help text."""
-    return ", ".join(
-        max(model.files, key=lambda item: item[1])[0] + f" ({model.title})"
-        for model in CATALOG.values()
-    )
+def why_nothing(paths: Iterable[Path], data_dir: Path) -> str:
+    """Why `find` found nothing among these, in words for the user."""
+    candidates = _walk(paths)
+    for model in CATALOG.values():
+        main, size = max(model.files, key=lambda item: item[1])
+        have = (model.folder(data_dir) / main).is_file()
+        for path, length in candidates:
+            # Every speech model calls its main file model.bin, so only the size tells.
+            named = path.name == main and main != "model.bin"
+            right = length in (size, OTHER_SIZES.get(main))
+            if have and right and (named or size > LARGE):
+                return f"{model.title} is already in MeMo."
+            if named and not right:
+                return f"{main} is a different version of {model.title}, which MeMo cannot use."
+    return "No supported model was found there. Use the files of a model listed on this page."

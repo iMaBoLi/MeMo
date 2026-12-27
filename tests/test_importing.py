@@ -40,3 +40,22 @@ def test_small_files_need_the_right_name(tmp_path, catalog):
     (tmp_path / "wrong.json").write_bytes(b"v" * 5)
     found = importing.find([tmp_path / "w.gguf", tmp_path / "wrong.json"], tmp_path / "data")
     assert [name for _, name in found[0].files] == ["weights.gguf"]
+
+
+def test_another_conversion_is_accepted(tmp_path, catalog, monkeypatch):
+    monkeypatch.setattr(importing, "OTHER_SIZES", {"weights.gguf": 39})
+    (tmp_path / "weights.gguf").write_bytes(b"w" * 39)
+    found = importing.find([tmp_path / "weights.gguf"], tmp_path / "data")
+    assert [item.model.id for item in found] == ["a"]
+
+
+def test_says_why_nothing_was_added(tmp_path, catalog):
+    data = tmp_path / "data"
+    source = tmp_path / "weights.gguf"
+    source.write_bytes(b"w" * 38)
+    assert "different version of a" in importing.why_nothing([source], data)
+    source.write_bytes(b"w" * 40)
+    importing.install(importing.find([source], data)[0], data, lambda _: None)
+    assert importing.why_nothing([source], data) == "a is already in MeMo."
+    source.unlink()
+    assert "No supported model" in importing.why_nothing([tmp_path / "none"], data)

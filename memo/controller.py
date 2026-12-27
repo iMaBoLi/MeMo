@@ -670,12 +670,7 @@ class Controller:
         try:
             found = importing.find(paths, data_dir)
             if not found:
-                self._emit(
-                    "imported",
-                    ok=False,
-                    text="No new files of a supported model were found there. "
-                    f"Supported: {importing.supported_files()}.",
-                )
+                self._emit("imported", ok=False, text=importing.why_nothing(paths, data_dir))
                 return
             total = sum(item.size for item in found)
             self._import = (0, total)
