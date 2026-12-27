@@ -88,12 +88,9 @@ for (const control of document.querySelectorAll("[data-pref]")) {
     setPreference(control.dataset.pref, value);
   };
 }
-for (const button of document.querySelectorAll("[data-swatches] button")) {
-  button.onclick = () => setPreference(button.parentElement.dataset.swatches, button.dataset.value);
+for (const button of document.querySelectorAll("[data-choice] button")) {
+  button.onclick = () => setPreference(button.parentElement.dataset.choice, button.dataset.value);
 }
-// Picking your own color also switches to it.
-document.querySelector('[data-pref="ACCENT_COLOR"]').addEventListener("change", () =>
-  setPreference("ACCENT", "custom"));
 $("copy").onclick = () => {
   copyText([...$("log").children]
     .map((line) => (line.dataset.who ? `${line.dataset.who}: ${line.raw}` : line.raw))

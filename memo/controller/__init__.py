@@ -41,6 +41,8 @@ __all__ = ["Controller", "missing", "wanted_models"]
 
 log = logging.getLogger(__name__)
 
+BEAM_SIZE = 3  # guesses speech recognition keeps: a good balance of speed and accuracy
+
 
 def _model_name(settings: Settings) -> str:
     """The command model that answers, as shown at the top of the window."""
@@ -318,20 +320,17 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         if self._assistant:
             self._assistant.set_names(names)
             self._assistant.follow_up = int(prefs["FOLLOW_UP"])
-            self._assistant.confirm_seconds = int(prefs["CONFIRM_SECONDS"])
             # Only a local model rewrites requests; an online one would cost a second call.
             local = load_settings().local
             self._assistant.plan_first = local and prefs["PLAN_FIRST"] == "on"
             self._assistant.voice_approves_critical = prefs["CRITICAL_CONFIRM"] == "voice"
         if self._transcriber:
             self._transcriber.hotwords = prefs["WAKE_NAME"] if names else None
-            self._transcriber.beam_size = preferences.BEAM_SIZE[prefs["SPEECH_ACCURACY"]]
+            self._transcriber.beam_size = BEAM_SIZE
         if self._microphone:
             self._microphone.device = prefs["MIC_DEVICE"]
-            self._microphone.live = prefs["LIVE_TEXT"] == "on"
             segmenter = self._microphone.segmenter
             segmenter.min_level = preferences.SENSITIVITY[prefs["MIC_SENSITIVITY"]]
-            segmenter.silence = preferences.PAUSE_SECONDS[prefs["PAUSE"]]
         if self._gate:
             self._gate.hotwords = prefs["WAKE_NAME"]
         if self._assistant:
@@ -366,7 +365,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
                 self._commands().add(str(data.get("text", "")))
             except OSError:
                 log.warning("Could not save the command", exc_info=True)
-        if kind == "reminder" or (kind == "wake" and self._prefs["WAKE_SOUND"] == "on"):
+        if kind in ("reminder", "wake"):
             try:
                 chime()
             except Exception:  # no speaker is not a reason to fail

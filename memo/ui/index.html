@@ -293,105 +293,62 @@
           <label class="row"><span>Approve critical actions<small>Mouse to the top left corner of a screen always stops.</small></span>
             <select data-pref="CRITICAL_CONFIRM"><option value="voice">Click, or say «confirm»</option><option value="click">Click only</option></select>
           </label>
-          <label class="row">Wait for my approval
-            <select data-pref="CONFIRM_SECONDS"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
-          </label>
         </div>
       </div>
     </section>
 
     <section id="view-settings" class="view" hidden>
-      <div class="page">
-        <input id="settings-search" type="search" placeholder="Search settings" autocomplete="off">
-        <div class="segmented wrap" id="settings-tabs" role="group" aria-label="Category">
-          <button data-tab="" class="active">All</button>
-          <button data-tab="appearance">Appearance</button>
-          <button data-tab="voice">Voice</button>
-          <button data-tab="general">General</button>
-          <button data-tab="ai">AI</button>
-          <button data-tab="files">Files</button>
-          <button data-tab="advanced">Advanced</button>
-        </div>
-        <p id="settings-none" class="muted" hidden>No setting matches that.</p>
-        <div class="card group" data-category="appearance">
-          <h2>Appearance</h2>
-          <h3>Colors</h3>
-          <label class="row">Theme
-            <select data-pref="THEME"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Follow the system</option></select>
-          </label>
-          <div class="row">Accent color
-            <div class="swatches" data-swatches="ACCENT">
-              <button data-value="violet" title="Violet"></button><button data-value="blue" title="Blue"></button>
-              <button data-value="green" title="Green"></button><button data-value="rose" title="Rose"></button>
-              <button data-value="amber" title="Amber"></button>
-              <button data-value="cyan" title="Cyan"></button>
-              <input type="color" data-pref="ACCENT_COLOR" title="Your own color" aria-label="Your own color">
-            </div>
+      <div class="settings">
+        <nav class="settings-nav">
+          <input id="settings-search" type="search" placeholder="Search settings" autocomplete="off">
+          <div id="settings-tabs" role="group" aria-label="Category">
+            <button data-tab="" class="active"><svg><use href="#i-menu"/></svg><span>All</span></button>
+            <button data-tab="appearance"><svg><use href="#i-sun"/></svg><span>Appearance</span></button>
+            <button data-tab="voice"><svg><use href="#i-mic"/></svg><span>Voice</span></button>
+            <button data-tab="desktop"><svg><use href="#i-screen"/></svg><span>Desktop</span></button>
+            <button data-tab="ai"><svg><use href="#i-models"/></svg><span>AI</span></button>
+            <button data-tab="about"><svg><use href="#i-folder"/></svg><span>Data and about</span></button>
           </div>
-        </div>
-
-        <div class="card group" data-category="voice">
-          <h2>Voice</h2>
-          <label class="row"><span>Wake word<small>Act only when I call the name</small></span><input type="checkbox" class="switch" data-pref="WAKE_WORD"></label>
-          <label class="row"><span>Name<small>Several spellings, separated by commas</small></span><input data-pref="WAKE_NAME" dir="auto" autocomplete="off"></label>
-          <label class="row">Sound when I hear my name<input type="checkbox" class="switch" data-pref="WAKE_SOUND"></label>
-          <label class="row"><span>Read replies aloud<small>With a voice downloaded on first use</small></span><input type="checkbox" class="switch" data-pref="SPEAK"></label>
-          <label class="row"><span>Keep listening after a command<small>No name needed during this time</small></span>
-            <select data-pref="FOLLOW_UP"><option value="0">Off</option><option value="5">5 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option></select>
-          </label>
-          <label class="row">Microphone<select data-pref="MIC_DEVICE" id="microphones"><option value="">System default</option></select></label>
-        </div>
-
-        <div class="card group" data-category="general">
-          <h2>General</h2>
-          <label class="row"><span>Floating panel<small>Appears above other programs while MeMo’s window is minimized or in the background</small></span><input type="checkbox" class="switch" data-pref="FLOATING_PANEL"></label>
-          <label class="row windows-only"><span>Keep running when closed<small>Stays next to the clock</small></span><input type="checkbox" class="switch" data-pref="CLOSE_TO_TRAY"></label>
-          <label class="row windows-only">Start with Windows<input type="checkbox" class="switch" data-pref="AUTOSTART"></label>
-        </div>
-
-        <form id="settings-form" class="card group" data-category="ai">
-          <h2>AI</h2>
-          <label class="row">Runs
-            <select name="MEMO_AI"><option value="local">On this computer (private, no limits)</option><option value="gemini">Gemini (online)</option></select>
-          </label>
-          <label class="row">Graphics card
-            <select name="LOCAL_GPU"><option value="auto">Automatic</option><option value="on">Always use</option><option value="off">Do not use</option></select>
-          </label>
-          <label class="row"><span>Gemini API keys<small>Online mode, comma separated</small></span><input name="LLM_API_KEY" type="password" autocomplete="off"></label>
-          <button class="primary">Save and restart</button>
-        </form>
-
-        <details class="card group" data-category="advanced">
-          <summary><h2>Advanced</h2></summary>
-          <label class="row"><span>Live text<small>Show my words while I am still speaking</small></span><input type="checkbox" class="switch" data-pref="LIVE_TEXT"></label>
-          <label class="row"><span>Speech accuracy<small>More accurate takes longer to answer</small></span>
-            <select data-pref="SPEECH_ACCURACY"><option value="fast">Fast</option><option value="balanced">Balanced</option><option value="accurate">Accurate</option></select>
-          </label>
-          <label class="row"><span>Sensitivity<small>Lower it in a noisy room</small></span>
-            <select data-pref="MIC_SENSITIVITY"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select>
-          </label>
-          <label class="row"><span>Pause that ends a sentence<small>Shorter answers sooner</small></span>
-            <select data-pref="PAUSE"><option value="short">Short</option><option value="normal">Normal</option><option value="long">Long</option></select>
-          </label>
-          <label class="row"><span>Push to talk<small>Hold this shortcut and speak. Empty turns it off.</small></span><input data-pref="PUSH_TO_TALK" dir="ltr" autocomplete="off"></label>
-          <label class="row"><span>Small window shortcut<small>Opens or closes the floating window. Empty turns it off.</small></span><input data-pref="MINI_KEY" dir="ltr" autocomplete="off"></label>
-          <label class="row"><span>Monitor<small>The screen MeMo looks at and works on. It can move to another when a task needs it.</small></span><select data-pref="MONITOR" id="monitors"><option value="1">Monitor 1</option></select></label>
-          <label class="row"><span>Free memory when idle<small>The next command then waits for the model to load. Applies after a restart.</small></span>
-            <select data-pref="IDLE_UNLOAD"><option value="0">Never (fastest)</option><option value="5">After 5 minutes</option><option value="15">After 15 minutes</option><option value="60">After 1 hour</option></select>
-          </label>
-        </details>
-
-        <div class="card group" data-category="files">
-          <h2>Settings file</h2>
-          <div class="row"><span>Everything is in <code>config/settings.json</code><small>A saved copy never contains your API keys</small></span>
-            <div class="toolbar"><button id="settings-export">Save a copy</button><button id="settings-load">Load a file</button></div>
+        </nav>
+        <div class="settings-body">
+          <p id="settings-none" class="muted" hidden>No setting matches that.</p>
+          <div class="card group" data-category="appearance">
+            <h2><svg><use href="#i-sun"/></svg>Appearance</h2>
+            <div class="row"><span>Theme</span><div class="pills" data-choice="THEME" role="group" aria-label="Theme"><button type="button" data-value="dark">Dark</button><button type="button" data-value="light">Light</button><button type="button" data-value="system">System</button></div></div>
+            <div class="row"><span>Accent color</span><div class="swatches" data-choice="ACCENT"><button type="button" data-value="violet" title="Violet" aria-label="Violet"></button><button type="button" data-value="blue" title="Blue" aria-label="Blue"></button><button type="button" data-value="green" title="Green" aria-label="Green"></button><button type="button" data-value="rose" title="Rose" aria-label="Rose"></button><button type="button" data-value="amber" title="Amber" aria-label="Amber"></button><button type="button" data-value="cyan" title="Cyan" aria-label="Cyan"></button></div></div>
           </div>
-          <p id="settings-result" class="muted" role="status"></p>
-        </div>
-
-        <div class="card group" data-category="files">
-          <h2>About</h2>
-          <div class="row"><span>MeMo <span id="version"></span><small id="data-path"></small></span><button id="open-data">Open data folder</button></div>
+          <div class="card group" data-category="voice">
+            <h2><svg><use href="#i-mic"/></svg>Voice</h2>
+            <label class="row"><span>Microphone</span><select data-pref="MIC_DEVICE" id="microphones"><option value="">System default</option></select></label>
+            <div class="row"><span>Sensitivity<small>Lower it in a noisy room</small></span><div class="pills" data-choice="MIC_SENSITIVITY" role="group" aria-label="Mic Sensitivity"><button type="button" data-value="low">Low</button><button type="button" data-value="normal">Normal</button><button type="button" data-value="high">High</button></div></div>
+            <label class="row"><span>Wake word<small>Act only when I call the name</small></span><input type="checkbox" class="switch" data-pref="WAKE_WORD"></label>
+            <label class="row"><span>Name<small>Several spellings, separated by commas</small></span><input data-pref="WAKE_NAME" dir="auto" autocomplete="off"></label>
+            <div class="row"><span>Keep listening after a command<small>No name needed during this time</small></span><div class="pills" data-choice="FOLLOW_UP" role="group" aria-label="Follow Up"><button type="button" data-value="0">Off</button><button type="button" data-value="5">5 s</button><button type="button" data-value="15">15 s</button><button type="button" data-value="30">30 s</button><button type="button" data-value="60">1 min</button></div></div>
+            <label class="row"><span>Read replies aloud<small>With a voice downloaded on first use</small></span><input type="checkbox" class="switch" data-pref="SPEAK"></label>
+          </div>
+          <div class="card group" data-category="desktop">
+            <h2><svg><use href="#i-screen"/></svg>Desktop</h2>
+            <label class="row"><span>Floating panel<small>A drop at the top of the screen while MeMo’s window is out of sight</small></span><input type="checkbox" class="switch" data-pref="FLOATING_PANEL"></label>
+            <label class="row"><span>Monitor<small>The screen MeMo looks at and works on</small></span><select data-pref="MONITOR" id="monitors"><option value="1">Monitor 1</option></select></label>
+            <label class="row"><span>Push to talk<small>Hold and speak. Empty turns it off.</small></span><input data-pref="PUSH_TO_TALK" dir="ltr" autocomplete="off"></label>
+            <label class="row"><span>Floating panel shortcut<small>Opens or closes it. Empty turns it off.</small></span><input data-pref="MINI_KEY" dir="ltr" autocomplete="off"></label>
+            <label class="row windows-only"><span>Keep running when closed<small>Stays next to the clock</small></span><input type="checkbox" class="switch" data-pref="CLOSE_TO_TRAY"></label>
+            <label class="row windows-only"><span>Start with Windows</span><input type="checkbox" class="switch" data-pref="AUTOSTART"></label>
+          </div>
+          <form id="settings-form" class="card group" data-category="ai">
+            <h2><svg><use href="#i-models"/></svg>AI</h2>
+            <label class="row"><span>Runs</span><select name="MEMO_AI"><option value="local">On this computer (private, no limits)</option><option value="gemini">Gemini (online)</option></select></label>
+            <label class="row"><span>Graphics card</span><select name="LOCAL_GPU"><option value="auto">Automatic</option><option value="on">Always use</option><option value="off">Do not use</option></select></label>
+            <label class="row"><span>Gemini API keys<small>Online mode, comma separated</small></span><input name="LLM_API_KEY" type="password" autocomplete="off"></label>
+            <label class="row"><span>Free memory when idle<small>The next command then waits for the model. Applies after a restart.</small></span><select data-pref="IDLE_UNLOAD"><option value="0">Never (fastest)</option><option value="5">After 5 minutes</option><option value="15">After 15 minutes</option><option value="60">After 1 hour</option></select></label>
+            <button class="primary">Save and restart</button>
+          </form>
+          <div class="card group" data-category="about">
+            <h2><svg><use href="#i-folder"/></svg>Data and about</h2>
+            <div class="row"><span>Settings file<small>A saved copy never contains your API keys</small></span><div class="toolbar"><button id="settings-export">Save a copy</button><button id="settings-load">Load a file</button></div></div>
+            <p id="settings-result" class="muted" role="status"></p>
+            <div class="row"><span>MeMo <span id="version"></span><small id="data-path"></small></span><button id="open-data">Open data folder</button></div>
+          </div>
         </div>
       </div>
     </section>

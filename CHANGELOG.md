@@ -9,6 +9,7 @@ The version number lives in `memo/__init__.py` and `pyproject.toml`.
 - The AI is told the exact size and scaling of the screen and sees a ruler on its picture, so clicks land where they should.
 - The floating panel is a drop hanging from the top of the screen: it widens when something happens and opens and closes with a liquid animation.
 - New commands in Run a command: click, double-click or right-click a text on the screen, scroll, press a shortcut, and more.
+- Settings are rewritten: categories beside clear cards. Removed: your own accent color, wake sound switch, live text, speech accuracy, sentence pause and approval wait time.
 - The quick actions box is gone from the home page.
 
 ## 1.5.0 — 2026-12-27

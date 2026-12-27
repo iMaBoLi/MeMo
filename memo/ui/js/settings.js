@@ -18,12 +18,13 @@ function applyLook() {
 function showPreferences() {
   for (const control of document.querySelectorAll("[data-pref]")) {
     const value = state.prefs[control.dataset.pref];
-    if (control.type === "color") control.value = /^#[0-9a-f]{6}$/i.test(value) ? value : "#7c6cff";
-    else if (control.type === "checkbox") control.checked = value === "on";
+    if (control.type === "checkbox") control.checked = value === "on";
     else control.value = value;
   }
-  for (const button of document.querySelectorAll("[data-swatches] button")) {
-    button.classList.toggle("active", state.prefs.ACCENT === button.dataset.value);
+  for (const button of document.querySelectorAll("[data-choice] button")) {
+    const on = state.prefs[button.parentElement.dataset.choice] === button.dataset.value;
+    button.classList.toggle("active", on);
+    button.setAttribute("aria-pressed", String(on));
   }
 }
 
@@ -70,7 +71,6 @@ function filterSettings() {
     }
     group.hidden = wanted ? !matches : Boolean(settingsTab) && group.dataset.category !== settingsTab;
     shown += !group.hidden;
-    if (group.tagName === "DETAILS" && (wanted || settingsTab === "advanced")) group.open = true;
   }
   $("settings-none").hidden = shown > 0;
 }
