@@ -383,7 +383,9 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             gpu = engine.use_gpu(settings.local_gpu)
             llm_model, speech = wanted_models(settings)
             folder = llm_model.folder(settings.data_dir)
-            weights, *vision = (folder / name for name, _ in llm_model.files)
+            paths = [folder / name for name, _ in llm_model.files]
+            weights = paths[0]  # the first part, when the model is split
+            vision = [path for path in paths if "mmproj" in path.name.lower()]
             program = engine.installed(settings.data_dir, gpu)
             self.startup.enter("engine", "Graphics card" if gpu else "Processor", expected=3)
             self._engine = engine.Engine(

@@ -30,8 +30,9 @@ function choices(id, key, chosen) {
     };
   }
 }
-choices("model-filter", "filter", (value) => {
-  modelFilter = value;
+choices("model-kind", "kind", (value) => {
+  modelKind = value;
+  $("add-result").textContent = "";
   renderModels();
 });
 choices("history-tab", "tab", (value) => {
@@ -43,17 +44,12 @@ choices("settings-tabs", "tab", (value) => {
   $("settings-search").value = "";
   filterSettings();
 });
-$("model-search").oninput = renderModels;
 $("history-filter").onchange = renderHistory;
 $("memory-search").oninput = renderFacts;
 $("settings-search").oninput = filterSettings;
 for (const button of document.querySelectorAll("[data-import]")) {
   button.onclick = () => api.import_models(button.dataset.import === "folder");
 }
-$("use-best").onclick = async () => {
-  await api.use_recommended();
-  show("home");
-};
 $("choose").onclick = () => show("models");
 $("setup-done").onclick = () => {
   testing = false;
@@ -68,8 +64,9 @@ $("add-model").onsubmit = async (event) => {
   const repo = $("add-repo").value.trim();
   if (!repo) return;
   $("add-result").textContent = "Looking it up…";
-  $("add-result").textContent = t(await api.add_model(repo));
-  $("add-repo").value = "";
+  const result = await api.add_model(repo, modelKind);
+  $("add-result").textContent = result;
+  if (result.startsWith("Added")) $("add-repo").value = "";
   picksFor = "";
   showModels();
 };

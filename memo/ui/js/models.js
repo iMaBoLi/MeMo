@@ -30,36 +30,30 @@ function renderPicks(busy) {
   showPicks();
 }
 
-function modelCard(model, busy) {
-  const card = element("article", "", `card model${model.selected ? " selected" : ""}`);
-  const tags = element("div", "", "tags");
-  const tag = (text, kind) => tags.append(element("span", t(text), `chip ${kind}`));
-  if (model.recommended) tag("Recommended", "good");
+function modelRow(model, busy) {
+  const row = element("li", "", `model${model.selected ? " selected" : ""}`);
+  const about = element("div", "", "grow");
+  const title = element("h3", model.title);
+  const tag = (text, kind) => title.append(element("span", text, `chip ${kind}`));
   if (model.selected) tag("In use", "");
+  if (model.recommended) tag("Recommended", "good");
   if (model.installed && !model.selected) tag("Downloaded", "good");
-  if (model.custom) tag("Added by you", "");
-  if (!model.fits) tag("Too heavy for this computer", "bad");
-  const facts = element("dl", "", "facts");
-  for (const [name, value] of [
-    [model.installed ? "On disk" : "Download", gigabytes(model.size)],
-    ["Memory needed", t("{ram} GB or more", { ram: model.ram })],
-    ["Status", t(model.installed ? "Installed" : "Not installed")],
-  ]) facts.append(element("dt", t(name)), element("dd", value));
+  if (!model.fits) tag("Too heavy", "bad");
+  about.append(title, element("small",
+    `${model.note} · ${gigabytes(model.size)} · ${model.ram} GB memory`));
+  row.append(about);
   const fetching = state.fetch?.id === model.id;
-  const actions = element("div", "", "model-actions");
   const action = (label, kind, disabled, run) => {
-    const button = element("button", t(label), kind);
+    const button = element("button", label, `small ${kind}`);
     button.disabled = disabled;
     button.onclick = run;
-    actions.append(button);
-  };
-  const use = async () => {
-    await api.use(model.id);
-    show("home");
+    row.append(button);
   };
   if (!(model.selected && model.installed)) {
-    action(model.installed ? "Use" : "Download and use", model.recommended ? "primary" : "",
-      busy || fetching, use);
+    action(model.installed ? "Use" : "Get and use", "primary", busy || fetching, async () => {
+      await api.use(model.id);
+      show("home");
+    });
   }
   if (!model.installed) {
     action(fetching ? "Downloading…" : "Download", "", busy || Boolean(state.fetch), async () => {
@@ -71,46 +65,48 @@ function modelCard(model, busy) {
   const inUse = model.selected && state.phase !== "setup";
   if ((model.installed || model.custom) && !inUse) {
     action(model.installed ? "Delete" : "Remove", "danger", busy || fetching, async () => {
-      const question = t("Delete {name} from this computer?", { name: model.title });
-      if (await ask(question)) await api.delete_model(model.id);
+      if (await ask(`Delete ${model.title} from this computer?`)) await api.delete_model(model.id);
     });
   }
-  const title = element("h3", model.title);
-  title.dir = "auto";
-  card.append(title, tags, element("p", t(model.note)), facts, actions);
-  return card;
+  return row;
 }
 
-let modelFilter = "all";
+const ADDING = {
+  stt: ["Hugging Face address or owner/name of a faster-whisper model",
+    "Any faster-whisper (CTranslate2) model: paste it from Hugging Face, or pick its folder."],
+  llm: ["Hugging Face address, owner/name, or owner/name:file.gguf",
+    "Any GGUF model with tool calling: paste a repository or one file, or pick files here. " +
+    "An mmproj file beside it lets it see the screen."],
+};
+let modelKind = "stt";
 let foundModels = null;
 
 function renderModels() {
+  const [placeholder, help] = ADDING[modelKind];
+  $("add-repo").placeholder = placeholder;
+  setText($("add-help"), help);
   const found = foundModels;
   if (!found) return;
   const { ram, cores, gpu, vram, disk } = found.hardware;
-  $("hardware").textContent = t("This computer: {ram} GB memory · {cores} processor cores · " +
-    "{gpu} · {disk} GB free disk",
-  { ram, cores, disk, gpu: gpu ? `${gpu} (${vram} GB)` : t("no supported graphics card detected") });
+  $("hardware").textContent = `This computer: ${ram} GB memory · ${cores} cores · `
+    + `${gpu ? `${gpu} (${vram} GB)` : "no supported graphics card"} · ${disk} GB free`;
   const busy = state.phase === "downloading" || state.phase === "loading";
-  $("reason").textContent = found.reason;
-  $("use-best").disabled = busy || found.best_in_use;
-  $("use-best").textContent = t(found.best_in_use ? "Already in use" : "Use the recommended models");
-  const wanted = $("model-search").value.trim().toLowerCase();
-  const wants = (model) => `${model.title} ${model.note}`.toLowerCase().includes(wanted)
-    && (modelFilter === "all" || model[modelFilter]);
-  for (const kind of ["llm", "stt"]) {
-    const cards = found.models.filter((model) => model.kind === kind && wants(model))
-      .map((model) => modelCard(model, busy));
-    $(`models-${kind}`).replaceChildren(
-      ...(cards.length ? cards : [element("p", t("No model matches that."), "muted")]));
+  const groups = new Map();
+  // The user's own models first.
+  const listedNow = found.models.filter((model) => model.kind === modelKind)
+    .sort((a, b) => b.custom - a.custom);
+  for (const model of listedNow) {
+    if (!groups.has(model.group)) groups.set(model.group, []);
+    groups.get(model.group).push(model);
   }
+  $("model-list").replaceChildren(...[...groups].flatMap(([name, models]) => {
+    const list = element("ul", "", "model-list");
+    list.append(...models.map((model) => modelRow(model, busy)));
+    return [element("h2", name), list];
+  }));
 }
 
 async function showModels() {
-  if (!foundModels) {
-    $("models-llm").replaceChildren(...Array.from({ length: 3 },
-      () => element("div", "", "card model skeleton")));
-  }
   const found = await api.models();
   if (!found) return;
   listed = found.models;

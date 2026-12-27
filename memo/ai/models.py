@@ -1,6 +1,6 @@
 """The local models MeMo can download, pinned to exact versions."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 HUB = "https://huggingface.co"
@@ -16,6 +16,7 @@ class Model:
     files: tuple[tuple[str, int], ...]  # (name, bytes)
     ram_gb: int  # memory of a computer that runs it comfortably
     note: str  # one line for the model picker
+    group: str = ""  # the heading it is listed under
 
     @property
     def size(self) -> int:
@@ -50,7 +51,145 @@ def _holo(size: str, revision: str, weights: int, vision: int, ram_gb: int, note
         ((f"{name}.Q4_K_M.gguf", weights), (f"{name}.mmproj-Q8_0.gguf", vision)),
         ram_gb,
         note,
+        CONTROL,
     )
+
+
+CONTROL = "Made for operating a computer"
+GENERAL = "General assistants"
+SPECIAL = "Small and specialized"
+ENGLISH = "English only"
+DISTILLED = "Fast distilled"
+COMPACT = "Compact (int8, half the memory)"
+ANY_LANGUAGE = "Standard Whisper"
+
+
+def _gguf(
+    key: str, title: str, repo: str, revision: str, files: tuple, ram_gb: int, note: str,
+    group: str = GENERAL,
+) -> Model:
+    return Model(key, "llm", title, repo, revision, files, ram_gb, note, group)
+
+
+def _speech(
+    key: str, title: str, repo: str, revision: str, files: tuple, ram_gb: int, note: str,
+    group: str,
+) -> Model:
+    return Model(key, "stt", title, repo, revision, files, ram_gb, note, group)
+
+
+def _vocabulary(model: int, config: int, tokenizer: int, vocabulary: int,
+                preprocessor: int = 340) -> tuple:
+    files = (("config.json", config), ("model.bin", model))
+    if preprocessor:
+        files += (("preprocessor_config.json", preprocessor),)
+    return (*files, ("tokenizer.json", tokenizer), ("vocabulary.json", vocabulary))
+
+
+def _qwen(size: str, revision: str, weights: int, vision: int, ram_gb: int, note: str) -> Model:
+    return _gguf(
+        f"qwen3.5-{size.lower()}", f"Qwen 3.5 {size}", f"unsloth/Qwen3.5-{size}-GGUF", revision,
+        ((f"Qwen3.5-{size}-Q4_K_M.gguf", weights), ("mmproj-F16.gguf", vision)), ram_gb, note)
+
+
+def _gemma(size: str, revision: str, weights: str, bytes_: int, vision: int, ram_gb: int,
+           note: str) -> Model:
+    return _gguf(
+        f"gemma-4-{size.lower()}", f"Gemma 4 {size}", f"unsloth/gemma-4-{size}-it-GGUF", revision,
+        ((f"gemma-4-{size}-it-{weights}.gguf", bytes_), ("mmproj-F16.gguf", vision)), ram_gb, note)
+
+
+def _ministral(size: str, revision: str, weights: int, vision: int, ram_gb: int, note: str) -> Model:
+    name = f"Ministral-3-{size}-Instruct-2512"
+    return _gguf(
+        f"ministral-3-{size.lower()}", f"Ministral 3 {size}", f"unsloth/{name}-GGUF", revision,
+        ((f"{name}-Q4_K_M.gguf", weights), ("mmproj-F16.gguf", vision)), ram_gb, note)
+
+
+MORE = (
+    _qwen("0.8B", "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0", 532517120, 204987232, 4,
+          "Tiny; sees the screen"),
+    _qwen("2B", "f6d5376be1edb4d416d56da11e5397a961aca8ae", 1280835840, 668227264, 6,
+          "Light and capable"),
+    _qwen("4B", "e87f176479d0855a907a41277aca2f8ee7a09523", 2740937888, 672423616, 8,
+          "Strong all-rounder"),
+    _qwen("9B", "3885219b6810b007914f3a7950a8d1b469d598a5", 5680522464, 918166080, 16,
+          "Very capable on a graphics card"),
+    _gguf("qwen3.6-35b", "Qwen 3.6 35B", "unsloth/Qwen3.6-35B-A3B-GGUF",
+          "a483e9e6cbd595906af30beda3187c2663a1118c",
+          (("Qwen3.6-35B-A3B-UD-Q4_K_M.gguf", 22134528992), ("mmproj-F16.gguf", 899283680)), 32,
+          "The most capable here; for powerful computers"),
+    _gemma("E2B", "0314792d7f1f7e229411f620751375812bb9faf2", "Q4_K_M", 3106738272, 985654080, 8,
+           "Google's small model"),
+    _gemma("E4B", "bfc15c382204943c3a8fff0c750b94ae2364d7a3", "Q4_K_M", 4977171584, 990372672, 12,
+           "Google's mid-size model"),
+    _gemma("12b", "fc034cfff751157913579611efad8462ac1be606", "Q4_K_M", 7121861440, 175115840, 16,
+           "Google's large model"),
+    _gemma("26B-A4B", "c099eb48e663fd284577b04978a94ffccb261841", "UD-Q4_K_M", 16947541728,
+           1193058784, 32, "Google's largest; for powerful computers"),
+    _ministral("3B", "7564922f37fa5bbb62b87f09a55c12f1f91d7a6a", 2146497824, 840296608, 8,
+               "Mistral's small model; good at tools"),
+    _ministral("8B", "3731507ec3e867db16d620f73e14d689125758f4", 5198386720, 857077920, 16,
+               "Mistral's mid-size model; good at tools"),
+    _gguf("gpt-oss-20b", "gpt-oss 20B", "unsloth/gpt-oss-20b-GGUF",
+          "d449b42d93e1c2c7bda5312f5c25c8fb91dfa9b4",
+          (("gpt-oss-20b-Q4_K_M.gguf", 11624759488),), 16,
+          "OpenAI's open model; strong reasoning, cannot see the screen"),
+    _gguf("glm-4.6v-flash", "GLM 4.6V Flash", "unsloth/GLM-4.6V-Flash-GGUF",
+          "c78a0727cb5ee489db2f218a212f613943023ee8",
+          (("GLM-4.6V-Flash-Q4_K_M.gguf", 6166578784), ("mmproj-F16.gguf", 1786960000)), 16,
+          "Reads screens and documents well"),
+    _gguf("functiongemma-270m", "FunctionGemma 270M", "unsloth/functiongemma-270m-it-GGUF",
+          "1de0f7fc7cae0062012c2e91ef02e642c161aa57",
+          (("functiongemma-270m-it-Q4_K_M.gguf", 253127904),), 4,
+          "Only calls tools; instant, simple commands only", SPECIAL),
+    _gguf("lfm2.5-1.2b", "LFM 2.5 1.2B", "LiquidAI/LFM2.5-1.2B-Instruct-GGUF",
+          "8ed288026e23958ad9dfa92d53ed773a8eee7125",
+          (("LFM2.5-1.2B-Instruct-Q4_K_M.gguf", 730895168),), 4,
+          "Very fast tool calling on a processor", SPECIAL),
+    _gguf("lfm2.5-vl-1.6b", "LFM 2.5 VL 1.6B", "LiquidAI/LFM2.5-VL-1.6B-GGUF",
+          "36fc16bc95133424921bcc3da009e83b2f23ffb5",
+          (("LFM2.5-VL-1.6B-Q4_K_M.gguf", 730896256),
+           ("mmproj-LFM2.5-VL-1.6b-Q8_0.gguf", 583109888)), 4,
+          "Very fast and sees the screen", SPECIAL),
+    _gguf("phi-4-mini", "Phi-4 mini", "unsloth/Phi-4-mini-instruct-GGUF",
+          "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80",
+          (("Phi-4-mini-instruct-Q4_K_M.gguf", 2491874272),), 8,
+          "Good at code and reasoning", SPECIAL),
+    _gguf("granite-4-tiny", "Granite 4.0 H Tiny", "unsloth/granite-4.0-h-tiny-GGUF",
+          "56b37fdc52891304726c4a0a8b140dd1fc1582d5",
+          (("granite-4.0-h-tiny-Q4_K_M.gguf", 4254815392),), 8,
+          "IBM's model for tools and business tasks", SPECIAL),
+    _speech("whisper-large-v1", "Whisper large-v1", "Systran/faster-whisper-large-v1",
+            "b07c8d4be0be90092aa01a29c975077acb8d15c9",
+            (("config.json", 2352), ("model.bin", 3086912962), ("tokenizer.json", 2203239),
+             ("vocabulary.txt", 459861)), 16, "The first large model", ANY_LANGUAGE),
+    _speech("distil-large-v2", "Distil-Whisper large-v2", "Systran/faster-distil-whisper-large-v2",
+            "fe9b404fc56de3f7c38606ef9ba6fd83526d05e4",
+            _vocabulary(1512556667, 2657, 2481187, 1068103, 339), 8, "Steady and fast", DISTILLED),
+    _speech("distil-large-v3.5-int8", "Distil-Whisper large-v3.5 int8",
+            "emz-dev/faster-distil-whisper-large-v3.5-int8",
+            "7b991f5874cc6e7f5fce5295cb851dff65eca8cc",
+            _vocabulary(767556793, 2970, 2480645, 1119981), 6,
+            "The newest distilled model, half the size", COMPACT),
+    _speech("distil-medium-en-int8", "Distil-Whisper medium English int8",
+            "ellisd/faster-whisper-distil-medium-en-int8",
+            "b8c0aa202c102b9cfce0cfe9996e7d65c75cebaa",
+            _vocabulary(412880403, 2574, 2405678, 825480, 0), 4, "Accurate and light", COMPACT),
+    _speech("distil-small-en-int8", "Distil-Whisper small English int8",
+            "ellisd/faster-whisper-distil-small-en-int8",
+            "25cf541239cf5a11f12481cbbff4972d4c0693d4",
+            _vocabulary(170496869, 2668, 2405466, 825480, 0), 4, "Smallest and very fast",
+            COMPACT),
+)
+
+
+def _speech_group(key: str) -> str:
+    if key == "turbo-int8":
+        return COMPACT
+    if key.startswith("distil"):
+        return DISTILLED
+    return ENGLISH if key.endswith("-en") else ANY_LANGUAGE
 
 
 CATALOG = {
@@ -313,4 +452,9 @@ CATALOG = {
         ),
     )
 }  # fmt: skip
+CATALOG = {
+    key: model if model.group else replace(model, group=_speech_group(key))
+    for key, model in CATALOG.items()
+}
+CATALOG.update({model.id: model for model in MORE})
 BUILT_IN = frozenset(CATALOG)

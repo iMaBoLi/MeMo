@@ -95,28 +95,56 @@ def _sees(weights: Path, alone: bool, candidates: list[tuple[Path, int]]):
 
 
 def _own(candidates: list[tuple[Path, int]], found: list[Found], data_dir: Path) -> list[Found]:
-    """The command models among these files that MeMo does not know."""
+    """The command and speech models among these files that MeMo does not know."""
     taken = {source for item in found for source, _ in item.files}
     known = set()  # (name, size) of files MeMo has, or knows as part of a listed model
     for model in CATALOG.values():
         for name, size in model.files:
             if not model.custom or (model.folder(data_dir) / name).is_file():
                 known.add((name, size))
+    sizes = dict(candidates)
     new = []
     for path, size in candidates:
         if path not in taken and (path.name, size) not in known:
             if custom_models.runs_commands(path):
                 new.append((path, size))
                 known.add((path.name, size))  # the same file twice is one model
-    own = []
+    own: list[Found] = []
+
+    def add(kind: str, name: str, sources: list[tuple[Path, int]]) -> None:
+        entry, model = custom_models.local(
+            kind, name, [(p.name, s) for p, s in sources], {item.model.id for item in own})
+        own.append(Found(model, tuple((p, p.name) for p, _ in sources), entry))
+
     for path, size in new:
         vision = _sees(path, len(new) == 1, candidates)
-        entry, model = custom_models.local(
-            path.name, size, (vision[0].name, vision[1]) if vision else None,
-            {item.model.id for item in own},
-        )
-        files = [(path, path.name), *([(vision[0], vision[0].name)] if vision else [])]
-        own.append(Found(model, tuple(files), entry))
+        add("llm", path.stem, [(path, size), *([vision] if vision else [])])
+    # Models split into several files: listed by their first part.
+    for path, size in candidates:
+        if "-00001-of-" not in path.name or path in taken or (path.name, size) in known:
+            continue
+        if custom_models.architecture(path) in ("", "whisper", "clip"):
+            continue
+        offered = {p.name: (p, s) for p, s in sizes.items() if p.parent == path.parent}
+        try:
+            pieces = custom_models.parts_of(path.name, offered)
+        except custom_models.ModelProblem:
+            continue
+        vision = _sees(path, not new, candidates)
+        add("llm", path.name.split("-00001-of-")[0],
+            [*(offered[piece] for piece in pieces), *([vision] if vision else [])])
+    # A speech model is a folder with the files faster-whisper reads.
+    for path, size in candidates:
+        if path.name != "model.bin" or path in taken or ("model.bin", size) in known:
+            continue
+        beside = {p.name: (p, s) for p, s in sizes.items() if p.parent == path.parent}
+        for extra in path.parent.glob("*"):  # also when only model.bin was chosen
+            if extra.is_file():
+                beside.setdefault(extra.name, (extra, extra.stat().st_size))
+        if "config.json" in beside:
+            known.add(("model.bin", size))
+            add("stt", path.parent.name,
+                [beside[n] for n in custom_models._SPEECH_FILES if n in beside])
     return own
 
 
@@ -156,5 +184,5 @@ def why_nothing(paths: Iterable[Path], data_dir: Path) -> str:
                 return f"{model.title} is already in MeMo."
     return (
         "No usable model was found there. Choose a GGUF command model, "
-        "or the files of a speech model listed on this page."
+        "or the folder of a faster-whisper speech model."
     )

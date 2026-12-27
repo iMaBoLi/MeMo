@@ -40,31 +40,75 @@ WHISPER_GGUF = (
 )
 
 
-def repo_id(text: str) -> str:
-    """ "owner/name" from what the user pasted, which may be the page's address."""
-    text = text.strip().removeprefix(f"{HUB}/").strip("/")
-    text = "/".join(text.split("/")[:2])
-    if not _REPO.fullmatch(text):
-        raise ModelProblem('Write the model as "owner/name", as on its Hugging Face page.')
-    return text
+_PART = re.compile(r"-(\d{5})-of-(\d{5})(?=\.gguf$)", re.IGNORECASE)
+NOT_SPEECH = (
+    "MeMo runs speech models in the faster-whisper (CTranslate2) format, and that repository "
+    'is not one. Search Hugging Face for "faster-whisper" and the model\'s name.'
+)
 
 
-def _pick(files: dict[str, int]) -> tuple[str, tuple[tuple[str, int], ...]]:
-    """Which files of a repository make a model, and of which kind."""
-    if {"model.bin", "config.json", "tokenizer.json"} <= files.keys():
-        return "stt", tuple((name, files[name]) for name in _SPEECH_FILES if name in files)
+def parse(text: str) -> tuple[str, str]:
+    """The repository, and the file when one was named, from what the user pasted.
+
+    Accepts "owner/name", "owner/name:file.gguf", or the address of a page or a file.
+    """
+    text = text.strip().removeprefix(f"{HUB}/").split("?")[0].strip("/")
+    text, _, named = text.partition(":")
+    parts = text.split("/")
+    repo = "/".join(parts[:2])
+    rest = parts[2:]
+    if rest[:1] in (["blob"], ["resolve"], ["tree"]):
+        rest = rest[2:]  # the branch follows the word
+    if not _REPO.fullmatch(repo):
+        raise ModelProblem('Write the model as "owner/name", or paste its Hugging Face address.')
+    file = named.strip() or "/".join(rest)
+    return repo, file if file.lower().endswith(".gguf") else ""
+
+
+def parts_of(name: str, names) -> list[str]:
+    """All the pieces of a split GGUF file, the first one first; just the file otherwise."""
+    found = _PART.search(name)
+    if not found:
+        return [name]
+    start, total = name[: found.start()], found.group(2)
+    pieces = [f"{start}-{number:05}-of-{total}.gguf" for number in range(1, int(total) + 1)]
+    if any(piece not in names for piece in pieces):
+        raise ModelProblem("Some parts of that split model are missing.")
+    return pieces
+
+
+def _size_of(name: str, files: dict[str, int]) -> int:
+    return sum(files[piece] for piece in parts_of(name, files))
+
+
+def _pick(kind: str, files: dict[str, int], wanted: str) -> tuple[tuple[str, int], ...]:
+    """Which files of a repository make a model of this kind."""
+    if kind == "stt":
+        if not {"model.bin", "config.json"} <= files.keys():
+            raise ModelProblem(NOT_SPEECH)
+        return tuple((name, files[name]) for name in _SPEECH_FILES if name in files)
     gguf = sorted(name for name in files if name.lower().endswith(".gguf"))
-    weights = [n for n in gguf if "mmproj" not in n.lower() and "-of-" not in n]
-    best = next((n for q in QUANTIZATIONS for n in weights if q in n.lower()), None)
+    vision = [n for n in gguf if "mmproj" in n.lower()]
+    # Split models count once, by their first part.
+    weights = [
+        n for n in gguf
+        if n not in vision and (not (part := _PART.search(n)) or part.group(1) == "00001")
+    ]
+    if wanted:
+        if wanted not in gguf or wanted in vision:
+            raise ModelProblem("That file is not a model in the repository. Check its name.")
+        best = parts_of(wanted, files)[0]
+    else:
+        top = [n for n in weights if "/" not in n]
+        best = next((n for q in QUANTIZATIONS for n in top if q in n.lower()), None)
+        if not best:  # any other quantization: the smallest one
+            best = min(top or weights, key=lambda n: _size_of(n, files), default=None)
     if not best:
-        raise ModelProblem(
-            "That repository has no supported model: it needs a single GGUF file "
-            f"({', '.join(QUANTIZATIONS).upper()}) or a faster-whisper model."
-        )
-    vision = sorted(
-        (n for n in gguf if "mmproj" in n.lower()), key=lambda n: ("f16" not in n.lower(), n)
-    )
-    return "llm", tuple((name, files[name]) for name in [best, *vision[:1]])
+        raise ModelProblem("That repository has no GGUF model. Command models must be GGUF.")
+    chosen = parts_of(best, files)
+    seeing = sorted(
+        (n for n in vision if "/" not in n), key=lambda n: ("f16" not in n.lower(), n))
+    return tuple((name, files[name]) for name in [*chosen, *seeing[:1]])
 
 
 LOCAL = "local/"  # the owner of models added from files; there is nothing to download
@@ -115,19 +159,17 @@ def runs_commands(path: Path) -> bool:
     return architecture(path) not in ("", *_NOT_COMMANDS)
 
 
-def local(
-    weights: str, size: int, vision: tuple[str, int] | None, taken: set[str]
-) -> tuple[dict, Model]:
-    """The list entry for a command model from the user's own files."""
-    name = re.sub(r"[^\w.-]+", "-", Path(weights).stem).strip("-._") or "model"
+def local(kind: str, name: str, files: list[tuple[str, int]], taken: set[str]
+          ) -> tuple[dict, Model]:
+    """The list entry for a model from the user's own files."""
+    name = re.sub(r"[^\w.-]+", "-", name).strip("-._") or "model"
     if not re.match(r"[A-Za-z0-9]", name):
         name = f"model-{name}"
     repo, number = LOCAL + name, 1
     while f"custom:{repo}" in CATALOG or f"custom:{repo}" in taken:  # same name, other file
         number += 1
         repo = f"{LOCAL}{name}-{number}"
-    files = [(weights, size), *([vision] if vision else [])]
-    entry = {"repo": repo, "revision": "0" * 40, "kind": "llm", "files": files}
+    entry = {"repo": repo, "revision": "0" * 40, "kind": kind, "files": files}
     return entry, _model(entry)
 
 
@@ -140,11 +182,14 @@ def _model(entry: dict) -> Model:
     repo, revision, kind = entry["repo"], entry["revision"], entry["kind"]
     files = tuple((str(name), int(size)) for name, size in entry["files"])
     # The file is edited by hand at the user's risk, but never writes outside its folder.
-    safe = all(name == Path(name).name and not name.startswith(".") for name, _ in files)
+    safe = all(
+        not set(":\\") & set(name) and all(p and not p.startswith(".") for p in name.split("/"))
+        for name, _ in files
+    )
     if not (_REPO.fullmatch(repo) and _REVISION.fullmatch(revision) and files and safe):
         raise ValueError("not a model entry")
-    largest = max(size for _, size in files)
-    sees = "" if len(files) > 1 else "; cannot look at the screen"
+    total = sum(size for _, size in files)
+    sees = "" if any("mmproj" in n.lower() for n, _ in files) else "; cannot look at the screen"
     return Model(
         f"custom:{repo}",
         "llm" if kind == "llm" else "stt",
@@ -152,9 +197,10 @@ def _model(entry: dict) -> Model:
         repo,
         revision,
         files,
-        math.ceil(largest / 1e9 * 1.3) + 3,  # a rough estimate from the file size
+        math.ceil(total / 1e9 * 1.3) + 3,  # a rough estimate from the file size
         f"Added by you from {'your files' if repo.startswith(LOCAL) else repo}"
         f"{sees if kind == 'llm' else ''}",
+        "Added by you",
     )
 
 
@@ -194,9 +240,9 @@ def load(path: Path) -> None:
     CATALOG.update(added)
 
 
-def add(path: Path, text: str) -> Model:
+def add(path: Path, text: str, kind: str) -> Model:
     """Look the repository up and remember its model. Nothing is downloaded yet."""
-    repo = repo_id(text)
+    repo, wanted = parse(text)
     try:
         response = httpx.get(
             f"{HUB}/api/models/{repo}", params={"blobs": "true"}, follow_redirects=True, timeout=30
@@ -205,14 +251,10 @@ def add(path: Path, text: str) -> Model:
             raise ModelProblem("Hugging Face has no public model with that name. Check the spelling.")
         response.raise_for_status()
         data = response.json()
-        if (data.get("gguf") or {}).get("architecture") == "whisper":
+        if kind == "llm" and (data.get("gguf") or {}).get("architecture") == "whisper":
             raise ModelProblem(WHISPER_GGUF)
-        files = {
-            item["rfilename"]: item["size"]
-            for item in data["siblings"]
-            if "/" not in item["rfilename"] and item.get("size")
-        }
-        kind, chosen = _pick(files)
+        files = {item["rfilename"]: item["size"] for item in data["siblings"] if item.get("size")}
+        chosen = _pick(kind, files, wanted)
         entry = {"repo": repo, "revision": data["sha"], "kind": kind, "files": chosen}
         model = _model(entry)
     except (httpx.HTTPError, KeyError, TypeError, ValueError) as error:

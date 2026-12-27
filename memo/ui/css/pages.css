@@ -54,17 +54,23 @@ input[type="color"]::-webkit-color-swatch { border-radius: 50%; border: 0; }
 .banner > div { flex: 1; min-width: 220px; }
 .banner input { flex: 1; min-width: 160px; }
 .result, #import-result { width: 100%; }
-.grid { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-.model { display: flex; flex-direction: column; gap: var(--s2); }
-.model:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
-.model.selected { border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent), var(--shadow); }
-.model.skeleton { min-height: 180px; }
-.model-actions { display: flex; flex-direction: column; gap: var(--s2); margin-top: auto; }
-.tags { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.facts { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--s3); margin: 0; font-size: var(--small); }
-.facts dt { color: var(--muted); }
-.facts dd { margin: 0; text-align: right; }
+.add-model { display: flex; flex-direction: column; gap: var(--s2); flex: none; }
+.add-model form { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.add-model input { flex: 1; min-width: 220px; }
+.add-model progress { width: 100%; }
+.add-model p:empty { display: none; }
+#model-kind { align-self: flex-start; }
+#model-list { display: flex; flex-direction: column; gap: var(--s2); }
+#model-list h2 { margin-top: var(--s3); font-size: var(--small); color: var(--accent); }
+.model-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column;
+  gap: var(--s1); }
+.model { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2);
+  padding: var(--s2) var(--s4); border: 1px solid var(--line); border-radius: var(--radius-s);
+  background: var(--panel); }
+.model.selected { border-color: var(--accent); }
+.model > .grow { min-width: 240px; }
+.model h3 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.model h3 .chip { font-weight: 400; }
 
 #palette { width: min(660px, 94vw); margin-top: 8vh; padding: 0; overflow: hidden; }
 #palette-form { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4);

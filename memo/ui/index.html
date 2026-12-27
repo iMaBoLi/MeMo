@@ -158,41 +158,23 @@
 
     <section id="view-models" class="view" hidden>
       <div class="models">
-        <p id="hardware" class="muted"></p>
-        <div class="toolbar wrap">
-          <div class="segmented" id="model-filter" role="group" aria-label="Show">
-            <button data-filter="all" class="active">All</button>
-            <button data-filter="installed">Downloaded</button>
-            <button data-filter="fits">Suits this computer</button>
-          </div>
-          <input id="model-search" type="search" placeholder="Search models" autocomplete="off">
+        <div class="segmented" id="model-kind" role="group" aria-label="Kind of model">
+          <button data-kind="stt" class="active">Speech to text</button>
+          <button data-kind="llm">Command models</button>
         </div>
-        <div class="card banner">
-          <div>
-            <h3>Best choice for this computer</h3>
-            <p id="reason" class="muted"></p>
-          </div>
-          <button id="use-best" class="primary">Use the recommended models</button>
-        </div>
-        <div class="card banner">
-          <div>
-            <h3>Already downloaded a model?</h3>
-            <p class="muted">Add its files from this computer. For commands, any GGUF model is accepted.</p>
-          </div>
-          <button data-import="folder">Choose a folder</button>
-          <button data-import="files">Choose files</button>
+        <p id="hardware" class="muted small-text"></p>
+        <div class="card add-model">
+          <form id="add-model">
+            <input id="add-repo" autocomplete="off" spellcheck="false">
+            <button class="primary">Add</button>
+            <button type="button" data-import="folder">From a folder</button>
+            <button type="button" data-import="files">From files</button>
+          </form>
+          <p id="add-help" class="muted small-text"></p>
           <progress id="import-progress" max="1" hidden></progress>
+          <p id="add-result" class="result muted" role="status"></p>
           <p id="import-result" role="status"></p>
         </div>
-        <form id="add-model" class="card banner">
-          <div>
-            <h3>More models from Hugging Face</h3>
-            <p class="muted">Commands: a GGUF model with tool calling. Speech: a faster-whisper model (not GGUF).</p>
-          </div>
-          <input id="add-repo" placeholder="owner/name" autocomplete="off" spellcheck="false">
-          <button>Add to the list</button>
-          <p id="add-result" class="result muted" role="status"></p>
-        </form>
         <div id="fetching" class="card banner" hidden>
           <div>
             <h3 id="fetch-title"></h3>
@@ -202,10 +184,7 @@
           <button id="fetch-cancel" class="danger">Stop</button>
         </div>
         <p id="fetch-result" class="muted" role="status"></p>
-        <h2>Commands</h2>
-        <div id="models-llm" class="grid"></div>
-        <h2>Speech to text</h2>
-        <div id="models-stt" class="grid"></div>
+        <div id="model-list"></div>
       </div>
     </section>
 

@@ -48,8 +48,6 @@ class ModelsMixin:
         best = hardware.recommend(computer, hardware.free_disk_gb(settings.data_dir))
         chosen = (settings.local_model, settings.stt_model) if settings.local else ()
         return {
-            "reason": best.reason,
-            "best_in_use": chosen == (best.llm, best.speech),
             "hardware": {
                 "ram": computer.ram_gb,
                 "cores": computer.cores,
@@ -63,6 +61,7 @@ class ModelsMixin:
                     "kind": model.kind,
                     "title": model.title,
                     "note": model.note,
+                    "group": model.group,
                     "size": model.size,
                     "ram": model.ram_gb,
                     "installed": not model.missing(settings.data_dir),
@@ -120,10 +119,12 @@ class ModelsMixin:
             custom_models.remove(self._custom_file(), model.id)
         self._emit("models_changed")
 
-    def add_model(self, repo: str) -> str:
+    def add_model(self, repo: str, kind: str) -> str:
         """Add a model from Hugging Face to the list; return what happened."""
+        if kind not in ("llm", "stt"):
+            return ""
         try:
-            model = custom_models.add(self._custom_file(), str(repo))
+            model = custom_models.add(self._custom_file(), str(repo), kind)
         except custom_models.ModelProblem as error:
             return str(error)
         except OSError as error:
@@ -139,17 +140,6 @@ class ModelsMixin:
             return
         self._import = (0, 0)
         threading.Thread(target=self._bring_in, args=([Path(p) for p in paths],)).start()
-
-    def use_recommended(self) -> None:
-        """Switch to the models that suit this computer, downloading what is missing."""
-        if self._fetch or self._phase in ("downloading", "loading"):
-            return
-        settings = load_settings()
-        best = hardware.recommend(
-            hardware.detect(), hardware.free_disk_gb(settings.data_dir)
-        )
-        self._restart({"MEMO_AI": "local", "LOCAL_MODEL": best.llm, "STT_MODEL": best.speech})
-        self.install()
 
     def install(self) -> None:
         if not any(self._fetching(m.id) for m in wanted_models(load_settings())):
