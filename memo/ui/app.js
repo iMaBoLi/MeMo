@@ -93,7 +93,7 @@ function handle(event) {
   if (event.kind === "focus") return showFocus(event);
   if (["reply", "done", "error"].includes(event.kind) && view !== "home") {
     toast(event.text, event.kind === "error" ? "error" : "good");
-  } else if (event.kind === "reminder") toast(t("Reminder: {text}", { text: event.text }), "reminder");
+  } else if (event.kind === "reminder") toast(t("Reminder: {text}", { text: t(event.text) }), "reminder");
   else if (["imported", "fetched"].includes(event.kind)) toast(event.text, event.ok ? "good" : "error");
   if (["action", "reply", "error", "stopped"].includes(event.kind)) dashboardDue = true;
 
@@ -114,10 +114,10 @@ function handle(event) {
 
   if (event.kind === "transcript") say(event.text, "you");
   else if (event.kind === "reply" || event.kind === "done") say(event.text, "reply");
-  else if (event.kind === "error") say(event.text, "error");
+  else if (event.kind === "error") say(t(event.text), "error");
   else if (event.kind === "reminder") {
     show("home");
-    say(t("Reminder: {text}", { text: event.text }), "reminder");
+    say(t("Reminder: {text}", { text: t(event.text) }), "reminder");
   }
   else if (event.kind === "stopped") say(t("Stopped."), "action");
   else if (event.kind === "action") {
