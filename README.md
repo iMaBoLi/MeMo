@@ -80,7 +80,7 @@ A right-to-left window in Persian, with dark and light themes and accent colors.
 
 ## 🚀 Quick start
 
-**Windows 10 or 11, without installing anything:** download `MeMo-1.2.2-windows-x64.zip` from the
+**Windows 10 or 11, without installing anything:** download `MeMo-1.3.1-windows-x64.zip` from the
 [latest release](https://github.com/iMaBoLi/MeMo/releases/latest), unpack it and run `MeMo.exe`.
 It was built and checked under Wine, not yet on a real Windows.
 
