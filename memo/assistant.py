@@ -83,6 +83,7 @@ class Assistant:
             llm, tools, audit, "computer", self._confirm, self._notify, facts, allowed, routines,
             observe=lambda step: self._emit("step", **step),
             plan=lambda: self.plan_first,
+            planned=lambda steps: self._emit("rewritten", text=steps),
         )
         self._sentences = 0  # finished recordings; makes late live text stale
         self._previewing = False

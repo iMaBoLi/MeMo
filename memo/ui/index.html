@@ -155,6 +155,9 @@
             <p class="muted">Say my name and ask, or try one of these.</p>
             <div class="suggestions"></div>
           </div>
+          <label id="rewrite-row" class="rewrite" title="The local model writes your request out step by step before acting. More complete, a little slower.">
+            <input id="rewrite" type="checkbox" class="switch" data-pref="PLAN_FIRST">
+            <span>Rewrite prompts in detail (local model)</span></label>
           <form id="compose">
             <textarea id="text" dir="auto" rows="1" placeholder="Type a command, or / to browse" autocomplete="off"></textarea>
             <button class="primary icon" title="Send"><svg><use href="#i-send"/></svg></button>
@@ -355,7 +358,6 @@
           <label class="row"><span>Push to talk<small>Hold this shortcut and speak. Empty turns it off.</small></span><input data-pref="PUSH_TO_TALK" dir="ltr" autocomplete="off"></label>
           <label class="row"><span>Small window shortcut<small>Opens or closes the floating window. Empty turns it off.</small></span><input data-pref="MINI_KEY" dir="ltr" autocomplete="off"></label>
           <label class="row"><span>Monitor<small>The screen MeMo looks at and works on. It can move to another when a task needs it.</small></span><select data-pref="MONITOR" id="monitors"><option value="1">Monitor 1</option></select></label>
-          <label class="row"><span>Analyze each request first<small>The command model rewrites it as steps before acting. More complete, a little slower.</small></span><input type="checkbox" class="switch" data-pref="PLAN_FIRST"></label>
           <label class="row"><span>Free memory when idle<small>The next command then waits for the model to load. Applies after a restart.</small></span>
             <select data-pref="IDLE_UNLOAD"><option value="0">Never (fastest)</option><option value="5">After 5 minutes</option><option value="15">After 15 minutes</option><option value="60">After 1 hour</option></select>
           </label>

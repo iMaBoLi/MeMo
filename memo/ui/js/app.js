@@ -93,7 +93,8 @@ function handle(event) {
   if (event.kind === "transcript") {
     transcribing = false;
     say(event.text, "you");
-  } else if (event.kind === "reply" || event.kind === "done") say(event.text, "reply");
+  } else if (event.kind === "rewritten") say(event.text, "action");
+  else if (event.kind === "reply" || event.kind === "done") say(event.text, "reply");
   else if (event.kind === "error") say(event.text, "error");
   else if (event.kind === "reminder") {
     show("home");
@@ -166,6 +167,8 @@ function renderOrb() {
   if ($("confirm").open) [mode, title, hint] = ["waiting", "Waiting for you", "Approve or deny"];
   orb.set(mode, state.listening ? state.level : 0);
   $("always").checked = !wake;
+  $("rewrite").checked = state.prefs.PLAN_FIRST === "on";
+  $("rewrite-row").hidden = state.settings.ai !== "local";
   $("home").dataset.activity = mode;
   setText($("orb-title"), title);
   setText($("orb-hint"), hint);

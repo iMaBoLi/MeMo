@@ -47,16 +47,18 @@ SYSTEM_PROMPT = (
 )
 
 PLAN_PROMPT = (
-    "You prepare a request for an assistant that operates a {os} computer. The request comes "
-    "from speech recognition and may contain mistakes. Work out what the user means and "
-    "rewrite it as short numbered steps, in the order to do them. Keep every detail: names, "
-    "numbers, text to type, and every small part of the request. Say which program or window "
-    "each step happens in and how to tell that it worked. Add no step that was not asked for "
-    "or needed. Do not answer the request and do not carry it out. Write only the steps, "
-    "quoting text to type or click exactly. The abilities available are: {tools}."
+    "You rewrite a request for an assistant that operates a {os} computer. The request may "
+    "come from speech recognition or be typed quickly, so it can be short, vague or contain "
+    "mistakes. Work out what the user means and write it out in full detail as numbered "
+    "steps, in the order to do them, one small action per step. Keep every detail: names, "
+    "numbers, text to type, and every part of the request. For each step say which program "
+    "or window it happens in, exactly what to click, press or type, and how to tell that it "
+    "worked. Add nothing the user did not ask for or that is not needed to do it. Do not "
+    "answer the request and do not carry it out. Write only the steps, quoting text to type "
+    "or click exactly. The abilities available are: {tools}."
 )
-PLAN_MIN_WORDS = 4  # shorter requests are clear as they are
-PLAN_TOKENS = 400
+PLAN_MIN_WORDS = 2  # a single word such as "mute" is clear as it is
+PLAN_TOKENS = 900
 
 # Said (or sent by the Continue button) to take up a task that was interrupted.
 RESUME = {"continue", "resume", "carry on", "go on"}
@@ -129,8 +131,10 @@ class Agent:
         sample: watch.Sample = watch.grab,
         observe: Callable[[dict[str, Any]], None] = lambda step: None,
         plan: Callable[[], bool] = lambda: False,  # rewrite the request before acting
+        planned: Callable[[str], None] = lambda steps: None,  # hears the rewritten request
     ) -> None:
         self._plan = plan
+        self._planned = planned
         self._observe = observe
         self.on_text: Callable[[str], None] | None = None  # hears the answer as it is written
         self._reason = ""  # what the model said before the calls it is making
@@ -180,7 +184,7 @@ class Agent:
         return await self._carry_out([{"role": "user", "content": request}])
 
     async def _prepare(self, text: str) -> str:
-        """The request with the model's own analysis of it as steps to follow."""
+        """The request with the model's detailed rewrite of it as steps to follow."""
         if not self._plan() or len(text.split()) < PLAN_MIN_WORDS:
             return text
         names = ", ".join(self._allowed(self._tools))
@@ -196,7 +200,8 @@ class Agent:
         steps = str(reply.get("content") or "").strip()
         if not steps:
             return text
-        return (f"{text}\n\nYour analysis of this request. Carry out every step and check it; "
+        self._planned(steps)
+        return (f"{text}\n\nYour detailed rewrite of this request. Carry out every step and check it; "
                 f"where it differs from the words above, the words above win:\n{steps}")
 
     async def _carry_out(self, turn: list[Message]) -> str:
