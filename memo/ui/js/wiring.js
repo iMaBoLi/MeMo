@@ -82,6 +82,7 @@ $("deny").onclick = () => answer(false);
 $("confirm").oncancel = () => api.answer(confirmId, false);
 $("orb").onclick = () => api.listen(!state.listening);
 $("stop").onclick = () => api.stop();
+$("always").onchange = () => setPreference("WAKE_WORD", $("always").checked ? "off" : "on");
 $("resume").onclick = () => api.resume();
 
 for (const control of document.querySelectorAll("[data-pref]")) {

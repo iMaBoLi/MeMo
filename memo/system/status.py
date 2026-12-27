@@ -121,6 +121,9 @@ class Status:
         elif action == "speak":
             on = controller._prefs.get("SPEAK") == "on"
             controller.set_preference("SPEAK", "off" if on else "on")
+        elif action == "always":
+            on = controller._prefs.get("WAKE_WORD") == "on"
+            controller.set_preference("WAKE_WORD", "off" if on else "on")
         elif action == "theme" and value in ("dark", "light"):
             controller.set_preference("THEME", value)
         elif action == "copy" and value:

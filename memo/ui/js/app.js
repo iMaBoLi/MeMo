@@ -165,6 +165,7 @@ function renderOrb() {
   if (busy) mode = "loading";
   if ($("confirm").open) [mode, title, hint] = ["waiting", "Waiting for you", "Approve or deny"];
   orb.set(mode, state.listening ? state.level : 0);
+  $("always").checked = !wake;
   $("home").dataset.activity = mode;
   setText($("orb-title"), title);
   setText($("orb-hint"), hint);

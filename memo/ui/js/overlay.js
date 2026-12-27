@@ -159,6 +159,7 @@ function render() {
   $("body").hidden = !view.open;
   if (!view.open) return;
   $("speak").classList.toggle("on", view.prefs.SPEAK === "on");
+  $("always").classList.toggle("on", view.prefs.WAKE_WORD !== "on");
   $("resume").hidden = !view.resumable || active;
   for (const button of $("quick").children) button.disabled = view.phase !== "ready";
   renderLive();
@@ -233,6 +234,7 @@ $("approve").onclick = () => act("approve");
 $("deny").onclick = () => act("deny");
 $("start").onclick = () => act("start");
 $("speak").onclick = () => act("speak");
+$("always").onclick = () => act("always");
 $("theme").onclick = () => act("theme", document.body.dataset.theme === "dark" ? "light" : "dark");
 $("new").onclick = () => act("new");
 $("resume").onclick = () => act("resume");

@@ -194,7 +194,7 @@ class Assistant:
         if not audio and item in self.queued():
             return  # the same typed command already waits: once is what was meant
         if self._queue.full():
-            if not (audio is True and self._names):  # background talk is dropped silently
+            if audio is not True:  # overheard talk is dropped silently
                 self._emit("error", text="Too many commands are waiting. Wait, or press Stop.")
             return
         self._queue.put_nowait((item, audio))
