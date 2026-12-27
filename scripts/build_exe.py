@@ -19,15 +19,17 @@ PROGRAM = "MeMo.exe"  # on Linux too, where it is a Linux program with that name
 # A folder rather than one file: a one-file program unpacks itself into the temp
 # folder on every start, which is slower and leaves files elsewhere.
 OPTIONS = [
+    # No "--clean": PyInstaller's cache makes the next builds much faster.
     "--noconfirm",
-    "--clean",
+    "--noupx",
     "--onedir",
     "--windowed",
     "--name=MeMo",
     f"--add-data=memo/ui{os.pathsep}memo/ui",
-    "--collect-all=faster_whisper",
-    "--collect-all=ctranslate2",
-    "--collect-all=onnxruntime",
+    # Only what is loaded by path: collecting everything also analyses parts never used.
+    "--collect-data=faster_whisper",
+    "--collect-binaries=ctranslate2",
+    "--collect-binaries=onnxruntime",
 ]
 # Parts that are never used, left out to make the program smaller.
 UNUSED = (
@@ -81,10 +83,10 @@ def prune(folder: Path) -> None:
 
 
 def install(folder: Path, target: Path = TARGET) -> None:
-    """Copy the program into place without touching models or settings."""
+    """Move the program into place without touching models or settings."""
     target.mkdir(parents=True, exist_ok=True)
     shutil.rmtree(target / "_internal", ignore_errors=True)
-    shutil.copytree(folder / "_internal", target / "_internal", symlinks=True)
+    shutil.move(folder / "_internal", target / "_internal")  # a rename, not a copy
     shutil.copy2(folder / PROGRAM, target / PROGRAM)
     (target / "MeMo").unlink(missing_ok=True)  # the Linux program of an earlier build
 

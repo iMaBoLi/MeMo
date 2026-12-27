@@ -2,17 +2,30 @@
 
 The version number lives in `memo/__init__.py` and `pyproject.toml`.
 
-## Unreleased
+## 1.4.3 — 2026-12-27
+
+### Added
+- An "Always answer" switch under the microphone, so the name is not needed.
+- Separate tabs for speech-to-text and command models, any model can be added by hand, and
+  many more models are listed.
+- Live processor, memory and graphics usage, with the command model's name, on the main page.
+
+### Changed
+- The floating panel is part of the app and appears only while the window is in the background.
+- The Access page is one choice for how much MeMo asks and a switch per ability.
+- Building is faster, above all the second time.
+
+### Fixed
+- The floating panel's clipped buttons and broken frame.
+- The first start has two steps: models and microphone.
+- Replies are read aloud with an English voice; the recommended speech model is English.
+- Persian text in prompts and the conversation is shown right to left.
 
 ### Removed
 - Persian and every other language: MeMo is English only. The window translation, the
-  right-to-left layout, the Vazirmatn font, Persian commands and dates, and the speech
+  right-to-left layout of the window, the Vazirmatn font, Persian commands and dates, and the speech
   models for other languages are gone.
 - Persian words are no longer recognised as risky buttons on the screen.
-
-### Changed
-- The first start has two steps: models and microphone.
-- Replies are read aloud with an English voice; the recommended speech model is English.
 
 ## 1.4.1 — 2026-12-27
 

@@ -1,4 +1,4 @@
-# MeMo 1.4.1
+# MeMo 1.4.3
 
 MeMo is a voice assistant for your computer. It speaks and understands English only. Call its name and say what you want: it opens
 programs, finds files, sets reminders and, when needed, uses the mouse and keyboard. The models

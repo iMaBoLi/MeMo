@@ -57,12 +57,11 @@ step_uv() {
 }
 
 step_libraries() {
-    uv python install 3.12
-    uv sync --python 3.12
+    uv sync --frozen --python 3.12
 }
 
 step_program() {
-    uv run --with pyinstaller python scripts/build_exe.py
+    uv run --frozen --with pyinstaller python scripts/build_exe.py
     # A menu entry with the icon; copy it to ~/.local/share/applications to see MeMo in the menu.
     cat > dist/MeMo/MeMo.desktop <<ENTRY
 [Desktop Entry]
