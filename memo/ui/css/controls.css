@@ -72,10 +72,6 @@ kbd { font: var(--small) var(--font); color: var(--muted); border: 1px solid var
 .segmented button { border-color: transparent; background: none; padding: 2px var(--s3);
   border-radius: 99px; color: var(--muted); }
 .segmented button.active { background: var(--raised); color: var(--text); }
-.segmented button.active.always { color: var(--accent); }
-.segmented button.active.normal { color: var(--ok); }
-.segmented button.active.ask { color: var(--warn); }
-.segmented button.active.off { color: var(--danger); }
 
 dialog { width: min(460px, 92vw); border: 1px solid var(--line); border-radius: var(--radius);
   padding: var(--s5); color: var(--text); background: var(--solid); box-shadow: var(--shadow); }

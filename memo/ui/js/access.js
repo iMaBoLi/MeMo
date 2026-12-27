@@ -1,56 +1,46 @@
 "use strict";
 
-// What MeMo may do without asking.
+// What MeMo may use, and how much it asks first.
 
-const LEVELS = [["always", "Do without asking"], ["normal", "Normal"], ["ask", "Ask"],
-  ["off", "Off"]];
-let accessGroups = [];
-
-async function setPermission(groups, level) {
-  for (const group of groups) await api.set_permission(group, level);
-  showPermissions();
-}
-
-function permissionRow(group) {
-  const row = element("div", "", `card permission ${group.level}`);
-  const label = element("div", "", "grow");
-  label.append(element("b", t(group.title)), element("small", t(group.description)));
-  const choice = element("div", "", "segmented wrap");
-  for (const [level, text] of LEVELS) {
-    const button = element("button", t(text), group.level === level ? `active ${level}` : "");
-    button.setAttribute("aria-pressed", String(group.level === level));
-    button.onclick = () => setPermission([group.id], level);
-    choice.append(button);
-  }
-  row.append(label, choice);
+function accessRow(group, never) {
+  const row = element("label", "", "row");
+  const label = element("span", group.title);
+  if (group.level === "ask") label.append(element("span", "Always asks", "chip"));
+  if (group.level === "always" && !never) label.append(element("span", "Never asks", "chip bad"));
+  label.append(element("small", group.description));
+  const toggle = element("input", "", "switch");
+  toggle.type = "checkbox";
+  toggle.checked = group.level !== "off";
+  toggle.onchange = async () => {
+    await api.set_permission(group.id, toggle.checked ? (never ? "always" : "normal") : "off");
+    showPermissions();
+  };
+  row.append(label, toggle);
   return row;
 }
 
-function drawPermissions() {
-  const wanted = $("access-search").value.trim().toLowerCase();
-  const rows = accessGroups.filter((group) => !wanted
-    || `${group.title} ${group.description} ${t(group.title)} ${t(group.description)}`
-      .toLowerCase().includes(wanted)).map(permissionRow);
-  $("permissions").replaceChildren(...rows);
-}
-
 async function showPermissions() {
-  accessGroups = (await api.permissions()) || [];
-  drawPermissions();
-  const count = (level) => accessGroups.filter((group) => group.level === level).length;
-  $("access-summary").textContent = t(
-    "{always} without asking · {normal} normal · {ask} ask first · {off} off",
-    { always: count("always"), normal: count("normal"), ask: count("ask"), off: count("off") });
-  for (const button of document.querySelectorAll("[data-all]")) {
-    button.onclick = () => {
-      const level = button.dataset.all;
-      if (level === "always" && !confirm(t(
-        "Let MeMo do everything without asking, including deleting files and shutting down?"))) {
-        return;
-      }
-      setPermission(accessGroups.map((group) => group.id), level);
-    };
+  const groups = (await api.permissions()) || [];
+  const enabled = groups.filter((group) => group.level !== "off");
+  const never = enabled.length > 0 && enabled.every((group) => group.level === "always");
+  const mode = never ? "never" : state.prefs.ASK;
+  for (const button of document.querySelectorAll("[data-mode]")) {
+    button.classList.toggle("active", button.dataset.mode === mode);
+    button.setAttribute("aria-checked", String(button.dataset.mode === mode));
   }
+  $("permissions").replaceChildren(...groups.map((group) => accessRow(group, never)));
+  showPreferences();
 }
 
-$("access-search").oninput = drawPermissions;
+for (const button of document.querySelectorAll("[data-mode]")) {
+  button.onclick = async () => {
+    const mode = button.dataset.mode;
+    if (mode === "never" && !(await ask(
+      "Let MeMo do everything without asking, including deleting files and shutting down?"))) {
+      return;
+    }
+    await api.set_access_mode(mode);
+    if (mode !== "never") state.prefs.ASK = mode;
+    showPermissions();
+  };
+}

@@ -248,22 +248,26 @@
 
     <section id="view-permissions" class="view" hidden>
       <div class="page">
-        <p class="muted">Choose what MeMo may do. “Do without asking” runs even risky actions at once, so use it only for what you trust.</p>
+        <h2>How much should MeMo ask?</h2>
+        <div id="access-modes" class="modes" role="radiogroup" aria-label="How much should MeMo ask">
+          <button data-mode="every" role="radio"><b>Ask every step</b><small>Every click, key press and risky action waits for you.</small></button>
+          <button data-mode="screen" role="radio"><b>Recommended</b><small>Asks before risky actions and critical steps on screen.</small></button>
+          <button data-mode="critical" role="radio"><b>Critical only</b><small>Asks only before things like deleting or shutting down.</small></button>
+          <button data-mode="never" role="radio"><b>Never ask</b><small>Does everything at once, including deleting and shutting down.</small></button>
+        </div>
         <div class="card group">
-          <h2>Confirmations</h2>
-          <label class="row"><span>Ask before<small>Groups set to “Ask every time” always ask. Mouse to the top left corner of a screen stops.</small></span>
-            <select data-pref="ASK"><option value="every">Every risky step</option><option value="screen">Critical steps on screen, and risky actions</option><option value="critical">Critical actions only</option></select>
+          <h2>What MeMo can use</h2>
+          <div id="permissions"></div>
+        </div>
+        <div class="card group">
+          <h2>When it asks</h2>
+          <label class="row"><span>Approve critical actions<small>Mouse to the top left corner of a screen always stops.</small></span>
+            <select data-pref="CRITICAL_CONFIRM"><option value="voice">Click, or say «confirm»</option><option value="click">Click only</option></select>
+          </label>
+          <label class="row">Wait for my approval
+            <select data-pref="CONFIRM_SECONDS"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
           </label>
         </div>
-        <div class="toolbar">
-          <button data-all="always">Never ask</button>
-          <button data-all="normal">All normal</button>
-          <button data-all="ask">Always ask</button>
-          <button data-all="off" class="danger">Turn all off</button>
-        </div>
-        <input id="access-search" type="search" placeholder="Search actions" autocomplete="off">
-        <p id="access-summary" class="muted"></p>
-        <div id="permissions" class="access"></div>
       </div>
     </section>
 
@@ -311,9 +315,6 @@
 
         <div class="card group" data-category="general">
           <h2>General</h2>
-          <label class="row"><span>Critical actions<small>Shutting down, deleting, typing, running programs</small></span>
-            <select data-pref="CRITICAL_CONFIRM"><option value="voice">Click, or say «confirm»</option><option value="click">Click only</option></select>
-          </label>
           <label class="row"><span>Floating panel<small>Appears above other programs while MeMo’s window is minimized or in the background</small></span><input type="checkbox" class="switch" data-pref="STATUS_BAR"></label>
           <label class="row windows-only"><span>Keep running when closed<small>Stays next to the clock</small></span><input type="checkbox" class="switch" data-pref="CLOSE_TO_TRAY"></label>
           <label class="row windows-only">Start with Windows<input type="checkbox" class="switch" data-pref="AUTOSTART"></label>
@@ -346,9 +347,6 @@
           <label class="row"><span>Push to talk<small>Hold this shortcut and speak. Empty turns it off.</small></span><input data-pref="PUSH_TO_TALK" dir="ltr" autocomplete="off"></label>
           <label class="row"><span>Small window shortcut<small>Opens or closes the floating window. Empty turns it off.</small></span><input data-pref="MINI_KEY" dir="ltr" autocomplete="off"></label>
           <label class="row"><span>Monitor<small>The screen MeMo looks at and works on. It can move to another when a task needs it.</small></span><select data-pref="MONITOR" id="monitors"><option value="1">Monitor 1</option></select></label>
-          <label class="row">Wait for my approval
-            <select data-pref="CONFIRM_SECONDS"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
-          </label>
           <label class="row"><span>Analyze each request first<small>The command model rewrites it as steps before acting. More complete, a little slower.</small></span><input type="checkbox" class="switch" data-pref="PLAN_FIRST"></label>
           <label class="row"><span>Free memory when idle<small>The next command then waits for the model to load. Applies after a restart.</small></span>
             <select data-pref="IDLE_UNLOAD"><option value="0">Never (fastest)</option><option value="5">After 5 minutes</option><option value="15">After 15 minutes</option><option value="60">After 1 hour</option></select>

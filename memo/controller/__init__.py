@@ -158,6 +158,20 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         config.write({**config.read_saved(), permissions.key(group): level})
         self._levels = permissions.load()
 
+    def set_access_mode(self, mode: str) -> None:
+        """One choice for how much to ask; groups that are switched off stay off."""
+        if mode != "never" and not preferences.valid("ASK", mode):
+            return
+        level = "always" if mode == "never" else "normal"
+        saved = config.read_saved()
+        for group, current in self._levels.items():
+            if current != "off":
+                saved[permissions.key(group)] = level
+        if mode != "never":
+            saved["ASK"] = mode
+        config.write(saved)
+        self._prefs, self._levels = preferences.load(), permissions.load()
+
     def environment(self) -> dict[str, Any]:
         """What the settings screen needs to know about this computer."""
         try:
@@ -306,7 +320,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             self._set_hotkeys()
 
     def _allowed(self, tools: dict) -> dict:
-        # Before the permissions, so that "Ask every time" on the Access page still asks.
+        # Before the permissions, so that a group set to "ask" still asks.
         tools = control.ask_before(tools, self._prefs["ASK"])
         return permissions.apply(tools, self._levels)
 
