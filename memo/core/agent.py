@@ -18,7 +18,6 @@ from memo.tools.process import current_os
 
 log = logging.getLogger(__name__)
 
-MAX_PAUSE = 5.0  # seconds: the longest wait kept between two recorded steps
 MAX_STEPS = 40  # operating a screen takes many small steps
 MAX_SAME_FAILURES = 3  # then the model is told to try another way
 # Sizes are in tokens, guessed from the number of characters.
@@ -201,7 +200,7 @@ class Agent:
         """Carry out one spoken request and return the reply."""
         if not (self._paused and _asks_to_resume(text) and self._tape is not None):
             self._tape, self._tape_title, self._tape_private = [], text, False
-            self._tape_end = 0.0
+        self._tape_end = 0.0  # the time a task stood interrupted is not part of it
         self._interrupted = False
         reply = await self._respond(text)
         if self._tape and not self._interrupted:
@@ -245,6 +244,7 @@ class Agent:
                 await asyncio.sleep(max(0.0, wait))
                 last = None if at is None else (time.monotonic(), float(at))
                 desktop.GAPS.set(tuple(step.get("gaps") or ()))
+                control.HELD.set(float(step.get("held") or 0))
                 control.check_takeover()
                 function = {"name": step["tool"], "arguments": json.dumps(step["args"])}
                 ok, _ = await self._execute(function)
@@ -254,6 +254,7 @@ class Agent:
             return "Stopped."
         finally:
             desktop.GAPS.set(())
+            control.HELD.set(0.0)
         return "Replayed."
 
     def _keep_step(self, name: str, args: Any, started: float) -> None:
@@ -261,7 +262,7 @@ class Agent:
             return
         if name == "look_at_screen" and "monitor" not in args:
             return  # only the model needs to look
-        pause = min(MAX_PAUSE, started - self._tape_end) if self._tape_end else 0
+        pause = started - self._tape_end if self._tape_end else 0  # exactly as long as it was
         self._tape_private = self._tape_private or redact(args) != args
         self._tape.append({"tool": name, "args": args, "pause": round(max(0, pause), 2)})
         self._tape_end = time.monotonic()

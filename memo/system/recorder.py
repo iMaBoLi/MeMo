@@ -26,6 +26,7 @@ EVERY = 0.25  # seconds between two looks at the screen
 SIDE = 960  # pictures kept for the model
 DRAG = 12  # pixels the pointer moves before a click counts as a drag
 DOUBLE = 0.4  # seconds between the two halves of a double click
+LONG = 0.3  # a button held longer than this is held as long again when replayed
 PICTURES = 4  # how many the model is shown: its memory is small
 # pynput names a key by its side; the tools do not care which one it was.
 _MODIFIERS = {
@@ -127,6 +128,7 @@ class Recorder:
             if name == "left" and max(abs(x - from_x), abs(y - from_y)) > DRAG:
                 self._add("drag", {"x": start[0], "y": start[1], "to_x": end[0],
                                    "to_y": end[1], "target": "recorded drag"}, picture, pressed_at)
+                self._hold(time.monotonic() - pressed_at)
                 return
             last = self.steps[-1] if self.steps else None
             if (last and last["tool"] == "click" and time.monotonic() - self._clicked < DOUBLE
@@ -140,7 +142,13 @@ class Recorder:
                 if name != "left":
                     args["button"] = name
                 self._add("click", args, picture, pressed_at)
+                if time.monotonic() - pressed_at >= LONG:
+                    self._hold(time.monotonic() - pressed_at)
             self._clicked = time.monotonic()
+
+    def _hold(self, seconds: float) -> None:
+        if self.steps:
+            self.steps[-1]["held"] = round(seconds, 3)
 
     def _on_scroll(self, x, y, dx, dy) -> None:
         point = self._grid(int(x), int(y))
@@ -250,11 +258,32 @@ def describe(step: dict[str, Any]) -> str:
     return f"Press {'+'.join(args.get('keys', []))}"
 
 
+def waits(steps: list[dict[str, Any]]) -> list[float]:
+    """The seconds waited before each step."""
+    found, last = [], 0.0
+    for step in steps:
+        at = step.get("at")
+        found.append(max(0.0, at - last) if at is not None else float(step.get("pause") or 0))
+        last = at if at is not None else last
+    return found
+
+
+def timed(steps: list[dict[str, Any]]) -> list[str]:
+    """Each step in words, after the time waited before it."""
+    found = []
+    for step, wait in zip(steps, waits(steps), strict=True):
+        held = f" (held {step['held']:.1f} s)" if step.get("held") else ""
+        before = f"after {wait:.1f} s: " if wait >= 0.1 else ""
+        found.append(f"{before}{describe(step)}{held}")
+    return found
+
+
 def instructions(title: str, steps: list[dict[str, Any]]) -> str:
-    numbered = "\n".join(f"{n}. {describe(step)}" for n, step in enumerate(steps, 1))
+    numbered = "\n".join(f"{n}. {line}" for n, line in enumerate(timed(steps), 1))
     return (
         "I showed you a task by doing it myself while you watched. Do exactly the same now: "
         "every step below, one at a time, in this order, adding and skipping nothing. "
+        "Where a step says to do it after some seconds, wait that long first. "
         "Positions are on your 0 to 1000 grid. If the screen differs from the pictures, "
         "act on the same thing where it is now, and check the screen after each step.\n"
         f"Task: {title}\n{numbered}"

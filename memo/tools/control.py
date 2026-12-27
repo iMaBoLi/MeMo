@@ -7,6 +7,7 @@ Pushing the mouse into the top left corner of a monitor stops MeMo.
 
 import asyncio
 import base64
+import contextvars
 import io
 import re
 import subprocess
@@ -22,6 +23,8 @@ from memo.tools.base import Args, Risk, Tool, ToolError, obj
 from memo.tools.process import current_os
 
 GRID = 1000
+# While a recording plays: how long the mouse button stays down, in seconds.
+HELD: contextvars.ContextVar[float] = contextvars.ContextVar("held", default=0.0)
 MAX_SIDE = 1280  # larger pictures only make the model slower
 CORNER = 5  # pixels
 FRESH = 0.12  # seconds: a picture just taken is used again instead of taking another
@@ -314,27 +317,48 @@ def ask_before(tools: dict[str, Tool], mode: str) -> dict[str, Tool]:
     }
 
 
-def _mouse(action: str, points: list[tuple[int, int]], button: str, count: int) -> None:
+def _mouse(action: str, points: list[tuple[int, int]], button: str, count: int,
+           held: float = 0.0) -> None:
     if current_os() == "linux":
         number = {"left": "1", "middle": "2", "right": "3"}[button]
         _xdotool("mousemove", *map(str, points[0]))
-        if action == "click":
-            _xdotool("click", "--repeat", str(count), number)
-        else:
+        if action == "drag":
             _xdotool("mousedown", number)
-            _xdotool("mousemove", *map(str, points[1]))
+            for point in _path(points, held):
+                _xdotool("mousemove", *map(str, point))
             _xdotool("mouseup", number)
+        elif held:
+            _xdotool("mousedown", number)
+            time.sleep(held)
+            _xdotool("mouseup", number)
+        else:
+            _xdotool("click", "--repeat", str(count), number)
         return
     from pynput.mouse import Button, Controller
 
     mouse = Controller()
     mouse.position = points[0]
-    if action == "click":
-        mouse.click(getattr(Button, button), count)
-    else:
+    if action == "drag":
         mouse.press(Button.left)
-        mouse.position = points[1]
+        for point in _path(points, held):
+            mouse.position = point
         mouse.release(Button.left)
+    elif held:
+        mouse.press(getattr(Button, button))
+        time.sleep(held)
+        mouse.release(getattr(Button, button))
+    else:
+        mouse.click(getattr(Button, button), count)
+
+
+def _path(points: list[tuple[int, int]], seconds: float):
+    """The points of a drag, spread over the time it took; only the end when not timed."""
+    (x, y), (to_x, to_y) = points
+    moves = max(1, round(seconds * 60))
+    for move in range(1, moves + 1):
+        if seconds:
+            time.sleep(seconds / moves)
+        yield round(x + (to_x - x) * move / moves), round(y + (to_y - y) * move / moves)
 
 
 def _wheel(point: tuple[int, int], notches: int) -> None:
@@ -385,7 +409,7 @@ async def click(args: Args) -> str:
     point = pixel(args["x"], args["y"], monitor)
     point = await asyncio.to_thread(snapped, point, str(args["target"]), monitor)
     button = args.get("button", "left")
-    await _act(_mouse, "click", [point], button, 2 if args.get("double") else 1)
+    await _act(_mouse, "click", [point], button, 2 if args.get("double") else 1, HELD.get())
     return f"Clicked {args['target']}."
 
 
@@ -413,7 +437,7 @@ async def drag(args: Args) -> str:
         pixel(args["x"], args["y"], monitor),
         pixel(args["to_x"], args["to_y"], monitor),
     ]
-    await _act(_mouse, "drag", points, "left", 1)
+    await _act(_mouse, "drag", points, "left", 1, HELD.get())
     return f"Dragged {args['target']}."
 
 

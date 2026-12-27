@@ -5,6 +5,7 @@ The version number lives in `memo/__init__.py` and `pyproject.toml`.
 ## Unreleased
 
 - No more white box round the floating panel: its window has no shadow frame and it is always dark.
+- Recorded tasks keep every stop between actions, however long, and how long the mouse was held.
 - Record button on the floating panel. Recording and replaying hide all of MeMo and count 3, 2, 1.
 - Recordings keep the exact time between actions and the typing rhythm.
 - New "Recorded tasks" list on the home page with a play button.

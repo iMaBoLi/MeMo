@@ -156,7 +156,7 @@ class DataMixin:
         demo.stop()
         self._leave_quiet()
         self._shown_demo = demo
-        self._emit("demonstrated", steps=[recorder.describe(step) for step in demo.steps])
+        self._emit("demonstrated", steps=recorder.timed(demo.steps))
         self.on_attention()
 
     def finish_demo(self, title: str, removed: list[int], action: str) -> str:
