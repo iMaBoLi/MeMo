@@ -172,6 +172,11 @@
 #log .tools { display: flex; justify-content: flex-end; gap: var(--s1); height: 0; overflow: hidden;
   opacity: 0; user-select: none; }
 #log li:hover .tools, #log li:focus-within .tools { height: auto; overflow: visible; opacity: 1; }
+/* The buttons carry their own colors: on a bright bubble the theme's would not be readable. */
+#log .tools button { color: var(--muted); background: var(--solid); border-color: var(--line); }
+#log .tools button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+#log li.you .tools button { color: var(--on-accent); background: #00000033; border-color: #ffffff59; }
+#log li.you .tools button:hover:not(:disabled) { color: #161a2e; background: #fff; border-color: #fff; }
 #empty { margin: auto; display: flex; flex-direction: column; gap: var(--s3); text-align: center; }
 #empty h3 { font-size: 20px; }
 #log:not(:empty) + #empty { display: none; }
