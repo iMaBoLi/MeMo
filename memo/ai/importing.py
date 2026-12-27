@@ -1,8 +1,9 @@
 """Use model files the user downloaded themselves (browser, another computer, a USB stick).
 
-A file belongs to a supported model when it has the exact size of the pinned version
-and, for small files, also the same name.
-Any other GGUF command model becomes a model of the user's own.
+Files of a model MeMo is waiting for (the chosen ones, at first start) complete that
+model. Everything else becomes a new model of the user's own, even when a listed one
+has the same name. A file belongs to a listed model when it has the exact size of the
+pinned version and, for small files, also the same name.
 """
 
 import os
@@ -52,11 +53,11 @@ def _walk(paths: Iterable[Path]) -> list[tuple[Path, int]]:
     return seen
 
 
-def find(paths: Iterable[Path], data_dir: Path) -> list[Found]:
-    """Which supported models have files among these that MeMo does not have yet."""
+def find(paths: Iterable[Path], data_dir: Path, wanted: Iterable[str] = ()) -> list[Found]:
+    """The models among these files. `wanted` are the ids of the models MeMo is waiting for."""
     candidates = _walk(paths)
     found = []
-    for model in CATALOG.values():
+    for model in [CATALOG[key] for key in wanted if key in CATALOG]:
         missing = model.missing(data_dir)
         matches = {}
         for name, size in missing:
@@ -69,7 +70,7 @@ def find(paths: Iterable[Path], data_dir: Path) -> list[Found]:
         have_main = (model.folder(data_dir) / main).is_file()
         if matches and (main in matches or have_main):
             found.append(Found(model, tuple((path, name) for name, path in matches.items())))
-    return found + _own(candidates, found, data_dir)
+    return found + _own(candidates, found)
 
 
 def _sees(weights: Path, alone: bool, candidates: list[tuple[Path, int]]):
@@ -94,14 +95,10 @@ def _sees(weights: Path, alone: bool, candidates: list[tuple[Path, int]]):
     return chosen[0] if alone and len(chosen) == 1 else None
 
 
-def _own(candidates: list[tuple[Path, int]], found: list[Found], data_dir: Path) -> list[Found]:
-    """The command and speech models among these files that MeMo does not know."""
+def _own(candidates: list[tuple[Path, int]], found: list[Found]) -> list[Found]:
+    """The command and speech models among these files, each as a new model."""
     taken = {source for item in found for source, _ in item.files}
-    known = set()  # (name, size) of files MeMo has, or knows as part of a listed model
-    for model in CATALOG.values():
-        for name, size in model.files:
-            if not model.custom or (model.folder(data_dir) / name).is_file():
-                known.add((name, size))
+    known = set()  # (name, size) already listed from this selection
     sizes = dict(candidates)
     new = []
     for path, size in candidates:
@@ -113,7 +110,7 @@ def _own(candidates: list[tuple[Path, int]], found: list[Found], data_dir: Path)
 
     def add(kind: str, name: str, sources: list[tuple[Path, int]]) -> None:
         entry, model = custom_models.local(
-            kind, name, [(p.name, s) for p, s in sources], {item.model.id for item in own})
+            kind, name, [(p.name, s) for p, s in sources], [item.model for item in own])
         own.append(Found(model, tuple((p, p.name) for p, _ in sources), entry))
 
     for path, size in new:
@@ -170,19 +167,7 @@ def install(found: Found, data_dir: Path, progress: Callable[[int], None]) -> No
                 f"read. ({error.strerror})") from error
 
 
-def why_nothing(paths: Iterable[Path], data_dir: Path) -> str:
-    """Why `find` found nothing among these, in words for the user."""
-    candidates = _walk(paths)
-    for model in CATALOG.values():
-        main, size = max(model.files, key=lambda item: item[1])
-        have = (model.folder(data_dir) / main).is_file()
-        for path, length in candidates:
-            # Every speech model calls its main file model.bin, so only the size tells.
-            named = path.name == main and main != "model.bin"
-            right = length == size
-            if have and right and (named or size > LARGE):
-                return f"{model.title} is already in MeMo."
-    return (
-        "No usable model was found there. Choose a GGUF command model, "
-        "or the folder of a faster-whisper speech model."
-    )
+NOTHING = (
+    "No usable model was found there. Choose a GGUF command model, "
+    "or the folder of a faster-whisper speech model."
+)

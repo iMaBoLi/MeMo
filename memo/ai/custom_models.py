@@ -159,22 +159,44 @@ def runs_commands(path: Path) -> bool:
     return architecture(path) not in ("", *_NOT_COMMANDS)
 
 
-def local(kind: str, name: str, files: list[tuple[str, int]], taken: set[str]
+def _id(entry: dict) -> str:
+    number = entry.get("number", 1)
+    return f"custom:{entry.get('repo')}" + (f"#{number}" if number != 1 else "")
+
+
+def _plain(title: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", title.lower())
+
+
+def _new(entry: dict, pending: list[Model]) -> tuple[dict, Model]:
+    """Give the entry an id and a title that no listed model has, built-in ones included."""
+    others = [*CATALOG.values(), *pending]
+    ids, titles = {m.id for m in others}, {_plain(m.title) for m in others}
+    number = 1
+    while _id({**entry, "number": number}) in ids:
+        number += 1
+    entry = {**entry, "number": number}
+    base = _model(entry).title
+    title, copy = base, 1
+    while _plain(title) in titles:
+        copy += 1
+        title = f"{base} ({copy})"
+    entry["title"] = title
+    return entry, _model(entry)
+
+
+def local(kind: str, name: str, files: list[tuple[str, int]], pending: list[Model]
           ) -> tuple[dict, Model]:
     """The list entry for a model from the user's own files."""
     name = re.sub(r"[^\w.-]+", "-", name).strip("-._") or "model"
     if not re.match(r"[A-Za-z0-9]", name):
         name = f"model-{name}"
-    repo, number = LOCAL + name, 1
-    while f"custom:{repo}" in CATALOG or f"custom:{repo}" in taken:  # same name, other file
-        number += 1
-        repo = f"{LOCAL}{name}-{number}"
-    entry = {"repo": repo, "revision": "0" * 40, "kind": kind, "files": files}
-    return entry, _model(entry)
+    entry = {"repo": LOCAL + name, "revision": "0" * 40, "kind": kind, "files": files}
+    return _new(entry, pending)
 
 
 def remember(path: Path, entry: dict) -> None:
-    _write(path, [*(e for e in _read(path) if e.get("repo") != entry["repo"]), entry])
+    _write(path, [*(e for e in _read(path) if _id(e) != _id(entry)), entry])
     load(path)
 
 
@@ -191,9 +213,9 @@ def _model(entry: dict) -> Model:
     total = sum(size for _, size in files)
     sees = "" if any("mmproj" in n.lower() for n, _ in files) else "; cannot look at the screen"
     return Model(
-        f"custom:{repo}",
+        _id(entry),
         "llm" if kind == "llm" else "stt",
-        repo.split("/")[1].removesuffix("-GGUF"),
+        str(entry.get("title") or repo.split("/")[1].removesuffix("-GGUF")),
         repo,
         revision,
         files,
@@ -241,7 +263,10 @@ def load(path: Path) -> None:
 
 
 def add(path: Path, text: str, kind: str) -> Model:
-    """Look the repository up and remember its model. Nothing is downloaded yet."""
+    """Look the repository up and remember its model. Nothing is downloaded yet.
+
+    It is always added as a new model, even beside one with the same name.
+    """
     repo, wanted = parse(text)
     try:
         response = httpx.get(
@@ -256,14 +281,13 @@ def add(path: Path, text: str, kind: str) -> Model:
         files = {item["rfilename"]: item["size"] for item in data["siblings"] if item.get("size")}
         chosen = _pick(kind, files, wanted)
         entry = {"repo": repo, "revision": data["sha"], "kind": kind, "files": chosen}
-        model = _model(entry)
+        entry, model = _new(entry, [])
     except (httpx.HTTPError, KeyError, TypeError, ValueError) as error:
         raise ModelProblem("Could not read that model. Check your internet (or VPN) and try again.") from error
-    _write(path, [*(e for e in _read(path) if e.get("repo") != repo), entry])
-    load(path)
+    remember(path, entry)
     return model
 
 
 def remove(path: Path, model_id: str) -> None:
-    _write(path, [e for e in _read(path) if f"custom:{e.get('repo')}" != model_id])
+    _write(path, [e for e in _read(path) if _id(e) != model_id])
     load(path)

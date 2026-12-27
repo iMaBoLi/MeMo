@@ -28,7 +28,10 @@ class Model:
 
     def folder(self, data_dir: Path) -> Path:
         # The user's own models keep the owner's name, so they never collide.
-        name = self.repo.replace("/", "--") if self.custom else self.repo.split("/")[1]
+        if self.custom:  # from the id, so that adding one repository twice stays apart
+            name = self.id.removeprefix("custom:").replace("/", "--").replace("#", "--")
+        else:
+            name = self.repo.split("/")[1]
         return data_dir / "models" / name
 
     def url(self, name: str) -> str:

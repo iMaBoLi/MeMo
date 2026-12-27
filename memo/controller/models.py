@@ -176,9 +176,10 @@ class ModelsMixin:
     def _bring_in(self, paths: list[Path]) -> None:
         data_dir = load_settings().data_dir
         try:
-            found = importing.find(paths, data_dir)
+            waiting = [m.id for m in wanted_models(load_settings()) if m.missing(data_dir)]
+            found = importing.find(paths, data_dir, waiting)
             if not found:
-                self._emit("imported", ok=False, text=importing.why_nothing(paths, data_dir))
+                self._emit("imported", ok=False, text=importing.NOTHING)
                 return
             total = sum(item.size for item in found)
             self._import = (0, total)
