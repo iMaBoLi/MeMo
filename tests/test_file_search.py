@@ -29,18 +29,18 @@ def run(tool, **args):
 
 
 def test_names_can_be_filtered_by_type_age_and_folder():
-    assert "old.md" in run(files.search_files, type="md")
-    assert run(files.search_files, type=".md", days=7) == "No matching files."
-    assert "old.md" not in run(files.search_files, query="l", folder="Docs")
+    assert "old.md" in run(files.find_files, type="md")
+    assert run(files.find_files, type=".md", days=7) == "No matching files."
+    assert "old.md" not in run(files.find_files, query="l", folder="Docs")
     with pytest.raises(ToolError):
-        run(files.search_files, query="  ")
+        run(files.find_files, query="  ")
 
 
 def test_contents_are_searched_in_text_and_word_files_but_not_hidden_ones():
-    found = run(files.search_contents, query="budget")
+    found = run(files.find_files, contents=True, query="budget")
     assert "letter.docx (line 1): Budget & costs" in found
     assert "old.md" in found and ".secret" not in found
-    assert "plan.txt (line 2)" in run(files.search_contents, query="بودجه")
+    assert "plan.txt (line 2)" in run(files.find_files, contents=True, query="بودجه")
 
 
 def test_word_documents_can_be_read():
@@ -49,4 +49,4 @@ def test_word_documents_can_be_read():
 
 def test_searching_outside_the_home_folder_is_refused():
     with pytest.raises(ToolError):
-        run(files.search_contents, query="x", folder="..")
+        run(files.find_files, contents=True, query="x", folder="..")

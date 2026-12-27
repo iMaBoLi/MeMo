@@ -17,15 +17,15 @@ def test_every_tool_belongs_to_a_group(tmp_path):
     added = [*Memory(tmp_path / "m").tools(), *note_tools(tmp_path / "n")]
     added += [*Reminders(tmp_path / "r").tools(), screenshot_tool(tmp_path)]
     added += Tasks(tmp_path / "t").tools()
-    names = {*all_tools(), "see_screen", *(tool.name for tool in added)}
+    names = {*all_tools(), *(tool.name for tool in added)}
     assert names == {tool for group in permissions.GROUPS for tool in group.tools}
 
 
 def test_off_removes_and_ask_raises_but_never_lowers():
-    tools = permissions.apply(all_tools(), levels(command="off", web="ask", power="ask"))
+    tools = permissions.apply(all_tools(), levels(command="off", apps="ask"))
     assert "run_command" not in tools
-    assert tools["open_url"].risk_for({"url": "https://a.b"}) == Risk.MEDIUM
-    assert tools["power"].risk_for({"action": "shutdown"}) == Risk.HIGH
+    assert tools["open"].risk_for({"target": "https://a.b"}) == Risk.MEDIUM
+    assert tools["system"].risk_for({"action": "shutdown"}) == Risk.HIGH
 
 
 def test_do_not_ask_keeps_asking_only_for_critical_actions(monkeypatch):
@@ -40,8 +40,8 @@ def test_do_not_ask_keeps_asking_only_for_critical_actions(monkeypatch):
 
     tools = {name: tool(name, level) for name, level in (
         ("open_app", Risk.HIGH), ("click", Risk.MEDIUM), ("type_text", Risk.HIGH),
-        ("write_file", Risk.MEDIUM), ("trash_file", Risk.HIGH), ("power", Risk.HIGH))}
-    found = control.only_critical(tools, True)
+        ("write_file", Risk.MEDIUM), ("change_file", Risk.HIGH), ("system", Risk.HIGH))}
+    found = control.ask_before(tools, "critical")
 
     def asks(tool_name, **args):
         return found[tool_name].risk_for(args) >= Risk.MEDIUM
@@ -51,4 +51,4 @@ def test_do_not_ask_keeps_asking_only_for_critical_actions(monkeypatch):
     assert not asks("click", target="Next") and asks("click", target="Delete")
     assert not asks("type_text", text="hello") and asks("type_text", text="rm -rf /")
     assert not asks("write_file")
-    assert control.only_critical(tools, False) is tools
+    assert control.ask_before(tools, "every") is tools

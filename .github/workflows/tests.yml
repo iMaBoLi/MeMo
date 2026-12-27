@@ -28,4 +28,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --check memo/ui/app.js
+      - run: for file in memo/ui/*.js; do node --check "$file" || exit 1; done
+        shell: bash

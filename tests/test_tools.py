@@ -15,19 +15,19 @@ def test_risk_levels(monkeypatch):
     monkeypatch.setattr(apps, "current_os", lambda: "linux")
     assert TOOLS["open_app"].risk_for({"name": "firefox"}) == Risk.LOW
     assert TOOLS["open_app"].risk_for({"name": "poweroff"}) == Risk.HIGH
-    assert TOOLS["power"].risk_for({"action": "shutdown"}) == Risk.HIGH
+    assert TOOLS["system"].risk_for({"action": "shutdown"}) == Risk.HIGH
     assert TOOLS["run_command"].risk_for({"argv": ["ls"]}) == Risk.HIGH
 
 
 @pytest.mark.parametrize(
     "name,args",
     [
-        ("set_volume", {"percent": 101}),
-        ("set_volume", {"percent": True}),
-        ("set_volume", {}),
-        ("power", {"action": "explode"}),
+        ("system", {"action": "volume", "percent": 101}),
+        ("system", {"action": "volume", "percent": True}),
+        ("system", {}),
+        ("system", {"action": "explode"}),
         ("run_command", {"argv": [1]}),
-        ("open_url", {"url": "https://a.example", "extra": 1}),
+        ("open", {"target": "https://a.example", "extra": 1}),
     ],
 )
 def test_invalid_arguments(name, args):
@@ -36,9 +36,13 @@ def test_invalid_arguments(name, args):
 
 
 @pytest.mark.parametrize("url", ["file:///etc/passwd", "javascript:alert(1)", "example"])
-def test_open_url_rejects_other_schemes(url):
+def test_only_web_addresses_count_as_links(url):
+    assert not apps.is_url(url)
+
+
+def test_other_schemes_are_refused():
     with pytest.raises(ToolError):
-        asyncio.run(apps.open_url({"url": url}))
+        asyncio.run(apps.open_target({"target": "file:///etc/passwd"}))
 
 
 def test_open_app_rejects_paths():
@@ -55,7 +59,7 @@ def test_set_volume_linux(monkeypatch):
 
     monkeypatch.setattr(system, "current_os", lambda: "linux")
     monkeypatch.setattr(system, "run_process", fake)
-    asyncio.run(system.set_volume({"percent": 30}))
+    asyncio.run(system.set_volume(30))
     assert calls == [["pactl", "set-sink-volume", "@DEFAULT_SINK@", "30%"]]
 
 
@@ -64,7 +68,7 @@ def test_search_skips_hidden(tmp_path: Path, monkeypatch):
     (tmp_path / ".secret").mkdir()
     (tmp_path / ".secret" / "report.key").write_text("")
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    result = asyncio.run(files.search_files({"query": "report"}))
+    result = asyncio.run(files.find_files({"query": "report"}))
     assert result == str(tmp_path / "report.txt")
 
 

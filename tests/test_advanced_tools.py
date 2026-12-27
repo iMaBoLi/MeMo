@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from memo.tools import desktop, files, screen
+from memo.tools import desktop, files
 from memo.tools.base import Risk, ToolError
 from memo.tools.memory import Memory
 
@@ -42,9 +42,9 @@ def test_trash_refuses_home(home, monkeypatch):
     removed = []
     monkeypatch.setattr(files, "send2trash", removed.append)
     with pytest.raises(ToolError):
-        asyncio.run(files.trash_file({"path": "."}))
+        asyncio.run(files.trash({"path": "."}))
     (home / "a").write_text("")
-    asyncio.run(files.trash_file({"path": "a"}))
+    asyncio.run(files.trash({"path": "a"}))
     assert removed == [(home / "a").resolve()]
 
 
@@ -62,24 +62,10 @@ def test_keys(monkeypatch):
         desktop.parse_keys(["--window"])
 
 
-def test_see_screen_sends_image(monkeypatch):
-    seen = []
-
-    class FakeLLM:
-        async def complete(self, messages, tools):
-            seen.extend(messages)
-            return {"content": "a desktop"}
-
-    monkeypatch.setattr(screen, "capture_png", lambda: b"png")
-    tool = screen.screen_tool(FakeLLM())
-    assert asyncio.run(tool.run({"question": "what?"})) == "a desktop"
-    assert seen[0]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")
-
-
 def test_memory(tmp_path):
     memory = Memory(tmp_path / "memory.json")
-    remember, forget = memory.tools()
-    asyncio.run(remember.run({"fact": "my editor  is\nvim"}))
+    (tool,) = memory.tools()
+    asyncio.run(tool.run({"action": "remember", "fact": "my editor  is\nvim"}))
     assert memory.facts() == ["my editor is vim"]
-    asyncio.run(forget.run({"number": 1}))
+    asyncio.run(tool.run({"action": "forget", "number": 1}))
     assert memory.facts() == []

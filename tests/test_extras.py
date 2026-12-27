@@ -19,22 +19,22 @@ def test_a_reminder_rings_once_when_its_time_comes(tmp_path, monkeypatch):
 
 def test_spoken_reminders_and_notes_are_understood():
     found = instant.match("۲۰ دقیقه دیگه یادم بنداز که آب بخورم", "windows")
-    assert found.args == {"minutes": 20, "text": "آب بخورم"}
+    assert found.args == {"action": "set", "minutes": 20, "text": "آب بخورم"}
     assert instant.match("تایمر ۵ دقیقه بذار", "windows").args["minutes"] == 5
-    assert instant.match("یادداشت کن نان بخر", "windows").args == {"text": "نان بخر"}
+    assert instant.match("یادداشت کن نان بخر", "windows").args == {"action": "add", "text": "نان بخر"}
     assert instant.match("اسکرین شات بگیر", "windows").tool == "save_screenshot"
 
 
 def test_notes_are_kept(tmp_path):
-    add, read = note_tools(tmp_path / "notes.txt")
-    asyncio.run(add.run({"text": "buy  bread"}))
-    assert "buy bread" in asyncio.run(read.run({}))
+    (note,) = note_tools(tmp_path / "notes.txt")
+    asyncio.run(note.run({"action": "add", "text": "buy  bread"}))
+    assert "buy bread" in asyncio.run(note.run({"action": "read"}))
 
 
 def test_the_users_own_commands(tmp_path):
     path = tmp_path / "commands.json"
     routines.create(path)
-    assert [tool for tool, _ in routines.steps(path, "حالت کار.")] == ["open_url", "open_app"]
+    assert [tool for tool, _ in routines.steps(path, "حالت کار.")] == ["open", "open_app"]
     assert routines.steps(path, "something else") == []
     path.write_text(json.dumps({"broken": 1}))
     assert routines.steps(path, "حالت کار") == []

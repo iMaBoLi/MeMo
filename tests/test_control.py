@@ -23,25 +23,25 @@ def test_the_grid_covers_the_screen():
     assert control.pixel(1000, 1000, MONITOR) == (1919, 1079)
 
 
-def test_autopilot_still_asks_before_critical_steps(monkeypatch):
+def test_the_screen_mode_still_asks_before_critical_steps(monkeypatch):
     monkeypatch.setattr(control, "active_window", lambda: "chrome\nnews")
-    tools = control.hands_free(all_tools(), True)
+    tools = control.ask_before(all_tools(), "screen")
     assert tools["click"].risk_for({"target": "Search"}) == Risk.LOW
     assert tools["click"].risk_for({"target": "Delete account"}) == Risk.HIGH
     assert tools["press_keys"].risk_for({"keys": ["shift", "delete"]}) == Risk.HIGH
     assert tools["type_text"].risk_for({"text": "hello"}) == Risk.LOW
-    assert tools["run_command"].risk_for({"program": "x", "args": []}) == Risk.HIGH
+    assert tools["run_command"].risk_for({"argv": ["x"]}) == Risk.HIGH
 
 
 def test_typing_into_a_terminal_or_unknown_window_asks(monkeypatch):
-    tools = control.hands_free(all_tools(), True)
+    tools = control.ask_before(all_tools(), "screen")
     for window in ("powershell\nwindows", "explorer\nrun", ""):
         monkeypatch.setattr(control, "active_window", lambda window=window: window)
         assert tools["type_text"].risk_for({"text": "x"}) == Risk.HIGH
 
 
-def test_without_autopilot_nothing_changes():
-    tools = control.hands_free(all_tools(), False)
+def test_asking_every_time_changes_nothing():
+    tools = control.ask_before(all_tools(), "every")
     assert tools["click"].risk_for({"target": "Search"}) == Risk.MEDIUM
     assert tools["type_text"].risk_for({"text": "x"}) == Risk.HIGH
 
@@ -96,13 +96,13 @@ def test_the_chosen_monitor_is_used(monkeypatch):
 
 def test_the_model_can_move_to_another_monitor_for_one_request(monkeypatch):
     monkeypatch.setattr(control, "monitors", lambda: TWO)
-    tool = all_tools()["switch_monitor"]
-    asyncio.run(tool.run({"number": 2}))
+    tool = all_tools()["look_at_screen"]
+    asyncio.run(tool.run({"monitor": 2}))
     assert control.current_monitor() == TWO[1]
     control.reset_monitor()
     assert control.current_monitor() == MONITOR
     with pytest.raises(ToolError):
-        asyncio.run(tool.run({"number": 3}))
+        asyncio.run(tool.run({"monitor": 3}))
 
 
 @pytest.mark.parametrize("pointer,stops", [((2, 3), True), ((-1278, 1), True),

@@ -17,9 +17,9 @@ def test_tasks_are_ordered_finished_and_reminded_once_a_day(tmp_path):
     assert tasks.to_remind(date(2026, 1, 2)) == ["پرداخت قبض"]
     assert tasks.to_remind(date(2026, 1, 2)) == []
     assert tasks.to_remind(date(2026, 1, 3)) == ["پرداخت قبض"]
-    tools = {tool.name: tool for tool in tasks.tools()}
-    assert "overdue" in asyncio.run(tools["list_tasks"].run({}))
-    asyncio.run(tools["finish_task"].run({"number": 1}))
+    (task,) = tasks.tools()
+    assert "overdue" in asyncio.run(task.run({"action": "list"}))
+    asyncio.run(task.run({"action": "done", "number": 1}))
     assert tasks.to_remind(date(2027, 1, 1)) == []
     with pytest.raises(ToolError):
         tasks.add("x", due="tomorrow")

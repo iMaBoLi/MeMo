@@ -57,9 +57,9 @@ def test_keys(keys, window, why):
     assert risk.keys(keys, window)[1] == why
 
 
-def test_a_critical_click_needs_confirming_without_autopilot_too(monkeypatch):
+def test_a_critical_click_needs_confirming_when_asking_every_time(monkeypatch):
     monkeypatch.setattr(control, "active_window", lambda: CHROME)
-    tools = control.hands_free(all_tools(), False)
+    tools = control.ask_before(all_tools(), "every")
     assert tools["click"].risk_for({"x": 1, "y": 1, "target": "Buy now"}) == Risk.HIGH
     assert tools["drag"].risk_for({"target": "file onto the Recycle Bin"}) == Risk.HIGH
     assert control.reason("click", {"target": "Buy now"}) == "target"

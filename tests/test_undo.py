@@ -21,26 +21,30 @@ def run(tool, **args):
     return asyncio.run(tool(args))
 
 
+def undo_last():
+    return asyncio.run(files.undo_last())
+
+
 def test_new_replaced_and_trashed_files_can_all_be_taken_back(home):
     note = home / "a.txt"
     run(files.write_file, path="a.txt", content="one")
     run(files.write_file, path="a.txt", content="two", overwrite=True)
-    run(files.trash_file, path="a.txt")
-    run(files.undo_change)
+    run(files.trash, path="a.txt")
+    undo_last()
     assert note.read_text() == "two"
-    run(files.undo_change)
+    undo_last()
     assert note.read_text() == "one"
-    run(files.undo_change)
+    undo_last()
     assert not note.exists()
     with pytest.raises(ToolError):
-        run(files.undo_change)
+        undo_last()
 
 
 def test_later_edits_by_the_user_are_never_overwritten(home):
     run(files.write_file, path="a.txt", content="mine")
     (home / "a.txt").write_text("edited by hand")
     with pytest.raises(ToolError, match="changed since"):
-        run(files.undo_change)
+        undo_last()
     assert (home / "a.txt").read_text() == "edited by hand"
 
 

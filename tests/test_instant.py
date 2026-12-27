@@ -12,14 +12,15 @@ from memo.tools.base import Risk, Tool, obj
     "text,tool,args",
     [
         ("کروم رو باز کن.", "open_app", {"name": "chrome"}),
-        ("لطفاً سایت یوتیوب را باز کن", "open_url", {"url": "https://www.youtube.com"}),
-        ("صدا رو بذار روی ۴۰", "set_volume", {"percent": 40}),
-        ("set volume to 70%", "set_volume", {"percent": 70}),
-        ("صدا رو قطع کن", "media_control", {"action": "mute"}),
-        ("آهنگ بعدی", "media_control", {"action": "next"}),
-        ("pause", "media_control", {"action": "play_pause"}),
-        ("صفحه رو قفل کن", "lock_screen", {}),
-        ("الان ساعت چنده؟", "system_info", {}),
+        ("لطفاً سایت یوتیوب را باز کن", "open", {"target": "https://www.youtube.com"}),
+        ("صدا رو بذار روی ۴۰", "system", {"action": "volume", "percent": 40}),
+        ("set volume to 70%", "system", {"action": "volume", "percent": 70}),
+        ("صدا رو قطع کن", "media", {"action": "mute"}),
+        ("آهنگ بعدی", "media", {"action": "next"}),
+        ("pause", "media", {"action": "play_pause"}),
+        ("صفحه رو قفل کن", "system", {"action": "lock"}),
+        ("الان ساعت چنده؟", "system", {"action": "info"}),
+        ("کامپیوتر رو خاموش کن", "system", {"action": "shutdown"}),
     ],
 )
 def test_common_commands_need_no_model(text, tool, args):
@@ -33,7 +34,6 @@ def test_common_commands_need_no_model(text, tool, args):
         "کروم رو باز کن و برو به یوتیوب",
         "فایل گزارش رو باز کن",
         "صدا رو بذار روی ۴۰۰",
-        "کامپیوتر رو خاموش کن",
         "do not lock the screen",
     ],
 )
@@ -59,7 +59,7 @@ def agent_for(tmp_path, risk, approve, allowed=dict):
     async def notify(*_):
         pass
 
-    tools = {"lock_screen": Tool("lock_screen", "test", obj(), risk, run)}
+    tools = {"system": Tool("system", "test", obj(), risk, run)}
     agent = Agent(
         NoModel(), tools, AuditLog(tmp_path / "log"), "pc", confirm, notify, allowed=allowed
     )
@@ -89,4 +89,4 @@ def test_warm_up_sends_the_tools_and_asks_for_almost_nothing(tmp_path):
     agent, _ = agent_for(tmp_path, Risk.LOW, True)
     agent._llm = Model()
     asyncio.run(agent.warm_up())
-    assert seen["max_tokens"] == 1 and seen["tools"][0]["function"]["name"] == "lock_screen"
+    assert seen["max_tokens"] == 1 and seen["tools"][0]["function"]["name"] == "system"
