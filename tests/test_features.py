@@ -7,7 +7,7 @@ from test_ui import TABLE
 from memo.controller import Controller
 from memo.features import clipboard as clipboard_feature
 from memo.features.base import Store
-from memo.system import clipboard
+from memo.system import clipboard, tts
 
 
 @pytest.fixture
@@ -42,7 +42,8 @@ def words(value, key=""):
             yield from words(one, key)
 
 
-def test_every_page_draws_and_has_persian(app):
+def test_every_page_draws_and_has_persian(app, monkeypatch):
+    monkeypatch.setattr(tts, "voices", lambda: [])  # the names of this computer's voices
     missing = []
     for info in app.features():
         missing += [info[key] for key in ("title", "summary", "group") if info[key] not in TABLE]
