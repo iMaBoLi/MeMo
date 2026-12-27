@@ -97,7 +97,7 @@ document.querySelector('[data-pref="ACCENT_COLOR"]').addEventListener("change", 
 $("clear").onclick = () => {
   api.new_conversation();
   $("log").replaceChildren();
-  writing = null;
+  writing = progress = null;
 };
 $("copy").onclick = () => {
   const who = { you: t("You"), reply: "MeMo" };

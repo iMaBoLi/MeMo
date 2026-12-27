@@ -48,6 +48,38 @@ function say(text, kind) {
   return line;
 }
 
+// One message for each command, rewritten in place while MeMo works on it.
+let progress = null;
+
+function report({ rewritten, said, step }) {
+  const follow = atEnd();
+  if (!progress) {
+    progress = item($("log"), "", "action running");
+    progress.append(words("div", "", "rewritten"), words("div", "", "said"), words("div", "", "step"));
+    progress.count = 0;
+  }
+  const [asked, note, now] = progress.children;
+  if (rewritten) asked.textContent = rewritten;
+  if (said) note.textContent = said.trim();
+  if (step) {
+    progress.count += 1;
+    now.textContent = `${progress.count}. ${step}`;
+    // Start the entrance of the new step again.
+    now.classList.remove("changed");
+    void now.offsetWidth;
+    now.classList.add("changed");
+  }
+  progress.raw = [...progress.children].map((part) => part.textContent).filter(Boolean).join("\n");
+  if (follow) progress.scrollIntoView({ block: "nearest" });
+}
+
+function endProgress(kind = "") {
+  if (!progress) return;
+  progress.classList.remove("running");
+  if (kind) progress.classList.add(kind);
+  progress = null;
+}
+
 // The answer while it is still being written.
 let writing = null;
 function write(piece) {

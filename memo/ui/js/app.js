@@ -69,8 +69,10 @@ function flashOrb(kind) {
 function handle(event) {
   if (event.kind === "delta") return write(event.text);
   if (writing && ["reply", "action", "error", "stopped", "transcript"].includes(event.kind)) {
-    // The finished reply replaces what was streamed; words before an action stay.
-    if (event.kind === "reply") writing.remove();
+    // The finished reply replaces what was streamed; words before an action
+    // move into the message about what is being done.
+    if (event.kind === "action") report({ said: writing.raw });
+    if (event.kind === "reply" || event.kind === "action") writing.remove();
     writing = null;
   }
   if (event.kind === "reply" || event.kind === "done") flashOrb("success");
@@ -90,18 +92,25 @@ function handle(event) {
   if (event.kind === "partial") $("caption").textContent = event.text;
   else if (["transcript", "idle", "stopped", "error"].includes(event.kind)) $("caption").textContent = "";
 
+  // A new command, or the end of one, closes the message about what was done.
+  if (["transcript", "busy"].includes(event.kind)) endProgress();
+  else if (["reply", "done"].includes(event.kind)) endProgress("finished");
+  else if (event.kind === "error") endProgress("failed");
+
   if (event.kind === "transcript") {
     transcribing = false;
     say(event.text, "you");
-  } else if (event.kind === "rewritten") say(event.text, "action");
+  } else if (event.kind === "rewritten") report({ rewritten: event.text });
   else if (event.kind === "reply" || event.kind === "done") say(event.text, "reply");
   else if (event.kind === "error") say(event.text, "error");
   else if (event.kind === "reminder") {
     show("home");
     say(`Reminder: ${event.text}`, "reminder");
-  } else if (event.kind === "stopped") say("Stopped.", "action");
-  else if (event.kind === "action") {
-    say(`${readable(event.tool)} ${Object.values(event.args).flat().join(" ").slice(0, 80)}`, "action");
+  } else if (event.kind === "stopped") {
+    endProgress("failed");
+    say("Stopped.", "action");
+  } else if (event.kind === "action") {
+    report({ step: `${readable(event.tool)} ${Object.values(event.args).flat().join(" ").slice(0, 80)}` });
   } else if (event.kind === "expired") {
     say("The question timed out, so nothing was done. Ask again.", "error");
   } else if (event.kind === "confirm") askConfirm(event);

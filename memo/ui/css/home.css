@@ -69,6 +69,14 @@
 #log li.reply { border-bottom-left-radius: 6px; }
 #log li.action { background: none; border: 1px dashed var(--line); color: var(--muted);
   font-size: var(--small); padding-block: 2px; }
+#log li.action > div:empty { display: none; }
+#log li.action .step::before { content: "\2022"; display: inline-block; width: 1.4em; color: var(--accent); }
+#log li.action.running { border-color: var(--accent); }
+#log li.action.running .step::before { content: ""; width: .7em; height: .7em; margin-inline-end: .7em;
+  border: 2px solid var(--accent); border-top-color: transparent; border-radius: 50%;
+  animation: turn .8s linear infinite; }
+#log li.action.finished .step::before { content: "\2713"; color: var(--ok); }
+#log li.action.failed .step::before { content: "\2715"; color: var(--danger); }
 #log li.error { color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent); }
 #log li.reminder { max-width: 100%; border: 1px solid var(--accent); font-weight: 600; }
 #log pre { margin: var(--s2) 0; color: var(--text); }
