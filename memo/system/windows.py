@@ -130,22 +130,6 @@ def monitors() -> list[dict[str, int]]:
         return []
 
 
-def fit(window: dict, screens: list[dict[str, int]]) -> tuple[int, int, int, int]:
-    """A saved position, brought back inside the screens there are now."""
-    x, y, width, height = (window[key] for key in ("x", "y", "width", "height"))
-    if not screens:
-        return x, y, width, height
-    inside = any(
-        s["left"] <= x < s["left"] + s["width"] and s["top"] <= y < s["top"] + s["height"]
-        for s in screens
-    )
-    first = screens[0]
-    width, height = min(width, first["width"]), min(height, first["height"])
-    if not inside:
-        x, y = first["left"], first["top"]
-    return x, y, width, height
-
-
 def start(path: str) -> None:
     """Start a program from its own file, detached from MeMo."""
     if not Path(path).is_file():

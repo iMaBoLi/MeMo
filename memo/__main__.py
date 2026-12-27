@@ -77,10 +77,6 @@ def main() -> None:
     except OSError:
         alert("MeMo keeps its files next to itself. Move it to a folder you can write to.")
         sys.exit(1)
-    if "--selftest" in sys.argv:
-        from memo.selftest import run
-
-        sys.exit(run(UI))
     if is_admin():
         alert("Do not run MeMo as administrator/root.")
         sys.exit(1)

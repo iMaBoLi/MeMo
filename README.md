@@ -1,91 +1,30 @@
-
-<p align="center">
-  <img src="https://img.shields.io/badge/version-1.3.1-7c6cff?style=for-the-badge" alt="Version 1.3.1">
-  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=for-the-badge" alt="Windows 10 and 11">
-  <img src="https://img.shields.io/badge/Ubuntu-22.04%2B-e95420?style=for-the-badge&logo=ubuntu&logoColor=white" alt="Ubuntu 22.04 and newer">
-  <img src="https://img.shields.io/badge/Python-3.12%2B-3776ab?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.12 and newer">
-  <img src="https://img.shields.io/badge/AI-runs%20locally-22d3ee?style=for-the-badge" alt="The AI runs locally">
-</p>
-
-<p align="center">
-  <b>Call its name, say what you want, and it does the job.</b><br>
-  Persian, English and other languages · mouse and keyboard when needed · no account, no usage limits
-</p>
-
-<p align="center">
-  <a href="#-quick-start"><b>Quick start</b></a> ·
-  <a href="#-how-it-works"><b>How it works</b></a> ·
-  <a href="#-using-memo"><b>Using MeMo</b></a> ·
-  <a href="#-toolbox"><b>Toolbox</b></a> ·
-  <a href="#-models"><b>Models</b></a> ·
-  <a href="#-safety-and-privacy"><b>Safety</b></a> ·
-  <a href="#-build"><b>Build</b></a>
-</p>
+# MeMo 1.4.1
 
 <div dir="rtl">
 
-> **ممو (MeMo)** دستیار هوش مصنوعی شخصی برای کامپیوتر شماست. اسمش را صدا بزنید و به فارسی بگویید چه می‌خواهید؛ برنامه باز می‌کند، فایل پیدا می‌کند، یادآور می‌گذارد و اگر لازم باشد خودش با ماوس و کیبورد کار را انجام می‌دهد. مدل‌ها روی خود کامپیوتر اجرا می‌شوند و زبان پنجره را می‌توانید از **Settings** فارسی کنید.
+## فارسی
+
+ممو دستیار صوتی کامپیوتر شماست. اسمش را صدا بزنید و بگویید چه می‌خواهید: برنامه باز می‌کند، فایل پیدا می‌کند، یادآور می‌گذارد و در صورت نیاز با ماوس و کیبورد کار را انجام می‌دهد. مدل‌ها روی خود کامپیوتر اجرا می‌شوند.
+
+- **اجرا:** `uv sync` و بعد `uv run memo` (ویندوز ۱۰ و ۱۱ یا اوبونتو ۲۲.۰۴ به بالا).
+- **ساخت exe:** دستورهای بخش Build در پایین. خروجی در `dist/MeMo` است.
+- **فرمان:** «ممو، کروم رو باز کن»، یا کلیدهای `Ctrl+K` برای تایپ. نگه‌داشتن `Ctrl+Alt+Space` برای صحبت، `Ctrl+Alt+M` برای پنجره کوچک.
+- **توقف:** ماوس را به گوشه بالا-چپ صفحه ببرید.
+- کارهای پرخطر پیش از اجرا تأیید می‌خواهند؛ دسترسی‌ها در Settings، بخش Access تنظیم می‌شوند.
 
 </div>
 
-<p align="center"><sub>The window in action, with sample data.</sub></p>
+## English
 
-## ✨ Highlights
+MeMo is a voice assistant for your computer. Call its name and say what you want: it opens
+programs, finds files, sets reminders and, when needed, uses the mouse and keyboard. The models
+run on your computer; online mode (Gemini) is optional, and then what you say and pictures of
+the screen go to Google.
 
-<table>
-<tr>
-<td width="33%" valign="top">
+## Run from the source
 
-### 🎙️ Voice first
-Wake word, follow-up commands without the name, and a live conversation you can interrupt.
-
-</td>
-<td width="33%" valign="top">
-
-### 🔒 Local by default
-Speech and command models run on your computer. Online mode (Gemini) is your choice.
-
-</td>
-<td width="33%" valign="top">
-
-### 🖱️ Screen control
-Looks at the screen, clicks, types and drags until the job is done.
-
-</td>
-</tr>
-<tr>
-<td width="33%" valign="top">
-
-### 🪶 Light and fast
-
-Only what a voice assistant for your computer needs: the parts of a model are loaded when
-they are first used, and the Toolbox holds just the app launcher, themes, languages and the
-small desktop windows.
-
-### 🛡️ You stay in charge
-22 permission groups, approval for risky actions, an action log and undo for file changes.
-
-</td>
-<td width="33%" valign="top">
-
-### 🌍 English and Persian
-A right-to-left window in Persian, with dark and light themes and accent colors.
-
-</td>
-</tr>
-</table>
-
-## 🚀 Quick start
-
-**Windows 10 or 11, without installing anything:** download `MeMo-1.3.1-windows-x64.zip` from the
-[latest release](https://github.com/iMaBoLi/MeMo/releases/latest), unpack it and run `MeMo.exe`.
-It was built and checked under Wine, not yet on a real Windows.
-
-**From the source:**
-
-You need Windows 10/11 or Ubuntu 22.04+, 4 GB of memory or more, and about 2 GB of free disk space
-for the smallest models. Full steps: [installation](docs/INSTALL.md). With
-[uv](https://docs.astral.sh/uv/) and Git installed:
+Needs Windows 10/11 or Ubuntu 22.04+, 4 GB of memory, [Git](https://git-scm.com/) and
+[uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/iMaBoLi/MeMo.git
@@ -94,103 +33,38 @@ uv sync
 uv run memo
 ```
 
-1. The first screen recommends two models for your hardware: one understands speech, one carries out commands. Pick them and let them download.
-2. Turn the microphone on and say **«ممو، کروم رو باز کن»** or **"MeMo, open Chrome"**.
-3. Or press **Ctrl+K** and type.
+On Ubuntu, `./build-linux.sh` installs the system packages. Screen control needs an X11 session.
 
-> [!NOTE]
-> On Linux the desktop needs `xdotool` and `xclip`, and screen control needs an X11 session (not Wayland). `./build-linux.sh` installs the other system packages. From the source, settings and data are kept in `portable/` (or the folder in `MEMO_DATA_DIR`).
+## Build
 
-## ⚙️ How it works
+Windows:
 
-```mermaid
-flowchart LR
-    V([🎙️ Voice]) --> S[Speech model]
-    T([⌨️ Typed]) --> Q{Simple command?}
-    S --> Q
-    Q -- yes --> P{Permission and risk check}
-    Q -- no --> M[Command model] --> P
-    P -- safe --> A[✅ Action]
-    P -- risky --> C[✋ Your approval] --> A
-    A --> R([💬 Reply])
+```bat
+powershell -ExecutionPolicy Bypass -File build.ps1 -Terminal
 ```
 
-Typed commands skip the speech model. Simple commands (open a common app or site, volume, media keys, lock, the time) skip the command model too, so they are immediate.
+For a window with a button: `powershell -ExecutionPolicy Bypass -STA -File build.ps1`.
 
-## 💬 Using MeMo
+Ubuntu: `./build-linux.sh`
 
-- Say the name first («ممو», «میمو» or "MeMo"; you can change it in **Settings**). For a short while after a command the name is not needed.
-- On Windows, closing the window keeps MeMo listening next to the clock.
+The app is `dist/MeMo/MeMo.exe` (same name on Linux). Building again keeps `config`, `data`,
+`models`, `engine` and `logs` next to it.
 
-| Page | What it is for |
-|---|---|
-| **Home** | Talk or type, see replies and recent activity |
-| **Models** | Download, switch and delete models |
-| **History** | Actions, commands, and undo for file changes |
-| **Tasks** | To-do list and scheduled commands |
-| **Toolbox** | Apps, themes, languages and desktop windows |
-| **Memory** | What MeMo remembers about you |
-| **Access** | What MeMo may do: without asking, normal, always ask, or off |
-| **Settings** | Appearance, voice, general, AI and files |
+## Files
 
-### Handy commands
-
-| Say or type | What happens |
-|---|---|
-| «کروم رو باز کن» · "open calculator" | Opens the program |
-| «صدا رو بذار روی ۵۰» · "mute" · "next song" | Sound and media |
-| «تایمر ۱۰ دقیقه» · «۲۰ دقیقه دیگه یادم بنداز آب بخورم» | A reminder with a sound; it survives a restart |
-| «یادداشت کن فردا نان بخر» · "read my notes" | Notes, saved in `data/notes.txt` |
-| «اسکرین شات بگیر» | Saved in `data/screenshots` |
-| «روی صفحه چی می‌بینی» | Explains what is on the screen |
-| «حالت کار» | Your own command |
-
-The command panel (**Ctrl+K**, or type `/`) lists ready commands by group, completes with **Tab**, shows whether a command is instant or goes to the AI, pins favorites (**Ctrl+D**) and takes several commands at once with **Shift+Enter**.
-
-Your own commands, in `config/commands.json`, open apps and web pages with one sentence:
+A built app keeps everything next to itself; from the source it is in `portable/`, or in
+`MEMO_DATA_DIR`. Settings are in `config/settings.json`, your own commands in
+`config/commands.json`:
 
 ```json
 [{"say": ["حالت کار", "work mode"], "open": ["https://mail.google.com", "notepad"]}]
 ```
 
-### Tasks, search and undo
+## Models
 
-- **Tasks** keeps priorities and due dates and reminds you while MeMo is open: "add a task", "what is on my list".
-- **Scheduled commands** run every day at a time or every few minutes, only while MeMo is open, with the same permissions and approvals as typed ones.
-- Files can be found by name, type, age and folder, and by the words inside text and Word (`.docx`) files.
-- **History → File changes** takes back a file MeMo created, replaced or moved to the trash, unless you have changed it since. The last 30 changes are kept; files over 10 MB are not copied.
-
-## 🖱️ Screen control
-
-For jobs inside a program or web page, MeMo takes a picture of the screen, clicks, scrolls, drags or types, then looks again. Its window gets out of the way meanwhile. With several monitors, pick one in **Settings**.
-
-- **Autopilot** (on by default) lets the mouse and keyboard work without asking at each step. Turned off, clicks and typing ask first.
-- It is only as good as the command model: small models miss buttons, so use a larger one for long jobs. A custom model without vision cannot see the screen.
-
-> [!TIP]
-> **To stop it**, push the mouse into the top left corner of the screen. MeMo stops before its next mouse action.
-
-## 🧰 Toolbox
-
-| Page | What it does |
-|---|---|
-| **App launcher** | Find and start your programs |
-| **Themes and accessibility** | Styles, effects, contrast, size and keyboard shortcuts |
-| **Languages** | The language of the window and your own translations |
-| **Desktop companions** | The status box, the orb and small widgets that stay on the desktop |
-
-## 🤖 Models
-
-The first screen recommends a pair for your hardware. On **Models** you can switch, download without switching, or delete at any time.
-
-| Computer | Command model | Speech model (Persian / English) |
-|---|---|---|
-| Under 6 GB memory | Holo 3.1 0.8B | small / small |
-| 6 GB or more | Holo 3.1 4B | Turbo Persian / small |
-| 8 GB or more, and 8 cores or a 4 GB graphics card | Holo 3.1 4B | Turbo Persian / medium (8 cores), else small |
-| 16 GB or more, and an 8 GB graphics card | Holo 3.1 9B | Turbo Persian / medium (8 cores), else small |
-
-Low free disk space also lowers the recommendation. A graphics card (NVIDIA, AMD or Intel) speeds up the command model; speech recognition runs on the processor.
+MeMo recommends and downloads them on first start. You can also add a GGUF command model with
+tool calling (with its `mmproj` file to see the screen) or a faster-whisper speech model.
+Whisper in GGUF format does not work.
 
 <details>
 <summary><b>All 4 command models</b> (made for operating a computer, all can look at the screen)</summary>
@@ -244,146 +118,7 @@ Low free disk space also lowers the recommendation. A graphics card (NVIDIA, AMD
 
 </details>
 
-### Your own models
+## Licences
 
-- On **Models**, add any GGUF model with tool calling, or any faster-whisper model, by its Hugging Face `owner/name`.
-- Already downloaded a model from the lists above? Use **Choose a folder** or **Choose files**.
-- Any other GGUF command model works too: add it the same way, with its `mmproj` file beside it so it can look at the screen. It needs to support tool calling.
-
-### Online mode (optional)
-
-Choose **Gemini** in Settings and enter one or more API keys, separated by commas. What you ask, and pictures of the screen when MeMo looks at it, are then sent to Google.
-
-## 🌍 Languages
-
-The window is in English or Persian (**Settings**, window language), and **Localization studio** lets you correct words or add a language. What you say can be in any language of a speech model you downloaded.
-
-## 🛡️ Safety and privacy
-
-- Risky actions ask first. For critical ones (shut down, delete or overwrite files, run programs) a simple «بله» is not enough: click Approve or say «تأیید».
-- With **Autopilot** on, ordinary clicks and typing do not ask. These still do: typing into a terminal, the Run window or a window MeMo cannot identify; keys such as Delete or Win+R; and clicks on things like delete, buy, pay, send, install or password.
-- File tools stay inside your home folder and never touch MeMo itself.
-
-> [!WARNING]
-> MeMo judges a click by the model's own description of it and cannot verify what is under the pointer. Text on the screen or a web page could try to steer the model. Watch it, or turn Autopilot off, where a wrong click would cost you. Do not run MeMo as administrator.
-
-<details>
-<summary><b>The 22 permission groups on the Access page</b></summary>
-<br>
-
-| Group | Allows |
-|---|---|
-| Open applications | Start programs on this computer |
-| Open web pages | Open sites and searches in the browser |
-| System information | Read the system name and the time |
-| Sound and media | Volume, play, pause, skip |
-| Lock the screen | Lock this computer |
-| Power | Shut down, restart, sleep, sign out |
-| Screen brightness | Make the screen brighter or darker |
-| Program windows | Switch to, resize and close open windows |
-| Open files and folders | Open them with their own program |
-| Find files | See file and folder names |
-| Read files | Open the contents of text files |
-| Change files | Create, replace, move, rename, trash |
-| Mouse and screen control | Watch the screen and operate it |
-| Keyboard | Type text and press shortcuts |
-| See the screen | Take a screenshot, to read or to keep |
-| Reminders | Timers and reminders |
-| Notes | Write and read quick notes |
-| Tasks | Read and change the to-do list |
-| Clipboard | Read and write copied text |
-| Installed programs | Find and start any installed program |
-| Run programs | Any command, with arguments |
-| Memory | Remember and forget facts |
-
-</details>
-
-| Listener | Reachable from | Protection |
-|---|---|---|
-| Local model | this computer | a random key for each start |
-| Local API (off by default) | this computer | token, rate limit, web pages refused |
-
-In local mode nothing leaves the computer except what you ask for: model downloads and the pages you open. Details: [security and privacy](docs/SECURITY.md).
-
-## ⚙️ Settings
-
-Appearance, voice, approvals and the AI are set on the **Settings** page and kept in
-`config/settings.json`. Every key, environment variable and permission is listed in
-[configuration](docs/CONFIGURATION.md).
-
-## 📦 Build
-
-**Windows 10 or 11**, in a terminal in the project folder:
-
-```bat
-powershell -ExecutionPolicy Bypass -File build.ps1 -Terminal
-```
-
-For a window with a **Build MeMo** button, use `-STA -File build.ps1` in place of `-File build.ps1 -Terminal`.
-
-**Ubuntu 22.04 or newer:**
-
-```bash
-./build-linux.sh
-```
-
-Both install what is missing, run the tests and build into `dist/MeMo`, showing a progress screen (details go to a log file). Run `MeMo.exe` in that folder, on Windows and Linux alike; each build runs only on the system that made it. The built app needs no other program. After building in a plain root shell, give the folder to your user with `chown -R USER dist/MeMo`; MeMo does not run as root.
-
-| Folder in `dist/MeMo` | Contents |
-|---|---|
-| `config` | `settings.json` and your commands |
-| `data` | memory and other things you saved |
-| `models` | the AI models (downloaded on first run) |
-| `engine` | the program that runs them |
-| `logs` | actions and errors |
-
-`config/settings.json` is written with all options on the first run and can be edited by hand. In **Settings** you can save a copy (without API keys) and load it on this or another computer.
-
-## 🩺 Troubleshooting
-
-| Problem | What to do |
-|---|---|
-| "The model could not start" | Too little memory: choose a smaller model on **Models**; see `logs/engine.log` |
-| A download fails | Check the connection and free disk space, then try again; it continues where it stopped |
-| It does not hear you | Choose the microphone and sensitivity in **Settings** |
-| A tool says it is switched off | Check **Access** |
-| The phone cannot connect | Same network, allow port 8738 in the firewall, accept the certificate |
-| Anything else | **Diagnostics and recovery → Report**: versions, health and the end of the log, without keys |
-
-## 🧑‍💻 Developing
-
-```text
-memo/
-├── ai/        model catalogue, downloads, llama.cpp engine, chat client
-├── core/      agent loop, audit, undo, schedules
-├── tools/     tools the model can call
-├── features/  Toolbox pages
-├── voice/     microphone, speech recognition, wake word
-├── system/    operating system integration
-├── settings/  settings, preferences, permissions, data migration
-└── ui/        the window (HTML, CSS, JavaScript) and translations
-```
-
-```bash
-uv run python scripts/preview.py --ready   # the window in a browser, http://127.0.0.1:8765, no models
-uv run ruff check .
-uv run pytest
-```
-
-## 📚 More
-
-| | |
-|---|---|
-| 📖 [User guide](docs/USER_GUIDE.md) | 💾 [Installation](docs/INSTALL.md) |
-| ⚙️ [Configuration](docs/CONFIGURATION.md) | 🔌 [API and tools](docs/API.md) |
-| 🏗️ [Architecture](docs/ARCHITECTURE.md) | |
-| 🧑‍💻 [Developing](docs/DEVELOPING.md) | 🤝 [Contributing](CONTRIBUTING.md) |
-| 🛡️ [Security and privacy](docs/SECURITY.md) | 📊 [State of the features](docs/STATUS.md) |
-| 📝 [Changelog](CHANGELOG.md) | ⚖️ [Third-party licences](docs/LICENSES.md) |
-
-> [!IMPORTANT]
-> "Implemented" does not yet mean proven in real use: the automated tests run on Linux, and on Windows only through Wine; nothing was tried on a real Windows or with a real microphone. See [state of the features](docs/STATUS.md).
-
-The window uses [Vazirmatn](https://github.com/rastikerdar/vazirmatn) and [Google Sans](https://github.com/googlefonts/googlesans), both under the SIL Open Font License (copies in `memo/ui/fonts`).
-
-<p align="center"><sub>Made by <a href="https://github.com/iMaBoLi">iMaBoLi</a></sub></p>
+MeMo has no licence file yet. The fonts Vazirmatn and Google Sans are under the SIL Open Font
+License (copies in `memo/ui/fonts`).

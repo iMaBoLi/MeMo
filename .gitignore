@@ -1,8 +1,6 @@
 __pycache__/
 *.py[cod]
 .venv/
-.pytest_cache/
-.ruff_cache/
 
 # What builds and runs create
 build/
@@ -10,7 +8,6 @@ dist/
 portable/
 *.spec
 *.log
-selftest.txt
 
 .DS_Store
 Thumbs.db

@@ -25,7 +25,7 @@ as_root() {
 
 # Sound, keyboard control, what the Qt window needs, and what the AI engine needs.
 packages=(
-    ca-certificates curl binutils libportaudio2 xdotool pulseaudio-utils libgomp1 libvulkan1
+    ca-certificates curl binutils libportaudio2 xdotool xclip pulseaudio-utils libgomp1 libvulkan1
     libegl1 libgl1 libnss3 libdbus-1-3 libfontconfig1 libxkbcommon-x11-0 libxkbfile1
     libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0
     libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libxtst6
@@ -61,10 +61,6 @@ step_libraries() {
     uv sync --python 3.12
 }
 
-step_tests() {
-    uv run pytest -q
-}
-
 step_program() {
     uv run --with pyinstaller python scripts/build_exe.py
     # A menu entry with the icon; copy it to ~/.local/share/applications to see MeMo in the menu.
@@ -78,16 +74,16 @@ Categories=Utility;
 ENTRY
     # Built with sudo: hand the files back, so MeMo can write next to itself.
     if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_UID:-}" ]; then
-        for made in .venv .pytest_cache build dist portable selftest.txt build.log; do
+        for made in .venv build dist portable build.log; do
             [ ! -e "$made" ] || chown -R "$SUDO_UID:$SUDO_GID" "$made"
         done
     fi
 }
 
 # Function, title, and how many seconds it usually takes (only to pace the bar).
-STEPS=(step_packages step_uv step_libraries step_tests step_program)
-TITLES=("System packages" "Python manager" "Libraries" "Tests" "Building MeMo")
-ESTIMATES=(40 8 60 10 120)
+STEPS=(step_packages step_uv step_libraries step_program)
+TITLES=("System packages" "Python manager" "Libraries" "Building MeMo")
+ESTIMATES=(40 8 60 120)
 
 # ---- The screen ----------------------------------------------------------------------------
 

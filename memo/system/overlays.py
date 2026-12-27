@@ -1,7 +1,7 @@
 """The status box: a small window that stays above every program.
 
 One line shows what MeMo is doing; opened, it has a text field and the answer.
-webview is the pywebview module, or a stand-in in tests.
+webview is the pywebview module.
 """
 
 import json

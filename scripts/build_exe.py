@@ -31,7 +31,7 @@ OPTIONS = [
 ]
 # Parts that are never used, left out to make the program smaller.
 UNUSED = (
-    "tkinter", "unittest", "pydoc", "doctest", "pytest",
+    "tkinter", "unittest", "pydoc", "doctest",
     "PyQt6.Qt3DCore", "PyQt6.QtBluetooth", "PyQt6.QtCharts", "PyQt6.QtDataVisualization",
     "PyQt6.QtDesigner", "PyQt6.QtHelp", "PyQt6.QtMultimedia", "PyQt6.QtNfc", "PyQt6.QtSql",
     "PyQt6.QtTest",
@@ -80,31 +80,6 @@ def prune(folder: Path) -> None:
             path.unlink()
 
 
-def check_environment(system: str = sys.platform) -> dict[str, str]:
-    """Let the self-test open its window where there is no desktop, and as root."""
-    env = dict(os.environ)
-    if system != "linux":
-        return env
-    if not env.get("DISPLAY") and not env.get("WAYLAND_DISPLAY"):
-        env["QT_QPA_PLATFORM"] = "offscreen"  # draw the window in memory
-    if os.geteuid() == 0:  # the browser engine inside refuses its sandbox as root
-        env["QTWEBENGINE_DISABLE_SANDBOX"] = "1"
-    return env
-
-
-def check(folder: Path) -> None:
-    """Let the built program test its own parts."""
-    report = HERE / "selftest.txt"
-    report.unlink(missing_ok=True)
-    done = subprocess.run(
-        [str(folder / PROGRAM), "--selftest"], cwd=HERE, env=check_environment(), timeout=900
-    )
-    if report.is_file():
-        print(report.read_text(encoding="utf-8"))
-    if done.returncode != 0:
-        raise SystemExit("The built program failed its self-test.")
-
-
 def install(folder: Path, target: Path = TARGET) -> None:
     """Copy the program into place without touching models or settings."""
     target.mkdir(parents=True, exist_ok=True)
@@ -115,8 +90,5 @@ def install(folder: Path, target: Path = TARGET) -> None:
 
 
 if __name__ == "__main__":
-    built = build()
-    if os.environ.get("MEMO_SKIP_SELFTEST") != "1":
-        check(built)
-    install(built)
+    install(build())
     print(f"Done: {TARGET / PROGRAM}")

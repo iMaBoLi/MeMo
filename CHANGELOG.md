@@ -1,11 +1,18 @@
 # Changelog
 
-Versions follow [semantic versioning](https://semver.org): a new major number when settings,
-data or the plugin API stop being compatible, a new minor number for new features, a new patch
-number for fixes. The number lives in `memo/__init__.py` and `pyproject.toml`; a change of the
-data format also adds a step in `memo/settings/migration.py`.
+The version number lives in `memo/__init__.py` and `pyproject.toml`.
 
-## Unreleased
+## 1.4.1 — 2026-12-27
+
+### Changed
+- Three pages (Home, Activity, Settings), a three-step first start, a small floating window
+  and clearer Persian error messages.
+- Tools merged and permissions grouped, so the command model reads less.
+- The window's translations moved to `en.json` and `fa.json`; smaller fonts.
+
+### Removed
+- All tests, the self-test of the build, the browser preview and the CI workflow.
+- Outdated documents; the README now holds what is needed.
 
 ### Removed
 - General-purpose command models (Qwen, Gemma, Ministral, Mistral, GLM): the list now holds

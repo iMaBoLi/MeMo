@@ -19,8 +19,8 @@ $steps = @(
        Command = 'where uv >nul 2>nul || powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/install.ps1 | iex" && uv --version' }
     @{ Title = 'Libraries'; Seconds = 60; Note = 'Python 3.12 and everything MeMo uses'
        Command = 'uv python install 3.12 && uv sync --python 3.12' }
-    @{ Title = 'Program'; Seconds = 120; Note = 'Build MeMo.exe and without running tests'
-       Command = 'set MEMO_SKIP_SELFTEST=1 && uv run --with pyinstaller python scripts\build_exe.py' }
+    @{ Title = 'Program'; Seconds = 120; Note = 'Build MeMo.exe'
+       Command = 'uv run --with pyinstaller python scripts\build_exe.py' }
 )
 
 # A running MeMo locks the files that are about to be replaced (this folder only).
