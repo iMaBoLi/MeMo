@@ -1,6 +1,7 @@
 # Installation
 
 - [Requirements](#requirements)
+- [Ready-made Windows program](#ready-made-windows-program)
 - [Run from the source](#run-from-the-source)
 - [Build a standalone app](#build-a-standalone-app)
 - [Models](#models)
@@ -18,6 +19,15 @@
 | Microphone | For voice commands |
 
 A graphics card is optional.
+
+## Ready-made Windows program
+
+Download `MeMo-1.2.2-windows-x64.zip` from the
+[latest release](https://github.com/iMaBoLi/MeMo/releases/latest), unpack it into a folder you can
+write to (not `Program Files`) and run `MeMo/MeMo.exe`. Keep `_internal` next to it. The program is
+not signed, so Windows may warn about an unknown publisher. The window needs the Microsoft Edge
+WebView2 Runtime, which Windows 11 and updated Windows 10 already have. MeMo downloads its models
+on first start. There is no ready-made Linux program.
 
 ## Run from the source
 

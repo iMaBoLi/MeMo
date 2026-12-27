@@ -1,26 +1,33 @@
-# State of the features (version 1.2.1, 2026-12-27)
+# State of the features (version 1.2.2, 2026-12-27)
 
 "Implemented" means the code is there and connected to the window or the model. It does not
 mean it was proven in real use.
 
 ## What has been verified
 
-On Linux (Ubuntu 24.04), for version 1.2.1:
+On Linux (Ubuntu 24.04), for version 1.2.2:
 
 - The whole test suite and the lint check pass.
 - A fresh clone installs with `uv sync`, and the app starts and stays running on a virtual
-  display.
-- Every Toolbox page opens without an error, in English and in Persian.
-- The local API and the phone companion's pairing, status and disconnect answer as documented.
+  display (checked for 1.2.1).
+- Every Toolbox page opens without an error, in English and in Persian (checked for 1.2.1).
+- The local API and the phone companion's pairing, status and disconnect answer as documented
+  (checked for 1.2.1).
+
+For the Windows program, under Wine 11 with Windows Python 3.12 (not a real Windows):
+
+- 302 tests pass, 8 are skipped, and 2 fail because Wine has no system voice and does not keep
+  file access times.
+- The built `MeMo.exe` loads its speech libraries and downloads and starts the AI engine.
 
 ## What has not been verified
 
-- **Nothing was tried on Windows.**
+- **Nothing was tried on a real Windows.** The window of the Windows program was never opened:
+  Wine lacks the parts of .NET it needs.
 - The voice features were tried with generated sound only, never with a real microphone and
   speaker.
 - The phone companion was not tried with a real phone.
-- Data migration, settings reset, engine recovery and the standalone build of this version were
-  not run.
+- Data migration, settings reset and engine recovery were not tried by hand.
 - Parts that need outside software (image engine, connected services, `pkexec`) work only where
   that software is present.
 

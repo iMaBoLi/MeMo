@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/banner.svg" alt="MeMo, a personal assistant that runs on your computer" width="880"></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.2.1-7c6cff?style=for-the-badge" alt="Version 1.2.1">
+  <img src="https://img.shields.io/badge/version-1.2.2-7c6cff?style=for-the-badge" alt="Version 1.2.2">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=for-the-badge" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Ubuntu-22.04%2B-e95420?style=for-the-badge&logo=ubuntu&logoColor=white" alt="Ubuntu 22.04 and newer">
   <img src="https://img.shields.io/badge/Python-3.12%2B-3776ab?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.12 and newer">
@@ -79,6 +79,12 @@ A right-to-left window in Persian, with dark and light themes and accent colors.
 </table>
 
 ## 🚀 Quick start
+
+**Windows 10 or 11, without installing anything:** download `MeMo-1.2.2-windows-x64.zip` from the
+[latest release](https://github.com/iMaBoLi/MeMo/releases/latest), unpack it and run `MeMo.exe`.
+It was built and checked under Wine, not yet on a real Windows.
+
+**From the source:**
 
 You need Windows 10/11 or Ubuntu 22.04+, 4 GB of memory or more, and about 2 GB of free disk space
 for the smallest models. Full steps: [installation](docs/INSTALL.md). With
@@ -585,7 +591,7 @@ uv run pytest
 | 📝 [Changelog](CHANGELOG.md) | ⚖️ [Third-party licences](docs/LICENSES.md) |
 
 > [!IMPORTANT]
-> "Implemented" does not yet mean proven in real use: the automated tests run on Linux, but nothing was tried on Windows or with a real microphone. See [state of the features](docs/STATUS.md).
+> "Implemented" does not yet mean proven in real use: the automated tests run on Linux, and on Windows only through Wine; nothing was tried on a real Windows or with a real microphone. See [state of the features](docs/STATUS.md).
 
 The window uses [Vazirmatn](https://github.com/rastikerdar/vazirmatn) and [Google Sans](https://github.com/googlefonts/googlesans), both under the SIL Open Font License (copies in `memo/ui/fonts`).
 
