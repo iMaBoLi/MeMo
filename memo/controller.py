@@ -786,10 +786,10 @@ class Controller:
             voice.voice_heard(segmenter.speech)
 
     def _allowed(self, tools: dict) -> dict:
-        allowed = permissions.apply(
-            control.hands_free(tools, self._prefs["AUTOPILOT"] == "on"),
-            self._hub.tighten(self._levels),
-        )
+        tools = control.hands_free(tools, self._prefs["AUTOPILOT"] == "on")
+        # Before the permissions, so that "Ask every time" on the Access page still asks.
+        tools = control.only_critical(tools, self._prefs["NO_ASK"] == "on")
+        allowed = permissions.apply(tools, self._hub.tighten(self._levels))
         blocked = self._hub.blocked_tools()  # single abilities the user switched off
         return {name: tool for name, tool in allowed.items() if name not in blocked}
 

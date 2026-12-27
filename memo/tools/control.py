@@ -8,6 +8,7 @@ Pushing the mouse into the top left corner of a monitor stops MeMo.
 import asyncio
 import base64
 import io
+import re
 import subprocess
 import sys
 from dataclasses import replace
@@ -214,6 +215,33 @@ def hands_free(tools: dict[str, Tool], on: bool) -> dict[str, Tool]:
         name: replace(tool, risk=risks[name]) if name in risks else tool
         for name, tool in tools.items()
     }
+
+
+# Opening one of these can end the session or damage the system.
+_HARMFUL_APPS = re.compile(r"\b(?:shutdown|poweroff|reboot|halt|logoff|format|mkfs|rm)\b",
+                           re.IGNORECASE)
+_ALWAYS_ASK = frozenset({"use_plugin", "sandbox_run"})  # they run code MeMo cannot judge
+
+
+def _critical(tool: Tool, args: Args) -> bool:
+    if tool.name in ("click", "drag", "type_text", "press_keys"):
+        return assess(tool.name, args)[0] >= Risk.HIGH
+    if tool.name in ("open_app", "launch_app"):
+        name = str(args.get("name", ""))
+        return bool(risk.CRITICAL.search(name) or risk.is_sensitive(name)
+                    or _HARMFUL_APPS.search(name))
+    return tool.name in _ALWAYS_ASK or tool.risk_for(args) >= Risk.HIGH
+
+
+def only_critical(tools: dict[str, Tool], on: bool) -> dict[str, Tool]:
+    """With "do not ask" on, everything runs at once except what is critical."""
+    if not on:
+        return tools
+
+    def judged(tool: Tool):
+        return lambda args: Risk.HIGH if _critical(tool, args) else Risk.LOW
+
+    return {name: replace(tool, risk=judged(tool)) for name, tool in tools.items()}
 
 
 def _mouse(action: str, points: list[tuple[int, int]], button: str, count: int) -> None:

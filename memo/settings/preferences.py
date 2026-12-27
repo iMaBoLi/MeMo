@@ -26,6 +26,7 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "SPEECH_ACCURACY": ("fast", ("fast", "balanced", "accurate")),
     "MONITOR": ("1", tuple("12345678")),  # which screen MeMo looks at and works on
     "AUTOPILOT": ("on", ON_OFF),  # operate the screen without asking at each step
+    "NO_ASK": ("off", ON_OFF),  # ask only before critical actions
     "CRITICAL_CONFIRM": ("voice", ("voice", "click")),
     "CONFIRM_SECONDS": ("60", ("15", "30", "60", "120")),
     "CLOSE_TO_TRAY": ("on", ON_OFF),

@@ -4,7 +4,7 @@ from memo.assistant import Assistant
 from memo.core.audit import AuditLog
 from memo.features.hub import Hub
 from memo.settings import permissions
-from memo.tools import all_tools
+from memo.tools import all_tools, control
 from memo.tools.base import Risk, Tool, obj
 from memo.tools.memory import Memory
 from memo.tools.notes import note_tools
@@ -58,3 +58,31 @@ def test_quick_buttons_obey_permissions(tmp_path):
     assert events.get(timeout=5)[0] == "confirm_closed"
     assert events.get(timeout=5)[0] == "done" and ran
     assistant.close()
+
+
+def test_do_not_ask_keeps_asking_only_for_critical_actions(monkeypatch):
+    monkeypatch.setattr(control, "active_window", lambda: "notepad\nnotes")
+    monkeypatch.setattr(control, "element_at", lambda x, y: "")
+
+    async def run(args):
+        return ""
+
+    def tool(name, level):
+        return Tool(name, "", {}, level, run)
+
+    tools = {name: tool(name, level) for name, level in (
+        ("open_app", Risk.HIGH), ("click", Risk.MEDIUM), ("type_text", Risk.HIGH),
+        ("write_file", Risk.MEDIUM), ("trash_file", Risk.HIGH), ("power", Risk.HIGH),
+        ("use_plugin", Risk.MEDIUM))}
+    found = control.only_critical(tools, True)
+
+    def asks(tool_name, **args):
+        return found[tool_name].risk_for(args) >= Risk.MEDIUM
+
+    assert not asks("open_app", name="telegram")
+    assert asks("open_app", name="poweroff") and asks("open_app", name="Uninstall Chrome")
+    assert not asks("click", target="Next") and asks("click", target="Delete")
+    assert not asks("type_text", text="hello") and asks("type_text", text="rm -rf /")
+    assert not asks("write_file")
+    assert asks("trash_file") and asks("power") and asks("use_plugin")
+    assert control.only_critical(tools, False) is tools
