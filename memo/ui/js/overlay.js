@@ -182,6 +182,7 @@ function celebrate() {
 
 function render() {
   applyAppearance(view.prefs);
+  document.body.dataset.theme = "dark"; // a notch is dark: nothing pale can frame it
   const [title, detail] = headline();
   if ($("title").textContent !== title) replay($("title"), "swap");
   setText($("title"), title);
@@ -300,7 +301,6 @@ $("deny").onclick = () => act("deny");
 $("start").onclick = () => act("start");
 $("speak").onclick = () => act("speak");
 $("always").onclick = () => act("always");
-$("theme").onclick = () => act("theme", document.body.dataset.theme === "dark" ? "light" : "dark");
 $("new").onclick = () => act("new");
 $("resume").onclick = () => act("resume");
 $("copy").onclick = () => act("copy", view.reply);

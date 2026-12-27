@@ -333,7 +333,8 @@ class Overlays:
             TITLE, str(PAGE), js_api=api, x=OFF_SCREEN, y=OFF_SCREEN,
             width=WINDOW[0], height=DROP[1], min_size=(40, 40), resizable=False,
             frameless=True, easy_drag=False, on_top=True,
-            background_color="#121627",
+            # Its drop shadow is a window frame of its own, drawn as a white box round the drop.
+            shadow=False, background_color="#121627",
         )
         ready = api._window.events.shown.wait(20)
         if ready and sys.platform == "win32":
