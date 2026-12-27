@@ -35,6 +35,7 @@ def test_files_are_found_by_related_words(monkeypatch, tmp_path):
     (tmp_path / "a.txt").write_text("invoice for the electricity قبض برق")
     (tmp_path / "b.txt").write_text("a poem")
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))  # what Windows reads
     terms = smartfiles.terms_of('Here: ["invoice", "قبض"]', "power bill")
     assert [p.name for _, p in smartfiles.rank(terms, tmp_path)] == ["a.txt"]
     app = Controller()
