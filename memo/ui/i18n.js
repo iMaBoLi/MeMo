@@ -1604,7 +1604,18 @@ const PERSIAN = {
   "End conversation": "پایان گفت‌وگو",
   "Speaking speed (-5 to 5)": "سرعت گفتار (۵- تا ۵)",
   "Try the voice": "امتحان صدا",
-  "No system voice was found. On Linux, install espeak-ng.": "صدای سیستمی پیدا نشد. در لینوکس espeak-ng را نصب کنید."
+  "No system voice was found. On Linux, install espeak-ng.": "صدای سیستمی پیدا نشد. در لینوکس espeak-ng را نصب کنید.",
+  "Phone companion": "همراه گوشی",
+  "Send commands and text from your phone, and watch the work": "از گوشی فرمان و متن بفرستید و کارها را ببینید",
+  "Your phone opens a page that MeMo serves on your own network. Nothing goes through the internet, and risky actions are still approved on this computer.": "گوشی صفحه‌ای را باز می‌کند که MeMo روی شبکهٔ خودتان می‌سازد. چیزی از اینترنت رد نمی‌شود و کارهای پرخطر همچنان روی همین کامپیوتر تأیید می‌شوند.",
+  "Open this address on the phone, on the same network. The browser warns about the certificate once: accept it only if the fingerprint matches.": "این نشانی را روی گوشی در همین شبکه باز کنید. مرورگر یک بار دربارهٔ گواهی هشدار می‌دهد: فقط اگر اثر انگشت یکی بود بپذیرید.",
+  "New pairing code": "کد اتصال تازه",
+  "Paired phones": "گوشی‌های متصل",
+  "No phone is paired.": "هیچ گوشی‌ای متصل نیست.",
+  "Received from the phone": "دریافتی از گوشی",
+  "Nothing has arrived yet.": "هنوز چیزی نرسیده است.",
+  "Disconnect": "قطع اتصال",
+  "Disconnect this phone?": "اتصال این گوشی قطع شود؟"
 };
 
 let uiLanguage = "en";

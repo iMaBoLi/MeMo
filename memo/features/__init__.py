@@ -12,6 +12,7 @@ from memo.features import (
     cleanup,
     clipboard,
     coding,
+    companion,
     conversion,
     database,
     design,
@@ -63,7 +64,8 @@ from memo.features import (
 )
 
 FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, search.Search,
-            launcher.Launcher, mission.Mission, developer.Developer, flows.Workflows,
+            launcher.Launcher, mission.Mission,
+            companion.Companion, developer.Developer, flows.Workflows,
             rules.Rules, templates.Templates, profiles.Profiles,
             focus.Focus, workspaces.Workspaces, sessions.Sessions,
             browser.Browser, websearch.WebSearch, agents.Agents, projects.Projects,
