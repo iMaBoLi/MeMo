@@ -41,10 +41,12 @@ from memo.features import (
     profiles,
     projects,
     quality,
+    region,
     reports,
     rules,
     sandbox,
     search,
+    selection,
     sessions,
     smartfiles,
     software,
@@ -93,4 +95,5 @@ FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, s
             imagestudio.ImageStudio,
             design.Design,
             integrations.Integrations,
-            desktop.Desktop)
+            desktop.Desktop,
+            selection.Selection, region.Region)

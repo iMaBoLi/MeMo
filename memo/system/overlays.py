@@ -6,6 +6,7 @@ matching that. webview is the pywebview module, or a stand-in in tests.
 """
 
 import logging
+import sys
 import threading
 from pathlib import Path
 
@@ -114,6 +115,11 @@ class Overlays:
 
     def _create(self, name: str, feature, place: dict) -> None:
         api = OverlayApi(self, name, feature, place)
+        # Qt: a second persistent profile on the same folder hangs the new window and leaks
+        # memory without end. The main window exists by now, and these keep nothing.
+        state = getattr(self._webview, "_state", None)
+        if state is not None and sys.platform != "win32":
+            state["private_mode"] = True
         options = dict(
             js_api=api, x=place["x"], y=place["y"], width=place["width"],
             height=place["height"], min_size=(40, 40), resizable=False, frameless=True,

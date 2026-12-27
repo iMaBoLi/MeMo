@@ -133,6 +133,7 @@ class Desktop(Feature):
         self.step = ""  # the tool in use
         self.reply, self._reply_until = "", 0.0
         self.confirm: dict = {}
+        self._model = (-10.0, "")  # (when it was read, its name)
 
     def data(self):
         return self.store({}, "desktop")
@@ -272,11 +273,13 @@ class Desktop(Feature):
 
     def status(self) -> dict:
         controller = self.hub.controller
-        try:
-            board = controller.dashboard()
-            model = board["model"]
-        except (KeyError, OSError, ValueError):
-            model = ""
+        read, model = self._model
+        if time.monotonic() - read > 10:  # a whole settings load: not twice a second
+            try:
+                model = controller.dashboard()["model"]
+            except (KeyError, OSError, ValueError):
+                model = ""
+            self._model = (time.monotonic(), model)
         return {
             "phase": controller._phase,
             "state": self.state(),

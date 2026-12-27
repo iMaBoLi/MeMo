@@ -7,7 +7,7 @@ from typing import Any
 
 from memo.features import FEATURES
 from memo.features.base import Feature, FeatureError
-from memo.settings.config import load_settings
+from memo.settings.config import data_folder
 
 log = logging.getLogger(__name__)
 
@@ -19,7 +19,7 @@ class Hub:
 
     @property
     def data_dir(self) -> Path:
-        return load_settings().data_dir
+        return data_folder()  # not load_settings(): this is asked for constantly
 
     def emit(self, kind: str, **data: Any) -> None:
         self.controller._emit(kind, **data)
@@ -44,6 +44,22 @@ class Hub:
         work = asyncio.run_coroutine_threadsafe(self.complete(system, text), assistant.loop)
         try:
             return work.result(timeout=300)
+        except TimeoutError as error:
+            work.cancel()
+            raise FeatureError("The model took too long.") from error
+
+    def look(self, question: str, picture: str) -> str:
+        """Ask the model about one picture (a data URL). Like ask(), it gets no tools."""
+        assistant = self.controller._assistant
+        llm = self.controller._llm
+        if not assistant or not llm:
+            raise FeatureError("MeMo is not ready yet.")
+        content = [{"type": "text", "text": question},
+                   {"type": "image_url", "image_url": {"url": picture}}]
+        work = asyncio.run_coroutine_threadsafe(
+            llm.complete([{"role": "user", "content": content}], []), assistant.loop)
+        try:
+            return str(work.result(timeout=300).get("content") or "").strip()
         except TimeoutError as error:
             work.cancel()
             raise FeatureError("The model took too long.") from error

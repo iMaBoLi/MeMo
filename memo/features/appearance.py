@@ -20,7 +20,8 @@ RANGES = {"radius": (0, 32), "blur": (0, 40), "solid": (30, 100), "glow": (0, 40
 BACKGROUNDS = ["none", "aurora", "dots"]
 # Shortcuts that work anywhere on the desktop: action -> label
 ACTIONS = {"listen": "Turn listening on or off", "stop": "Stop the current work",
-           "orb": "Show or hide the orb", "region": "Select part of the screen"}
+           "orb": "Show or hide the orb", "region": "Select part of the screen",
+           "selection": "Actions for the selected text"}
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
@@ -69,9 +70,10 @@ class Appearance(Feature):
             "stop": controller.stop,
             "orb": lambda: self.hub.features["desktop"].toggle("orb"),
             "region": lambda: self.hub.features["region"].capture(),
+            "selection": lambda: self.hub.features["selection"].capture(),
         }
         return {keys: do[name] for name, keys in self.data().load()["keys"].items()
-                if name in do and keys}
+                if name in do and keys and name != "selection"}
 
     def page(self):
         data = self.data().load()
