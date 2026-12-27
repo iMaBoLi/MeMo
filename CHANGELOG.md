@@ -2,6 +2,22 @@
 
 The version number lives in `memo/__init__.py` and `pyproject.toml`.
 
+## 1.5.0 — 2026-12-27
+
+### Added
+- Saved chats: switch between them, search, rename and delete them; the last one opens again.
+- Every task is recorded step by step and can be replayed exactly.
+- Many more built-in commands.
+- Speech-to-text models made for one language (Persian, Arabic, Turkish, Russian, Chinese,
+  Japanese, Korean, French, Hindi, Urdu).
+
+### Changed
+- A new layout and style for the main page, new message cards and a livelier floating panel.
+- The picture of the screen reaches the model much sooner.
+
+### Fixed
+- The copy and message buttons can be read in both the light and the dark theme.
+
 ## 1.4.3 — 2026-12-27
 
 ### Added
