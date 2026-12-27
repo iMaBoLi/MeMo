@@ -4,6 +4,8 @@
 // anything without a translation simply stays in English. Text the user or the assistant
 // wrote is inside [data-raw] and is never touched.
 const PERSIAN = {
+  "Analyze each request first": "اول هر درخواست را تحلیل کن",
+  "The command model rewrites it as steps before acting. More complete, a little slower.": "مدل فرمان پیش از اجرا آن را به صورت مرحله‌ها بازنویسی می‌کند. کامل‌تر، کمی کندتر.",
   "Status box on the desktop": "کادر وضعیت روی دسکتاپ",
   "Stays above every program and shows what MeMo is doing": "روی همهٔ برنامه‌ها می‌ماند و وضعیت کاری MeMo را نشان می‌دهد",
   "Thinking": "در حال فکر",

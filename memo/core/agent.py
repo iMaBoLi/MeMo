@@ -33,6 +33,18 @@ SYSTEM_PROMPT = (
     "Reply with one short sentence, in the language the user spoke."
 )
 
+PLAN_PROMPT = (
+    "You prepare a request for an assistant that operates a {os} computer. The request comes "
+    "from speech recognition and may contain mistakes. Work out what the user means and "
+    "rewrite it as short numbered steps, in the order to do them. Keep every detail: names, "
+    "numbers, text to type, and every small part of the request. Say which program or window "
+    "each step happens in and how to tell that it worked. Add no step that was not asked for "
+    "or needed. Do not answer the request and do not carry it out. Write only the steps, "
+    "quoting text to type or click exactly. The abilities available are: {tools}."
+)
+PLAN_MIN_WORDS = 4  # shorter requests are clear as they are
+PLAN_TOKENS = 400
+
 # Said (or sent by the Continue button) to take up a task that was interrupted.
 RESUME = {"continue", "resume", "carry on", "go on", "ادامه", "ادامه بده", "ادامه بده کار را"}
 RESUME_REQUEST = (
@@ -89,7 +101,9 @@ class Agent:
         sample: watch.Sample = watch.grab,
         observe: Callable[[dict[str, Any]], None] = lambda step: None,
         context: Callable[[], str] = lambda: "",
+        plan: Callable[[], bool] = lambda: False,  # rewrite the request before acting
     ) -> None:
+        self._plan = plan
         self._observe = observe
         self.on_text: Callable[[str], None] | None = None  # hears the answer as it is written
         self._context = context
@@ -133,7 +147,28 @@ class Agent:
             return await self._instantly(text, quick)
         # A turn joins the history only once complete, so a cancelled request never
         # leaves a tool call without its result (providers reject such histories).
-        return await self._carry_out([{"role": "user", "content": text}], _is_persian(text))
+        request = await self._prepare(text)
+        return await self._carry_out([{"role": "user", "content": request}], _is_persian(text))
+
+    async def _prepare(self, text: str) -> str:
+        """The request with the model's own analysis of it as steps to follow."""
+        if not self._plan() or len(text.split()) < PLAN_MIN_WORDS:
+            return text
+        names = ", ".join(self._allowed(self._tools))
+        messages = [
+            {"role": "system", "content": PLAN_PROMPT.format(os=current_os(), tools=names)},
+            {"role": "user", "content": text},
+        ]
+        try:
+            reply = await self._llm.complete(messages, [], max_tokens=PLAN_TOKENS)
+        except LLMError:
+            log.warning("Could not analyze the request", exc_info=True)
+            return text
+        steps = str(reply.get("content") or "").strip()
+        if not steps:
+            return text
+        return (f"{text}\n\nYour analysis of this request. Carry out every step and check it; "
+                f"where it differs from the words above, the words above win:\n{steps}")
 
     async def _carry_out(self, turn: list[Message], persian: bool) -> str:
         """Run the model and its tools until it replies; keep the task if interrupted."""

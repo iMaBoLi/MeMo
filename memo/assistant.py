@@ -106,6 +106,7 @@ class Assistant:
         self._awake_until = 0.0
         self.follow_up = FOLLOW_UP_SECONDS
         self.confirm_seconds = CONFIRM_SECONDS
+        self.plan_first = False  # analyze and rewrite a request before acting on it
         self._llm = llm
         self._tools = tools
         self._audit = audit
@@ -121,6 +122,7 @@ class Assistant:
             llm, tools, audit, "computer", self._confirm, self._notify, facts, allowed, routines,
             observe=lambda step: self._emit("step", **step),
             context=context,
+            plan=lambda: self.plan_first,
         )
         self._sentences = 0  # finished recordings; makes late live text stale
         self._previewing = False

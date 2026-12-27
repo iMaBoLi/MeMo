@@ -8,6 +8,8 @@ data format also adds a step in `memo/settings/migration.py`.
 ## Unreleased
 
 ### Added
+- The command model first analyzes a request and rewrites it as steps, then carries them out.
+  On by default; "Analyze each request first" in Settings switches it off.
 - A small status box that stays above every program: what MeMo is doing, with microphone,
   stop and open buttons. It can be switched off in Settings.
 - "Do not ask, except for critical actions" on the Access page. Off by default.

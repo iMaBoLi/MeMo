@@ -752,6 +752,7 @@ class Controller:
             self._assistant.set_names(names)
             self._assistant.follow_up = int(prefs["FOLLOW_UP"])
             self._assistant.confirm_seconds = int(prefs["CONFIRM_SECONDS"])
+            self._assistant.plan_first = prefs["PLAN_FIRST"] == "on"
             self._assistant.voice_approves_critical = prefs["CRITICAL_CONFIRM"] == "voice"
         if self._transcriber:
             self._transcriber.hotwords = prefs["WAKE_NAME"] if names else None
