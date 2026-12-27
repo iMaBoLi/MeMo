@@ -274,6 +274,28 @@ const WINDOWS = {
   },
 };
 
+// The status box: always above every program, one line of what MeMo is doing.
+const STATES = { idle: "Ready", listening: "Listening", thinking: "Thinking", working: "Working",
+  waiting: "Waiting for you", success: "Done", error: "Something went wrong" };
+WINDOWS.pill = (view) => {
+  const { status } = view;
+  const starting = status.phase !== "ready";
+  const box = make("section", "", `card pill ${starting ? "thinking" : view.state}`);
+  const text = make("div", "", "said");
+  text.append(make("b", t(starting ? "Starting…" : STATES[view.state] || "Ready")));
+  const detail = [view.step && t(view.step), view.task].filter(Boolean).join(" · ");
+  if (detail) text.append(own("small", detail));
+  const mic = press(status.microphone ? "🎙" : "🔇", () => act("listen"));
+  mic.title = t("Microphone");
+  const stop = press("■", () => act("stop"));
+  stop.title = t("Stop");
+  const open = press("↗", () => act("open"));
+  open.title = t("Open MeMo");
+  box.append(make("i", "", "dot"), text, mic, stop, open);
+  draggable(box);
+  return box;
+};
+
 WINDOWS.selection = (view) => {
   const box = make("section", "", "card widget");
   const head = make("header");

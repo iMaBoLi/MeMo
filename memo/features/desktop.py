@@ -26,6 +26,7 @@ from memo.features.base import (
     note,
 )
 from memo.system import resources, windows
+from memo.tools import control
 from memo.tools.base import ToolError
 from memo.tools.notes import note_tools
 from memo.tools.reminders import Reminders
@@ -66,6 +67,7 @@ PLACES = {
     "tasks": (340, 330, 260, 260),
     "system": (600, 300, 240, 170),
     "status": (600, 490, 240, 150),
+    "pill": (820, 8, 300, 46),  # the always-on status box; centred until it is dragged
 }
 CUSTOM_PLACE = (880, 40, 240, 180)
 MAX_CUSTOM = 8
@@ -132,6 +134,7 @@ class Desktop(Feature):
         self.step = ""  # the tool in use
         self.reply, self._reply_until = "", 0.0
         self.confirm: dict = {}
+        self._screen: int | None = None
         self._model = (-10.0, "")  # (when it was read, its name)
 
     def data(self):
@@ -204,11 +207,22 @@ class Desktop(Feature):
     def place(self, name: str) -> dict:
         x, y, width, height = PLACES.get(name, CUSTOM_PLACE)
         saved = self.settings()["items"].get(name, {})
+        if name == "pill" and "x" not in saved:
+            x = self._centred(width, x)
         return {"on": False, "x": x, "y": y, "width": width, "height": height, "opacity": 95,
                 **saved}
 
+    def _centred(self, width: int, otherwise: int) -> int:
+        """The left edge that puts a window in the middle of the first screen."""
+        if self._screen is None:  # asked for a few times a second: looked up once
+            try:
+                self._screen = control.monitors()[0]["width"]
+            except Exception:  # mss raises platform-specific errors
+                return otherwise
+        return max(0, (self._screen - width) // 2)
+
     def names(self) -> list[str]:
-        return ["orb", "hud", *WIDGETS, *(one["id"] for one in self.settings()["custom"])]
+        return ["orb", "hud", "pill", *WIDGETS, *(one["id"] for one in self.settings()["custom"])]
 
     def update(self, name: str, **values) -> dict:
         if name not in self.names():
@@ -235,7 +249,10 @@ class Desktop(Feature):
         """name -> place, for every window that should be on the desktop now."""
         found = {name: place for name in self.names() if (place := self.place(name))["on"]}
         if self.settings()["hide_fullscreen"] and found and windows.fullscreen_active():
-            return {}
+            found = {}
+        # The status box stays, also above full-screen programs.
+        if self.hub.controller._prefs.get("STATUS_BAR") == "on":
+            found["pill"] = self.place("pill")
         return found
 
     # What each window shows.
@@ -316,7 +333,7 @@ class Desktop(Feature):
             found.update(tasks=self.tasks(), reminders=self.reminders())
         elif name == "system":
             found["system"] = self.system()
-        elif name == "status":
+        elif name in ("status", "pill"):
             found.update(status=self.status(), task=self.task, step=self.step)
         else:
             custom = next((one for one in settings["custom"] if one["id"] == name), None)
@@ -345,7 +362,10 @@ class Desktop(Feature):
         elif action == "open":
             controller.on_attention()
         elif action == "hide":
-            self.update(name, on=False)
+            if name == "pill":
+                controller.set_preference("STATUS_BAR", "off")
+            else:
+                self.update(name, on=False)
         elif action == "note" and value.strip():
             add = note_tools(self.hub.data_dir / "data" / "notes.txt")[0]
             try:

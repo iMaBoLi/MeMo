@@ -4,6 +4,11 @@
 // anything without a translation simply stays in English. Text the user or the assistant
 // wrote is inside [data-raw] and is never touched.
 const PERSIAN = {
+  "Status box on the desktop": "کادر وضعیت روی دسکتاپ",
+  "Stays above every program and shows what MeMo is doing": "روی همهٔ برنامه‌ها می‌ماند و وضعیت کاری MeMo را نشان می‌دهد",
+  "Thinking": "در حال فکر",
+  "Waiting for you": "منتظر شما",
+  "Something went wrong": "مشکلی پیش آمد",
   "Colors": "رنگ‌ها",
   "Effects and motion": "جلوه‌ها و حرکت",
   "Theme Studio": "استودیوی تم",

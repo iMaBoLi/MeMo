@@ -65,6 +65,7 @@ means `off`. **Settings → Settings file** saves a copy without API keys and lo
 | `MIC_DEVICE` | empty | text | Microphone; empty is the system default |
 | `MIC_SENSITIVITY` | `normal` | `low`, `normal`, `high` | Quietest level heard as speech |
 | `PAUSE` | `normal` | `short`, `normal`, `long` | Pause that ends a sentence |
+| `STATUS_BAR` | `on` | `on`, `off` | The status box that stays above every program |
 | `SPEECH_ACCURACY` | `balanced` | `fast`, `balanced`, `accurate` | Speech recognition effort |
 | `MONITOR` | `1` | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | Screen MeMo works on |
 | `AUTOPILOT` | `on` | `on`, `off` | Operate the screen without asking each step |

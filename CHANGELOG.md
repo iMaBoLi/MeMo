@@ -8,6 +8,8 @@ data format also adds a step in `memo/settings/migration.py`.
 ## Unreleased
 
 ### Added
+- A small status box that stays above every program: what MeMo is doing, with microphone,
+  stop and open buttons. It can be switched off in Settings.
 - "Do not ask, except for critical actions" on the Access page. Off by default.
 - Any GGUF command model on your computer can be added with Choose files or Choose a folder.
   Put its mmproj file beside it so it can look at the screen.

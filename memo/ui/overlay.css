@@ -45,6 +45,23 @@ small { color: var(--muted); }
 .bubble.fresh { animation: pop var(--slow) var(--spring); }
 .meter i { transition: width var(--slow) var(--ease); }
 
+/* The status box */
+.pill { --dot: #10b981; height: 100%; display: flex; align-items: center; gap: 8px; padding: 4px 10px;
+  cursor: move; }
+.pill .dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--dot);
+  box-shadow: 0 0 8px var(--dot); }
+.pill .said { flex: 1; min-width: 0; line-height: 1.25; }
+.pill .said * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill button { flex: none; }
+.pill.listening { --dot: #0ea5e9; }
+.pill.thinking { --dot: #7c3aed; }
+.pill.working { --dot: #f59e0b; }
+.pill.waiting { --dot: #ea580c; }
+.pill.error { --dot: #e11d48; }
+.pill.listening .dot, .pill.thinking .dot, .pill.working .dot, .pill.waiting .dot {
+  animation: blink-dot 1s ease-in-out infinite; }
+@keyframes blink-dot { 50% { opacity: .3; } }
+
 /* The floating assistant */
 .assistant { display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
   padding: 6px; height: 100%; }

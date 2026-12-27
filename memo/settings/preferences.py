@@ -29,6 +29,7 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "NO_ASK": ("off", ON_OFF),  # ask only before critical actions
     "CRITICAL_CONFIRM": ("voice", ("voice", "click")),
     "CONFIRM_SECONDS": ("60", ("15", "30", "60", "120")),
+    "STATUS_BAR": ("on", ON_OFF),  # the small status box that stays above every program
     "CLOSE_TO_TRAY": ("on", ON_OFF),
     "AUTOSTART": ("off", ON_OFF),
     "LOCAL_API": ("off", ON_OFF),  # other programs on this computer may send commands
