@@ -70,11 +70,16 @@ class Agents(Feature):
         self.jobs: list[dict] = []
         self.stopped = False
 
+    def _shared(self) -> str:
+        """What the user asked MeMo to remember is known to every specialist too."""
+        facts = self.hub.controller._memory().facts()
+        return "\nThe user asked you to remember:\n" + "\n".join(facts) if facts else ""
+
     async def _one(self, job: dict, earlier: str, llm, tools: dict) -> None:
         role, names = SPECIALISTS[job["agent"]]
         mine = {name: tools[name] for name in names if name in tools
                 and tools[name].risk_for({}) == Risk.LOW}
-        messages = [{"role": "system", "content": f"{role} {RULE}"},
+        messages = [{"role": "system", "content": f"{role} {RULE}{self._shared()}"},
                     {"role": "user", "content": job["task"] + (
                         f"\n\nResults of the other agents:\n{earlier}" if earlier else "")}]
         job["state"], started = "working", time.monotonic()

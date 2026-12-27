@@ -12,6 +12,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from memo.core import atomic
+
 MAX_SCHEDULES = 30
 MIN_MINUTES, MAX_MINUTES = 5, 24 * 60
 _TIME = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
@@ -43,7 +45,7 @@ class Schedules:
 
     def _save(self, items: list[dict[str, Any]]) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+        atomic.write_text(self._path, json.dumps(items, ensure_ascii=False, indent=2))
 
     def add(self, command: str, kind: str, value: str, now: datetime | None = None) -> None:
         command, value = " ".join(command.split())[:500], value.strip()

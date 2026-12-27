@@ -6,6 +6,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from memo.core import atomic
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
 
 MAX_REMINDERS = 50
@@ -24,7 +25,7 @@ class Reminders:
 
     def _save(self, items: list[dict]) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+        atomic.write_text(self._path, json.dumps(items, ensure_ascii=False, indent=2))
 
     def add(self, minutes: int, text: str) -> None:
         with self._lock:

@@ -30,6 +30,15 @@ def redact(value: Any) -> Any:
     return value
 
 
+def keep_small(path: Path, limit: int = 5_000_000) -> None:
+    """A log never grows without end: the full one becomes the single older copy."""
+    try:
+        if path.stat().st_size > limit:
+            path.replace(path.with_name(path.name + ".1"))
+    except OSError:
+        pass  # not there yet, or open elsewhere: tried again next time
+
+
 class AuditLog:
     def __init__(self, path: Path) -> None:
         self._path = path
@@ -43,5 +52,6 @@ class AuditLog:
             "args": redact(args),
             "outcome": outcome,
         }
+        keep_small(self._path)
         with self._path.open("a", encoding="utf-8") as file:
             file.write(json.dumps(entry, ensure_ascii=False) + "\n")

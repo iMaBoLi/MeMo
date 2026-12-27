@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from memo.core import atomic
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
 
 MAX_FACTS = 50
@@ -20,7 +21,7 @@ class Memory:
 
     def _save(self, facts: list[str]) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(json.dumps(facts, ensure_ascii=False, indent=2), encoding="utf-8")
+        atomic.write_text(self._path, json.dumps(facts, ensure_ascii=False, indent=2))
 
     def add(self, text: str) -> None:
         fact = " ".join(text.split())

@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from memo.ai.download import DownloadError
+from memo.core.audit import keep_small
 from memo.settings.config import data_folder, migrate
 
 UI = Path(__file__).resolve().parent / "ui" / "index.html"
@@ -57,7 +58,12 @@ def set_up_logging() -> None:
     # A windowed .exe has no console; anything printed goes to the log.
     if sys.stdout is None or sys.stderr is None:
         sys.stdout = sys.stderr = (folder / "memo.log").open("a", encoding="utf-8", buffering=1)
-    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(message)s")
+    keep_small(folder / "memo.log", 2_000_000)
+    handlers: list[logging.Handler] = [logging.StreamHandler()]
+    if getattr(sys.stderr, "name", "") != str(folder / "memo.log"):  # not already going there
+        handlers.append(logging.FileHandler(folder / "memo.log", encoding="utf-8"))
+    logging.basicConfig(level=logging.WARNING, handlers=handlers,
+                        format="%(asctime)s %(levelname)s %(message)s")
 
 
 def main() -> None:

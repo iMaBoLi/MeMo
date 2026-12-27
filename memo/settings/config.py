@@ -20,6 +20,7 @@ from pathlib import Path
 from memo.ai import custom_models, hardware
 from memo.ai.engine import ASSISTANT_MODEL
 from memo.ai.models import CATALOG
+from memo.core import atomic
 from memo.voice import languages
 from memo.voice.wake import DEFAULT_NAMES  # noqa: F401 - used by preferences
 
@@ -87,7 +88,7 @@ def save(values: dict[str, str]) -> None:
 def write(merged: dict[str, str]) -> None:
     path = settings_file()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(merged, indent=2), encoding="utf-8")
+    atomic.write_text(path, json.dumps(merged, indent=2))
     os.chmod(path, 0o600)
 
 

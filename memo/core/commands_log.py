@@ -4,6 +4,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from memo.core import atomic
 from memo.core.audit import redact
 
 KEPT = 500
@@ -20,7 +21,7 @@ class CommandLog:
         }
         lines = [*self._lines(), json.dumps(entry, ensure_ascii=False)][-KEPT:]
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        atomic.write_text(self._path, "\n".join(lines) + "\n")
 
     def latest(self, count: int = KEPT) -> list[dict[str, str]]:
         """Newest first; damaged lines are skipped."""

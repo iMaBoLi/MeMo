@@ -125,12 +125,27 @@ class Plugins(Feature):
 
     def installed(self) -> list[dict]:
         found = []
+        state = self.state().load()
         for folder in sorted(self.folder().iterdir()):
             try:
-                found.append({**manifest(folder), "folder": folder,
-                              "on": folder.name in self.state().load()["on"]})
+                plugin = manifest(folder)
             except FeatureError:
                 continue
+            revoked = state.get("revoked", {}).get(folder.name, [])
+            found.append({**plugin, "folder": folder, "on": folder.name in state["on"],
+                          "allowed": [p for p in plugin.get("permissions", [])
+                                      if p not in revoked]})
+        return found
+
+    def unusable(self) -> list[tuple[str, str]]:
+        """Plugins that are there but do not fit this MeMo, with the reason."""
+        found = []
+        for folder in sorted(self.folder().iterdir()):
+            if folder.is_dir() and not folder.name.startswith("."):
+                try:
+                    manifest(folder)
+                except FeatureError as error:
+                    found.append((folder.name, str(error)))
         return found
 
     def install(self, source: Path) -> str:
@@ -178,7 +193,7 @@ class Plugins(Feature):
         plugin = self.get(name)
         if not plugin["on"] or tool not in [t["name"] for t in plugin["tools"]]:
             raise FeatureError("That plugin is switched off.")
-        allowed = plugin.get("permissions", [])
+        allowed = plugin["allowed"]
         answer = run(plugin["folder"], {"api": API, "tool": tool, "args": args},
                      "network" in allowed)
         if "notify" in allowed and answer.get("notify"):
@@ -195,7 +210,7 @@ class Plugins(Feature):
                 threading.Thread(target=self._event, args=(plugin, request), daemon=True).start()
 
     def _event(self, plugin: dict, request: dict) -> None:
-        allowed = plugin.get("permissions", [])
+        allowed = plugin["allowed"]
         try:
             answer = run(plugin["folder"], request, "network" in allowed)
         except FeatureError:
@@ -233,7 +248,7 @@ class Plugins(Feature):
         ]
         rows = []
         for plugin in self.installed():
-            needs = ", ".join(plugin.get("permissions", [])) or "-"
+            needs = ", ".join(plugin["allowed"]) or "-"
             name = plugin["id"]
             rows.append(item(
                 f"{name} {plugin['version']}",
@@ -244,6 +259,14 @@ class Plugins(Feature):
                 button("Test", "test", "Run this plugin once?", name=name),
                 button("Remove", "remove", "Delete this?", name=name),
                 badge="On" if plugin["on"] else "Off"))
+            for wanted in plugin.get("permissions", []):
+                on = wanted in plugin["allowed"]
+                rows.append(item(
+                    f"{name} · {wanted}", "",
+                    button("Revoke" if on else "Allow", "permit", name=name,
+                           permission=wanted, on=not on),
+                    badge="Allowed" if on else "Revoked"))
+        rows += [item(name, why, badge="Incompatible") for name, why in self.unusable()]
         blocks += [items(rows, "No plugins yet."), heading("Marketplace"),
                    note("A catalogue is a web address with a list of plugins in JSON."),
                    form("browse", "Show", field("url", "Catalogue address",
@@ -257,6 +280,16 @@ class Plugins(Feature):
 
     def act_add(self, args):
         return self.install(Path(str(args.get("path", ""))))
+
+    def act_permit(self, args):
+        plugin = self.get(str(args.get("name")))
+        wanted = str(args.get("permission"))
+        state = self.state().load()
+        revoked = set(state.setdefault("revoked", {}).get(plugin["id"], []))
+        revoked.discard(wanted) if args.get("on") is True else revoked.add(wanted)
+        state["revoked"][plugin["id"]] = sorted(revoked)
+        self.state().save(state)
+        return "Saved."
 
     def act_on(self, args):
         self.switch(self.get(str(args.get("name")))["id"], True)

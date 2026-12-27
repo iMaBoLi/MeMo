@@ -1,12 +1,14 @@
 """Download large files with progress, resuming after an interruption."""
 
 import hashlib
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 
 import httpx
 
 Progress = Callable[[int], None]  # bytes received since the last call
+SPARE = 200_000_000  # left free on the disk after a download
 
 
 class DownloadError(Exception):
@@ -24,6 +26,10 @@ def download(url: str, target: Path, progress: Progress, sha256: str | None = No
         ) as response:
             if response.status_code != 416:  # 416: the partial file is already complete
                 response.raise_for_status()
+                length = int(response.headers.get("Content-Length") or 0)
+                if length + SPARE > shutil.disk_usage(target.parent).free:
+                    raise DownloadError(
+                        "There is not enough free disk space for this download.")
                 resumed = response.status_code == 206
                 if resumed:
                     progress(start)

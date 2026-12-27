@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from memo.core.audit import redact
 from memo.features import FEATURES
 from memo.features.base import Feature, FeatureError
 from memo.settings.config import data_folder
@@ -15,6 +16,7 @@ log = logging.getLogger(__name__)
 class Hub:
     def __init__(self, controller) -> None:
         self.controller = controller
+        self.failures: dict[str, str] = {}  # feature -> its last unexpected error
         self.features: dict[str, Feature] = {one.id: one(self) for one in FEATURES}
 
     @property
@@ -71,19 +73,29 @@ class Hub:
     def tools(self) -> list:
         return [tool for feature in self.features.values() for tool in feature.tools()]
 
+    def failed(self, feature: str, where: str, error: BaseException) -> str:
+        """Keep the technical side of a failure, for the health page and reports."""
+        detail = redact(f"{feature}.{where}: {type(error).__name__}: {error}")[:500]
+        self.failures[feature] = detail
+        log.warning("%s.%s failed", feature, where, exc_info=error)
+        return detail
+
+    def blocked_tools(self) -> set[str]:
+        return self.features["center"].blocked()
+
     def tick(self) -> None:
         for feature in self.features.values():
             try:
                 feature.tick()
-            except Exception:  # one feature must not stop the others
-                log.warning("%s failed", feature.id, exc_info=True)
+            except Exception as error:  # one feature must not stop the others
+                self.failed(feature.id, "tick", error)
 
     def observe(self, kind: str, data: dict[str, Any]) -> None:
         for feature in self.features.values():
             try:
                 feature.observe(kind, data)
-            except Exception:
-                log.warning("%s failed", feature.id, exc_info=True)
+            except Exception as error:
+                self.failed(feature.id, "observe", error)
 
     def close(self) -> None:
         for feature in self.features.values():

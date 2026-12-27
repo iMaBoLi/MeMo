@@ -22,11 +22,6 @@ from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from cryptography import x509
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec
-from cryptography.x509.oid import NameOID
-
 PORT = 8738
 MAX_BODY = 16384
 PER_MINUTE = 120  # requests of one address
@@ -46,6 +41,12 @@ def lan_address() -> str:
 
 def certificate(folder: Path, address: str) -> tuple[Path, Path, str]:
     """The computer's own certificate and its fingerprint, made once per address."""
+    # Loaded only when the companion is used, so MeMo starts no slower without it.
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
     cert_path, key_path = folder / "companion.crt", folder / "companion.key"
     try:
         cert = x509.load_pem_x509_certificate(cert_path.read_bytes())

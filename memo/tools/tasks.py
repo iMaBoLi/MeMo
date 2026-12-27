@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from memo.core import atomic
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
 
 MAX_TASKS = 500
@@ -41,7 +42,7 @@ class Tasks:
 
     def _save(self, tasks: list[dict[str, Any]]) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(json.dumps(tasks, ensure_ascii=False, indent=2), encoding="utf-8")
+        atomic.write_text(self._path, json.dumps(tasks, ensure_ascii=False, indent=2))
 
     def add(self, title: str, priority: str = "normal", due: str = "") -> None:
         title = " ".join(title.split())[:300]

@@ -231,6 +231,8 @@ class Assistant:
         task.add_done_callback(self._tasks.discard)
 
     def _enqueue(self, item: str, audio: bool) -> None:
+        if not audio and item in self.queued():
+            return  # the same typed command already waits: once is what was meant
         if self._queue.full():
             if not (audio and self._names):  # background talk is dropped silently
                 self._emit("error", text="Too many commands are waiting.")

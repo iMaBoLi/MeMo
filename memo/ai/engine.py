@@ -6,10 +6,12 @@ computer, and stops it on exit.
 """
 
 import atexit
+import contextlib
 import os
 import platform
 import secrets
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -129,6 +131,43 @@ def _free_port() -> int:
         return probe.getsockname()[1]
 
 
+def _program_of(pid: int) -> str:
+    """The file a running process was started from; "" when it cannot be told."""
+    try:
+        if sys.platform == "linux":
+            return os.readlink(f"/proc/{pid}/exe")
+        if sys.platform == "win32":
+            import ctypes
+
+            kernel = ctypes.windll.kernel32
+            handle = kernel.OpenProcess(0x1000, False, pid)  # limited information
+            if not handle:
+                return ""
+            try:
+                name, size = ctypes.create_unicode_buffer(32768), ctypes.c_ulong(32768)
+                found = kernel.QueryFullProcessImageNameW(handle, 0, name, ctypes.byref(size))
+                return name.value if found else ""
+            finally:
+                kernel.CloseHandle(handle)
+    except OSError:
+        pass
+    return ""
+
+
+def stop_left_over(pid_file: Path, program: Path) -> None:
+    """End the server an earlier MeMo left running (it crashed or was killed)."""
+    try:
+        pid = int(pid_file.read_text(encoding="ascii"))
+    except (OSError, ValueError):
+        return
+    running = _program_of(pid)
+    # The number may belong to another program by now: only our own file is stopped.
+    if running and os.path.normcase(running) == os.path.normcase(str(program.resolve())):
+        with contextlib.suppress(OSError):
+            os.kill(pid, signal.SIGTERM)
+    pid_file.unlink(missing_ok=True)
+
+
 class Engine:
     """The running llama.cpp server."""
 
@@ -141,6 +180,7 @@ class Engine:
         gpu: bool,
         sleep_after: int = 0,  # idle seconds before the model leaves memory; 0: never
     ):
+        self.stopped = False
         port = _free_port()
         self.url = f"http://127.0.0.1:{port}"
         self.api_key = secrets.token_urlsafe(24)  # keeps other local programs out
@@ -159,18 +199,30 @@ class Engine:
             command += ["--sleep-idle-seconds", str(sleep_after)]
         if not gpu and sys.platform != "darwin":
             command += ["--gpu-layers", "0"]
-        environment = {**os.environ, "LLAMA_API_KEY": self.api_key}
+        self._command, self._program = command, program
+        self._pid_file = log.with_name("engine.pid")
         log.parent.mkdir(parents=True, exist_ok=True)
-        with log.open("wb") as output:
+        stop_left_over(self._pid_file, program)
+        self.launch()
+        atexit.register(self.stop)
+
+    def launch(self) -> None:
+        """Start the server, or start it again after it stopped by itself."""
+        environment = {**os.environ, "LLAMA_API_KEY": self.api_key}
+        with self.log.open("wb") as output:
             self.process = subprocess.Popen(
-                command,
+                self._command,
                 stdin=subprocess.DEVNULL,
                 stdout=output,
                 stderr=subprocess.STDOUT,
                 env=environment,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
-        atexit.register(self.stop)
+        self._pid_file.write_text(str(self.process.pid), encoding="ascii")
+
+    @property
+    def died(self) -> bool:
+        return not self.stopped and self.process.poll() is not None
 
     def wait_until_ready(self, timeout: float = 600) -> None:
         deadline = time.monotonic() + timeout
@@ -188,6 +240,8 @@ class Engine:
         raise EngineError(f"The model took too long to load. Details: {self.log}")
 
     def stop(self) -> None:
+        self.stopped = True
+        self._pid_file.unlink(missing_ok=True)
         if self.process.poll() is None:
             self.process.terminate()
             try:

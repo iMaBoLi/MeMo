@@ -61,6 +61,8 @@ class Feature:
 
     def __init__(self, hub) -> None:
         self.hub = hub
+        self._busy: set[str] = set()  # actions of the page that are still running
+        self._busy_lock = threading.Lock()
 
     def store(self, default: Any, name: str = "") -> Store:
         return Store(self.hub.data_dir / "data" / f"{name or self.id}.json", default)
@@ -121,13 +123,23 @@ class Feature:
         method = getattr(self, f"act_{action}", None)
         if not method:
             return {"ok": False, "message": "That is not available."}
+        # A second click while the first still works must not do the job twice.
+        running = f"{action} {json.dumps(args, sort_keys=True, default=str)}"
+        with self._busy_lock:
+            if running in self._busy:
+                return {"ok": False, "message": "That is already running."}
+            self._busy.add(running)
         try:
             result = method(args)
         except (ToolError, LLMError) as error:
             return {"ok": False, "message": str(error)}
-        except (OSError, ValueError, KeyError, TypeError):
-            log.warning("%s.%s failed", self.id, action, exc_info=True)
-            return {"ok": False, "message": "That did not work. Check the log."}
+        except Exception as error:  # shown with its technical side, never silently lost
+            detail = self.hub.failed(self.id, action, error)
+            return {"ok": False, "message": "That did not work. Check the log.",
+                    "output": detail}
+        finally:
+            with self._busy_lock:
+                self._busy.discard(running)
         if isinstance(result, dict):
             return {"ok": True, **result}
         return {"ok": True, "message": result or ""}

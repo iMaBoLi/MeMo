@@ -4,6 +4,7 @@ import json
 import logging
 import shutil
 import threading
+import time
 import webbrowser
 from collections import deque
 from collections.abc import Callable
@@ -103,6 +104,7 @@ class Controller:
         self._hotkeys = Hotkeys()
         self._hub = Hub(self)
         self._engine: engine.Engine | None = None
+        self._revived = float("-inf")  # when the local model was last started again
         self._microphone: Microphone | None = None
         self._voice = None  # the voice conversation, while it runs
         self._listening = True
@@ -718,6 +720,7 @@ class Controller:
         try:
             for title in self._tasks().to_remind(date.today()):
                 self._emit("reminder", text=title)
+            self._revive_engine()
             for command in self._schedules().due():
                 self.command(command)
             self._hub.tick()
@@ -727,6 +730,17 @@ class Controller:
                 self._assistant.command(text)
         except (OSError, ValueError, KeyError, TypeError):
             log.warning("Could not read the tasks or schedules", exc_info=True)
+
+    def _revive_engine(self) -> None:
+        """Start the local model again if it stopped by itself, at most every five minutes."""
+        running = self._engine
+        if self._phase != "ready" or not running or not running.died:
+            return
+        if time.monotonic() - self._revived < 300:
+            return
+        self._revived = time.monotonic()
+        running.launch()
+        self._emit("error", text="The local model stopped and is being started again.")
 
     def _memory(self) -> Memory:
         return Memory(load_settings().data_dir / "data" / "memory.json")
@@ -773,10 +787,12 @@ class Controller:
             voice.voice_heard(segmenter.speech)
 
     def _allowed(self, tools: dict) -> dict:
-        return permissions.apply(
+        allowed = permissions.apply(
             control.hands_free(tools, self._prefs["AUTOPILOT"] == "on"),
             self._hub.tighten(self._levels),
         )
+        blocked = self._hub.blocked_tools()  # single abilities the user switched off
+        return {name: tool for name, tool in allowed.items() if name not in blocked}
 
     def _emit(self, kind: str, **data: Any) -> None:
         self._events.append({"kind": kind, **data})
