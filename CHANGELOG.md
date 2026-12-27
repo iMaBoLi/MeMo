@@ -7,6 +7,8 @@ data format also adds a step in `memo/settings/migration.py`.
 
 ## Unreleased
 
+## 1.3.1 — 2026-12-27
+
 ### Added
 - Strength of effects, animation speed and density in Theme Studio, kept across themes.
 - Appearance settings are grouped, with a button to Theme Studio.

@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/banner.svg" alt="MeMo, a personal assistant that runs on your computer" width="880"></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.2.2-7c6cff?style=for-the-badge" alt="Version 1.2.2">
+  <img src="https://img.shields.io/badge/version-1.3.1-7c6cff?style=for-the-badge" alt="Version 1.3.1">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=for-the-badge" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Ubuntu-22.04%2B-e95420?style=for-the-badge&logo=ubuntu&logoColor=white" alt="Ubuntu 22.04 and newer">
   <img src="https://img.shields.io/badge/Python-3.12%2B-3776ab?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.12 and newer">
