@@ -8,6 +8,8 @@ data format also adds a step in `memo/settings/migration.py`.
 ## Unreleased
 
 ### Added
+- Movements for page changes, opening windows, hover, focus, loading, success and errors.
+- The orb shows listening, waiting for approval, success and failure with rings of its own.
 - Five more themes: AMOLED, Midnight, Aurora, Cyberpunk and Soft Light.
 - Theme Studio shows every theme as a preview card, shows edits at once, has a second colour
   and new moving backgrounds, and can duplicate and update theme packs.
@@ -20,6 +22,7 @@ data format also adds a step in `memo/settings/migration.py`.
   Settings takes over from the theme.
 
 ### Fixed
+- Reduced motion now also applies to the desktop windows.
 - A number field in a Toolbox form was drawn as a highlighted badge.
 
 ## 1.2.2 — 2026-12-27

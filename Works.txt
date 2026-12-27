@@ -22,7 +22,7 @@ MeMo — Complete Visual Design Upgrade
 - بازطراحی صفحات Models، History، Tasks، Memory، Access، Settings و تمام ابزارهای Toolbox.
 - هماهنگ‌سازی Dialog، Modal، Toast، Tooltip، Command Palette و پنجره‌های تأیید.
 
-4. انیمیشن و جلوه‌های حرفه‌ای
+✅ 4. انیمیشن و جلوه‌های حرفه‌ای
 
 - طراحی انیمیشن اختصاصی برای تغییر صفحات، بازشدن پنجره‌ها و تعاملات.
 - افکت‌های Hover، Press، Focus، Loading، Success و Error.

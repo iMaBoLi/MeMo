@@ -6,6 +6,8 @@ const root = document.getElementById("root");
 let api = null;
 let shown = "";
 let language = "en";
+let opened = "";
+let said = "";
 
 function make(tag, text = "", className = "") {
   const found = document.createElement(tag);
@@ -148,7 +150,10 @@ function orb(view) {
       press("Approve", () => act("approve"), "primary"), press("Deny", () => act("deny")));
     box.append(ask);
   }
-  if (view.bubble) box.append(own("div", view.bubble, "card bubble"));
+  if (view.bubble) {
+    box.append(own("div", view.bubble, view.bubble === said ? "card bubble" : "card bubble fresh"));
+  }
+  said = view.bubble;
   if (view.open) {
     const panel = make("div", "", "card panel");
     if (view.task) panel.append(own("small", view.task));
@@ -368,6 +373,10 @@ async function refresh() {
   if (key === shown || document.activeElement?.value) return;
   const typing = document.activeElement?.tagName === "INPUT";
   shown = key;
+  // A window moves when it opens, not every time its figures change.
+  const state = `${view.name}:${Boolean(view.open)}`;
+  root.classList.toggle("opening", state !== opened);
+  opened = state;
   root.replaceChildren((WINDOWS[view.name] || custom)(view));
   if (typing) root.querySelector("input")?.focus();
 }

@@ -89,7 +89,17 @@ function showFocus(event) {
   $("focus-done").value = 1 - state.left / state.total;
 }
 
+// The orb answers a finished or failed command with a short movement of its own.
+let flashTimer = 0;
+function flashOrb(kind) {
+  clearTimeout(flashTimer);
+  $("home").dataset.flash = kind;
+  flashTimer = setTimeout(() => delete $("home").dataset.flash, 1200);
+}
+
 function handle(event) {
+  if (event.kind === "reply" || event.kind === "done") flashOrb("success");
+  else if (event.kind === "error") flashOrb("error");
   if (event.kind === "focus") return showFocus(event);
   if (["reply", "done", "error"].includes(event.kind) && view !== "home") {
     toast(event.text, event.kind === "error" ? "error" : "good");
@@ -179,13 +189,13 @@ function renderOrb() {
   }
   if (!state.listening) [title, hint] = ["Microphone off", t("Click the circle to turn it on")];
   const hearing = state.listening && level > 0.12 && !working;
-  const activity = working ? "working" : hearing ? "hearing" : state.listening ? "idle" : "off";
+  const activity = $("confirm").open ? "waiting" : working ? "working" : hearing ? "hearing" : state.listening ? "idle" : "off";
   $("home").dataset.activity = activity;
   setText($("orb-title"), t(working ? "Working…" : title));
   setText($("orb-hint"), hint);
   setText($("tile-mic"), t(state.listening ? "On" : "Off"));
-  const now = { working: "Working…", hearing: "Hearing you", idle: "Ready", off: "Ready" };
-  setText($("tile-state"), t($("confirm").open ? "Waiting for approval" : now[activity]));
+  const now = { waiting: "Waiting for approval", working: "Working…", hearing: "Hearing you", idle: "Ready", off: "Ready" };
+  setText($("tile-state"), t(now[activity]));
 }
 
 // Writing the same text again would still cost a layout.
