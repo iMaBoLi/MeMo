@@ -58,6 +58,15 @@ def _merge_call(calls: list[dict[str, Any]], part: dict[str, Any]) -> None:
             call["function"][key] = value
 
 
+def _has_image(messages: list[Message]) -> bool:
+    return any(
+        isinstance(part, dict) and part.get("type") == "image_url"
+        for message in messages
+        if isinstance(message.get("content"), list)
+        for part in message["content"]
+    )
+
+
 class LLMClient:
     def __init__(
         self,
@@ -79,6 +88,7 @@ class LLMClient:
         self._transcribe_model = transcribe_model or model
         self._thinking = thinking
         self._transcriber = transcriber
+        self.before_images = None  # makes a local model ready for pictures
         self._http = httpx.AsyncClient(
             base_url=base_url.rstrip("/") + "/",
             timeout=timeout,
@@ -113,6 +123,11 @@ class LLMClient:
         # The setting is chosen for the main model; other models keep their default.
         if self._thinking and body["model"] == self._model:
             body["reasoning_effort"] = self._thinking
+        if self.before_images and _has_image(messages):
+            try:
+                await asyncio.to_thread(self.before_images)
+            except Exception as error:  # the message of a setup problem is for the user
+                raise LLMError(f"The model could not get ready to look. {error}") from error
         started = time.monotonic()
         try:
             if on_text:

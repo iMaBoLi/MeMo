@@ -871,10 +871,12 @@ class Controller:
                 settings.data_dir / "logs" / "engine.log",
                 gpu,
                 sleep_after=int(self._prefs["IDLE_UNLOAD"]) * 60,
+                used=settings.data_dir / "data" / "vision_used",
             )
             path = str(speech.folder(settings.data_dir))
             transcriber = LocalTranscriber(path, settings.stt_device)
-            transcriber.load()  # while the engine loads its model
+            if self._listening:  # with the microphone off it is loaded at first use
+                transcriber.load()  # while the engine loads its model
             self._engine.wait_until_ready()
             base_url, api_key = f"{self._engine.url}/v1/", self._engine.api_key
         llm = LLMClient(
@@ -886,6 +888,8 @@ class Controller:
             transcriber=transcriber,
             timeout=300 if settings.local else 60,
         )
+        if self._engine:
+            llm.before_images = self._engine.need_vision
         memory = Memory(settings.data_dir / "data" / "memory.json")
         tools = all_tools()
         data = settings.data_dir / "data"

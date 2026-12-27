@@ -26,6 +26,8 @@ data format also adds a step in `memo/settings/migration.py`.
   Put its mmproj file beside it so it can look at the screen.
 
 ### Changed
+- Lighter, faster model loading: the part that reads pictures and the speech model are loaded
+  only when needed, the engine runs below normal priority and keeps less in memory.
 - Speech recognition: quiet voices are brought up, word endings are no longer cut off, the
   graphics card is used when it can be, slow retries are limited, and live text pauses on
   computers where it would delay the answer. Accuracy now defaults to "balanced".

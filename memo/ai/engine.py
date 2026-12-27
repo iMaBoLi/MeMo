@@ -16,6 +16,7 @@ import socket
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 import zipfile
 from pathlib import Path
@@ -27,6 +28,8 @@ from memo.ai.download import Progress, download
 from memo.system.windows_runtime import copy_cpp_runtime
 
 ASSISTANT_MODEL = "memo-assistant"
+# The part that reads pictures is loaded at the start only if it was needed this recently.
+VISION_KEPT_DAYS = 14
 BUILD = "b13722"
 RELEASES = f"https://github.com/ggml-org/llama.cpp/releases/download/{BUILD}"
 # (system, processor, uses the GPU) -> (file, SHA-256)
@@ -168,6 +171,13 @@ def stop_left_over(pid_file: Path, program: Path) -> None:
     pid_file.unlink(missing_ok=True)
 
 
+def _recent(marker: Path) -> bool:
+    try:
+        return time.time() - marker.stat().st_mtime < VISION_KEPT_DAYS * 86400
+    except OSError:
+        return False
+
+
 class Engine:
     """The running llama.cpp server."""
 
@@ -179,8 +189,13 @@ class Engine:
         log: Path,
         gpu: bool,
         sleep_after: int = 0,  # idle seconds before the model leaves memory; 0: never
+        used: Path | None = None,  # touched when pictures are needed; None: always load vision
     ):
         self.stopped = False
+        self._vision_used = used
+        self._vision_lock = threading.Lock()
+        wanted = vision and (used is None or _recent(used))
+        self._vision = None if wanted else vision  # still to be loaded, when first needed
         port = _free_port()
         self.url = f"http://127.0.0.1:{port}"
         self.api_key = secrets.token_urlsafe(24)  # keeps other local programs out
@@ -188,13 +203,15 @@ class Engine:
         if sys.platform == "win32":
             copy_cpp_runtime(program.parent)
         command = [str(program), "-m", str(weights)]
-        if vision:
+        if wanted:
             command += ["--mmproj", str(vision)]
         command += ["--host", "127.0.0.1", "--port", str(port), "--alias", ASSISTANT_MODEL]
         command += ["--ctx-size", "16384", "--parallel", "1", "--temp", "0.2", "--jinja"]
         command += ["--reasoning", "off"]  # thinking first would slow every command
         # The default keeps up to 8 GB of old prompts; a few are enough here.
-        command += ["--cache-ram", "512", "--no-ui"]
+        command += ["--cache-ram", "256", "--no-ui"]
+        # Load sooner and hold less memory: no trial run, and a smaller key cache.
+        command += ["--no-warmup", "--cache-type-k", "q8_0"]
         if sleep_after:
             command += ["--sleep-idle-seconds", str(sleep_after)]
         if not gpu and sys.platform != "darwin":
@@ -216,9 +233,28 @@ class Engine:
                 stdout=output,
                 stderr=subprocess.STDOUT,
                 env=environment,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                # Below normal: the model never makes the programs in use stutter.
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0),
             )
         self._pid_file.write_text(str(self.process.pid), encoding="ascii")
+
+    def need_vision(self) -> None:
+        """Called before a picture is sent: restart with the vision part if it is not loaded."""
+        with self._vision_lock:
+            if self._vision_used:
+                with contextlib.suppress(OSError):
+                    self._vision_used.parent.mkdir(parents=True, exist_ok=True)
+                    self._vision_used.touch()
+            if not self._vision or self.stopped:
+                return
+            self._command += ["--mmproj", str(self._vision)]
+            self._vision = None
+            self.stopped = True  # this stop is wanted: nothing else should start it again
+            self._end()
+            self.launch()
+            self.stopped = False
+            self.wait_until_ready()
 
     @property
     def died(self) -> bool:
@@ -242,6 +278,9 @@ class Engine:
     def stop(self) -> None:
         self.stopped = True
         self._pid_file.unlink(missing_ok=True)
+        self._end()
+
+    def _end(self) -> None:
         if self.process.poll() is None:
             self.process.terminate()
             try:
