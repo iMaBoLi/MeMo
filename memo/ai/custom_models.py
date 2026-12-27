@@ -200,6 +200,21 @@ def remember(path: Path, entry: dict) -> None:
     load(path)
 
 
+_LANGUAGES = {
+    "persian|farsi": "fa", "arabic": "ar", "turkish": "tr", "russian": "ru", "chinese|mandarin|zh": "zh",
+    "japanese": "ja", "korean": "ko", "french": "fr", "german": "de", "spanish": "es", "italian": "it",
+    "portuguese": "pt", "hindi": "hi", "urdu": "ur",
+}
+
+
+def language_of(name: str) -> str:
+    """The language a speech model is made for, going by its name; English when it names none."""
+    for words, code in _LANGUAGES.items():
+        if re.search(rf"(?<![a-z])(?:{words})(?![a-z])", name.lower()):
+            return code
+    return "en"
+
+
 def _model(entry: dict) -> Model:
     repo, revision, kind = entry["repo"], entry["revision"], entry["kind"]
     files = tuple((str(name), int(size)) for name, size in entry["files"])
@@ -223,6 +238,7 @@ def _model(entry: dict) -> Model:
         f"Added by you from {'your files' if repo.startswith(LOCAL) else repo}"
         f"{sees if kind == 'llm' else ''}",
         "Added by you",
+        str(entry.get("language") or language_of(repo.split("/")[1])),
     )
 
 

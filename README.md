@@ -49,6 +49,9 @@ A built app keeps everything next to itself; from the source it is in `portable/
 The **Models** page lists speech-to-text models and command models on separate tabs. MeMo
 recommends a pair for the computer and downloads it on first start.
 
+- **Made for one language:** speech models tuned for Persian, Arabic, Turkish, Russian, Chinese,
+  Japanese, Korean, French, Hindi or Urdu. The window and the replies stay English. With one of
+  these, keep "Always answer" on, or add the name in that language under Settings → Voice.
 - **Speech to text:** standard Whisper (tiny to large-v3 and turbo), English only, Distil-Whisper
   and compact int8 builds.
 - **Command models:** Holo and EvoCUA (made for operating a computer), Qwen 3.5 and 3.6, Gemma 4,
@@ -59,7 +62,8 @@ recommends a pair for the computer and downloads it on first start.
 `owner/name:file.gguf`), or choose a folder or files you already have.
 
 - A command model must be GGUF with tool calling. An `mmproj` file beside it lets it see the screen.
-- A speech model must be in the faster-whisper (CTranslate2) format.
+- A speech model must be in the faster-whisper (CTranslate2) format. When its name says a
+  language (such as "persian"), it is used for that language.
 
 **Memory** is the computer's RAM. A graphics card is optional.
 

@@ -18,6 +18,7 @@ os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
 
 # NVIDIA libraries the graphics card needs; without them the library can end the program.
 CUDA_LIBRARIES = ("cublas64_12.dll", "cudnn_ops64_9.dll")
+_PERSIAN_LETTERS = str.maketrans("يك", "یک")
 
 
 def best_device() -> str:
@@ -50,7 +51,10 @@ def normalize_volume(samples):
 class LocalTranscriber:
     """One faster-whisper model, given as a folder on this computer."""
 
-    def __init__(self, model: str, device: str = "auto", hotwords: str | None = None) -> None:
+    def __init__(
+        self, model: str, device: str = "auto", hotwords: str | None = None, language: str = "en"
+    ) -> None:
+        self.language = language
         self._folder = model
         self._device = device
         self.hotwords = hotwords  # words to expect, such as the assistant's name
@@ -108,7 +112,7 @@ class LocalTranscriber:
     def _recognize(self, audio) -> str:
         segments, _ = self.load().transcribe(
             audio,
-            language="en",
+            language=self.language,
             beam_size=self.beam_size,
             vad_filter=True,
             # A short command needs no timestamps, and retrying six times is very slow.
@@ -117,7 +121,9 @@ class LocalTranscriber:
             condition_on_previous_text=False,
             hotwords=self.hotwords,
         )
-        return " ".join(segment.text.strip() for segment in segments).strip()
+        text = " ".join(segment.text.strip() for segment in segments).strip()
+        # Persian models sometimes write the Arabic forms of two letters.
+        return text.translate(_PERSIAN_LETTERS) if self.language == "fa" else text
 
     async def transcribe(self, wav_base64: str) -> str:
         try:

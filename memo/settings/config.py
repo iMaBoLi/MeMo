@@ -101,7 +101,9 @@ def _model(chosen: str | None, kind: str, recommended: str, data_dir: Path) -> s
     if not CATALOG[recommended].missing(data_dir):
         return recommended
     installed = [
-        model for model in CATALOG.values() if model.kind == kind and not model.missing(data_dir)
+        model for model in CATALOG.values()
+        # A model for another language is only used when it is picked.
+        if model.kind == kind and model.language == "en" and not model.missing(data_dir)
     ]
     return max(installed, key=lambda model: model.size).id if installed else recommended
 
