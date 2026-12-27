@@ -8,6 +8,8 @@ mean it was proven in real use.
 On Linux (Ubuntu 24.04), for version 1.2.1:
 
 - The whole test suite and the lint check pass.
+- A fresh clone installs with `uv sync`, and the app starts and stays running on a virtual
+  display.
 - Every Toolbox page opens without an error, in English and in Persian.
 - The local API and the phone companion's pairing, status and disconnect answer as documented.
 

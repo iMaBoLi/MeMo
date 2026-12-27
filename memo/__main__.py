@@ -169,7 +169,9 @@ def main() -> None:
         # The window keeps its own files (cache, recent commands) here too.
         storage = str(data_folder() / "data" / "webview")
         icon = str(UI.with_name("icon.png"))  # MeMo.exe carries its own; this is for Linux
-        webview.start(overlays.start, private_mode=False, storage_path=storage, icon=icon)
+        # Linux ships with the Qt window; asking for it skips a failing try of GTK.
+        gui = "qt" if sys.platform == "linux" else None
+        webview.start(overlays.start, gui=gui, private_mode=False, storage_path=storage, icon=icon)
     finally:
         overlays.close()
         controller.close()

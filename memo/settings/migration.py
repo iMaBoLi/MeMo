@@ -58,6 +58,7 @@ def run(base: Path) -> int:
     if have == CURRENT:
         return have
     _copy(base, have)
+    (base / "config").mkdir(parents=True, exist_ok=True)  # a fresh installation has none
     for number, step in enumerate(STEPS[have:], have + 1):
         step(base)
         atomic.write_text(base / "config" / "version.json", json.dumps({"data": number}))

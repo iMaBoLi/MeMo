@@ -15,6 +15,8 @@ data format also adds a step in `memo/settings/migration.py`.
 
 ### Fixed
 - The Toolbox did not load (`toolbox.js` redeclared a name from `app.js`).
+- A fresh installation logged a failed data migration at its first start.
+- On Linux the log no longer starts with an error about GTK.
 - Two download tests failed since the free disk space check was added.
 - Removed two unused attributes.
 
