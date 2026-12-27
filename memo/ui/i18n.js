@@ -4,6 +4,14 @@
 // anything without a translation simply stays in English. Text the user or the assistant
 // wrote is inside [data-raw] and is never touched.
 const PERSIAN = {
+  "Colors": "رنگ‌ها",
+  "Effects and motion": "جلوه‌ها و حرکت",
+  "Theme Studio": "استودیوی تم",
+  "Themes with a live preview, strength of effects, animation speed, size and density": "تم‌ها با پیش‌نمایش زنده، شدت جلوه‌ها، سرعت انیمیشن، اندازه و تراکم",
+  "Open Theme Studio": "باز کردن استودیوی تم",
+  "Density (%)": "تراکم (٪)",
+  "Strength of effects (%)": "شدت جلوه‌ها (٪)",
+  "Animation speed (%)": "سرعت انیمیشن (٪)",
   "Pages": "صفحه‌ها",
   "Home": "خانه",
   "Models": "مدل‌ها",

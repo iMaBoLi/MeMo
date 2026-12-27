@@ -37,7 +37,10 @@ LABELS = {"default": "Default", "glass": "Glass", "minimal": "Minimal", "neon": 
           "fluent": "Fluent", "amoled": "AMOLED", "midnight": "Midnight", "aurora": "Aurora",
           "cyberpunk": "Cyberpunk", "softlight": "Soft Light"}
 RANGES = {"radius": (0, 32), "blur": (0, 40), "solid": (30, 100), "glow": (0, 40),
-          "shadow": (0, 100), "scale": (80, 200)}
+          "shadow": (0, 100), "scale": (80, 200),
+          "effects": (0, 150), "speed": (50, 200), "density": (70, 130)}
+# The person's own choices: another theme does not change them.
+OWN = ("scale", "contrast", "effects", "speed", "density")
 BACKGROUNDS = ["none", "aurora", "dots", "stars", "grid", "mesh"]
 # What the Settings page means: the accent colours and, per glass level, blur and solidity.
 ACCENTS = {"violet": "#7c6cff", "blue": "#3b82f6", "green": "#10b981", "rose": "#f43f5e",
@@ -56,6 +59,7 @@ def clean(values: dict) -> dict:
     accent, second, radius, blur, solid, glow, shadow, background, _ = THEMES[theme]
     found = {"theme": theme, "accent": accent, "second": second, "radius": radius,
              "blur": blur, "solid": solid, "glow": glow, "shadow": shadow, "scale": 100,
+             "effects": 100, "speed": 100, "density": 100,
              "background": background, "contrast": False}
     for key, (low, high) in RANGES.items():
         try:
@@ -94,7 +98,7 @@ class Appearance(Feature):
         found = clean(saved) if saved else {}
         if self.hub.features["performance"].pressure:
             found = {**found, "blur": 0, "glow": 0, "background": "none", "solid": 100,
-                     "glass_from": "theme"}
+                     "glass_from": "theme", "effects": 0}
         return found
 
     def preference_chosen(self, name: str) -> None:
@@ -142,7 +146,9 @@ class Appearance(Feature):
                     "max": RANGES[key][1]} for key, label in (
             ("blur", "Blur"), ("solid", "Opacity (%)"), ("glow", "Glow"),
             ("shadow", "Shadow (%)"), ("radius", "Corner roundness"),
-            ("scale", "Size of everything (%)"))]
+            ("scale", "Size of everything (%)"),
+            ("density", "Density (%)"), ("effects", "Strength of effects (%)"),
+            ("speed", "Animation speed (%)"))]
         gallery = [{"name": name, "label": LABELS[name], "accent": values[0],
                     "second": values[1], "radius": values[2], "mode": values[8]}
                    for name, values in THEMES.items()]
@@ -182,9 +188,8 @@ class Appearance(Feature):
 
     def act_theme(self, args):
         current = clean(self.data().load()["look"])
-        # A new theme brings its own colours and effects; size and contrast stay.
-        found = clean({"theme": args.get("theme"), "scale": current["scale"],
-                       "contrast": current["contrast"]})
+        # A new theme brings its own colours and looks; the person's own choices stay.
+        found = clean({"theme": args.get("theme"), **{key: current[key] for key in OWN}})
         self._set(found)
         self._mode(THEMES[found["theme"]][8])
 

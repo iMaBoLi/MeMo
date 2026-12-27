@@ -8,6 +8,8 @@ data format also adds a step in `memo/settings/migration.py`.
 ## Unreleased
 
 ### Added
+- Strength of effects, animation speed and density in Theme Studio, kept across themes.
+- Appearance settings are grouped, with a button to Theme Studio.
 - Movements for page changes, opening windows, hover, focus, loading, success and errors.
 - The orb shows listening, waiting for approval, success and failure with rings of its own.
 - Five more themes: AMOLED, Midnight, Aurora, Cyberpunk and Soft Light.

@@ -1240,6 +1240,13 @@ $("settings-load").onclick = async () => {
   // Give the restart a moment, then show the loaded choices.
   if (result) setTimeout(fillSettings, 600);
 };
+$("open-studio").onclick = async () => {
+  const found = ((await api.features()) || []).find((one) => one.id === "appearance");
+  if (!found) return;
+  openFeature = found;
+  $("feature-output").hidden = true;
+  show("toolbox");
+};
 $("open-commands").onclick = () => api.open_commands_file();
 $("open-data").onclick = () => api.open_data_folder();
 darkSystem.onchange = () => {

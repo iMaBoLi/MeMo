@@ -34,6 +34,10 @@ function applyAppearance(prefs, look = {}, { overlay = "" } = {}) {
   set("--radius", px(look.radius));
   set("--glow", look.glow ? px(look.glow) : undefined);
   set("--depth", look.shadow === undefined ? undefined : look.shadow / 40);
+  const share = (value) => (value === undefined ? undefined : value / 100);
+  set("--effects", share(look.effects));
+  set("--speed", share(look.speed));
+  set("--density", share(look.density));
   const glass = look.glass_from === "theme";
   set("--blur", glass ? px(look.blur) : undefined);
   // A desktop window has other programs behind it, so its panels stay readable.

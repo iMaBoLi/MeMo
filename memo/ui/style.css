@@ -244,6 +244,8 @@ dialog.critical .chip { color: var(--danger); border-color: var(--danger); }
 #feature .toolbar h2::before { content: none; }
 .group { display: flex; flex-direction: column; gap: 4px; flex: none; }
 .group h2 { margin-bottom: 6px; }
+.group h3 { margin: 14px 0 2px; font-size: 12px; font-weight: 600; color: var(--accent); }
+.group:has(.row.unmatched) h3 { display: none; }
 .row { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px;
   padding: 9px 0; border-top: 1px solid var(--line); color: var(--text); }
 .row.unmatched { display: none; }
