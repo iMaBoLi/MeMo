@@ -80,7 +80,9 @@ A right-to-left window in Persian, with dark and light themes and accent colors.
 
 ## 🚀 Quick start
 
-With [uv](https://docs.astral.sh/uv/) and Git installed:
+You need Windows 10/11 or Ubuntu 22.04+, 4 GB of memory or more, and about 2 GB of free disk space
+for the smallest models. Full steps: [installation](docs/INSTALL.md). With
+[uv](https://docs.astral.sh/uv/) and Git installed:
 
 ```bash
 git clone https://github.com/iMaBoLi/MeMo.git
@@ -492,6 +494,12 @@ The window is in English or Persian (**Settings**, window language), and **Local
 
 In local mode nothing leaves the computer except what you ask for: model downloads, web search and browsing, services you connected, plugins with the network permission and Git push. Details: [security and privacy](docs/SECURITY.md).
 
+## ⚙️ Settings
+
+Appearance, voice, approvals and the AI are set on the **Settings** page and kept in
+`config/settings.json`. Every key, environment variable and permission is listed in
+[configuration](docs/CONFIGURATION.md).
+
 ## 🔌 Local API
 
 Off until you turn it on in **Settings**. Programs on the same computer can then send commands with the token shown there:
@@ -569,12 +577,15 @@ uv run pytest
 
 | | |
 |---|---|
-| 🧑‍💻 [Developing](docs/DEVELOPING.md) | 🧩 [Plugins](docs/plugins.md) |
+| 📖 [User guide](docs/USER_GUIDE.md) | 💾 [Installation](docs/INSTALL.md) |
+| ⚙️ [Configuration](docs/CONFIGURATION.md) | 🔌 [API and tools](docs/API.md) |
+| 🧩 [Plugins](docs/plugins.md) | 🏗️ [Architecture](docs/ARCHITECTURE.md) |
+| 🧑‍💻 [Developing](docs/DEVELOPING.md) | 🤝 [Contributing](CONTRIBUTING.md) |
 | 🛡️ [Security and privacy](docs/SECURITY.md) | 📊 [State of the features](docs/STATUS.md) |
 | 📝 [Changelog](CHANGELOG.md) | ⚖️ [Third-party licences](docs/LICENSES.md) |
 
 > [!IMPORTANT]
-> "Implemented" does not yet mean proven in real use: the newest features were not run end to end, and nothing was tried on Windows. See [state of the features](docs/STATUS.md).
+> "Implemented" does not yet mean proven in real use: the automated tests run on Linux, but nothing was tried on Windows or with a real microphone. See [state of the features](docs/STATUS.md).
 
 The window uses [Vazirmatn](https://github.com/rastikerdar/vazirmatn) and [Google Sans](https://github.com/googlefonts/googlesans), both under the SIL Open Font License (copies in `memo/ui/fonts`).
 

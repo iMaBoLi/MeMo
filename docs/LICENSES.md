@@ -7,6 +7,10 @@ Its owner has to choose one.
 
 ## Points to watch when giving MeMo to others
 
+- **On Linux the window uses PyQt6 and PyQt6-WebEngine, which are GPL-3.0.** A built Linux app
+  that you give to others has to be offered under terms compatible with the GPL.
+- **The `av` package ships FFmpeg with libx264 and libx265, which are GPL-2.0 or later.** This
+  affects built apps on both systems.
 - `fpdf2`, `pynput`, `python-xlib` and, on Windows, `pystray` are LGPL: ship their licence
   text and let the user replace them with another version.
 - `certifi` (and `tqdm` in part) are MPL-2.0: changes to their files must stay open.
@@ -14,6 +18,29 @@ Its owner has to choose one.
   page (for example Apache-2.0 for Qwen, Google's terms for Gemma); they are downloaded by the
   user, not shipped.
 - The fonts Vazirmatn and Google Sans are under the SIL Open Font License (`memo/ui/fonts`).
+
+## Linux only
+
+| Package | Version | Licence |
+|---|---|---|
+| PyQt6 | 6.12.2 | GPL-3.0-only |
+| PyQt6-WebEngine | 6.140.1 | GPL-3.0-only |
+| PyQt6-Qt6 | 6.12.1 | LGPL-3.0 |
+| PyQt6-WebEngine-Qt6 | 6.140.1 | LGPL-3.0 |
+| PyQt6_sip | 13.13.2 | BSD-2-Clause |
+
+## Windows only
+
+| Package | Version | Licence |
+|---|---|---|
+| pycaw | 20260927 | MIT |
+| comtypes | 1.5.1 | MIT |
+| pystray | 0.19.5 | LGPL-3.0 |
+| msvc-runtime | 14.51.36231 | Microsoft Visual C++ redistributable terms |
+| pythonnet | 3.2.1 | MIT |
+| clr-loader | 0.3.1 | MIT |
+
+The development tools pytest and Ruff (MIT) are not part of the app.
 
 ## Python packages
 

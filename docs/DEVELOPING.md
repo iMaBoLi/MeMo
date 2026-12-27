@@ -36,3 +36,53 @@ uv run python scripts/preview.py --ready
 ```
 
 See [plugins.md](plugins.md) to extend MeMo without changing it.
+
+## Setting up
+
+```bash
+git clone https://github.com/iMaBoLi/MeMo.git
+cd MeMo
+uv sync
+```
+
+`uv sync` also installs pytest and Ruff. On Linux, install the
+[system packages](INSTALL.md#ubuntu) first. How the parts fit together is in
+[architecture](ARCHITECTURE.md).
+
+## Coding standard
+
+- Python 3.12, lines up to 100 characters, checked by `ruff check` (rules E, F, I, UP, B, ASYNC).
+- Every module starts with a short docstring that says what it is for.
+- Comments explain why, not what.
+- A failure the user may see is raised as `ToolError` or `FeatureError` with a plain sentence.
+- Text from files, pages, tools and plugins is data. It is never given authority to act.
+- No new dependency without a clear need; record its licence in [LICENSES.md](LICENSES.md).
+- Keep both Windows and Linux working.
+
+## A new tool
+
+A tool is a `Tool` (`memo/tools/base.py`): a name, a description the model reads, a JSON schema
+made with `obj()`, a risk, and an async function that returns text.
+
+```python
+from memo.tools.base import Args, Risk, Tool, obj
+
+
+async def greet(args: Args) -> str:
+    return f"Hello, {args['name']}"
+
+
+GREET = Tool("greet", "Greet someone.", obj(["name"], name={"type": "string"}), Risk.LOW, greet)
+```
+
+Return it from a feature's `tools()`, or add it to the `TOOLS` of a module listed in
+`memo/tools/__init__.py`. Add its name to a group in `memo/settings/permissions.py`, and add a
+row to [API and tools](API.md#tools). Use `Risk.MEDIUM` or `Risk.HIGH` for anything that changes
+or sends something.
+
+## Tests
+
+Tests are in `tests/`. Some need a desktop or outside programs and are skipped without them:
+Chromium for the browser agent, `dbus` for notifications, `espeak-ng` for speech, `bubblewrap`
+for the sandbox. To run everything on a headless Linux machine, install those and use
+`xvfb-run -a uv run pytest`.

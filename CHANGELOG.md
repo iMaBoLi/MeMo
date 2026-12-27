@@ -9,9 +9,14 @@ data format also adds a step in `memo/settings/migration.py`.
 
 ### Changed
 - A new README: screenshots of the window, every Toolbox page, permissions and project layout.
+- Documentation: user guide, installation, configuration, architecture, API and tools,
+  developing and contributing.
+- Templates for bug reports, feature requests and pull requests.
 
 ### Fixed
 - The Toolbox did not load (`toolbox.js` redeclared a name from `app.js`).
+- Two download tests failed since the free disk space check was added.
+- Removed two unused attributes.
 
 ## 1.1.0 — 2026-12-27
 

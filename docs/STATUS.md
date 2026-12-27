@@ -3,15 +3,24 @@
 "Implemented" means the code is there and connected to the window or the model. It does not
 mean it was proven in real use.
 
+## What has been verified
+
+On Linux (Ubuntu 24.04), for version 1.2.1:
+
+- The whole test suite and the lint check pass.
+- Every Toolbox page opens without an error, in English and in Persian.
+- The local API and the phone companion's pairing, status and disconnect answer as documented.
+
 ## What has not been verified
 
 - **Nothing was tried on Windows.**
 - The voice features were tried with generated sound only, never with a real microphone and
   speaker.
-- The phone companion, control centre, migration, reset, engine recovery and the changes after
-  them passed only static checks (lint and syntax); they were not run.
-- Parts that need outside software (image engine, connected services, Linux notifications,
-  `bubblewrap`, `pkexec`) work only where that software is present.
+- The phone companion was not tried with a real phone.
+- Data migration, settings reset, engine recovery and the standalone build of this version were
+  not run.
+- Parts that need outside software (image engine, connected services, `pkexec`) work only where
+  that software is present.
 
 ## Known gaps
 
