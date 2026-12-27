@@ -5,6 +5,14 @@ data or the plugin API stop being compatible, a new minor number for new feature
 number for fixes. The number lives in `memo/__init__.py` and `pyproject.toml`; a change of the
 data format also adds a step in `memo/settings/migration.py`.
 
+## 1.2.1 — 2026-12-27
+
+### Changed
+- A new README: screenshots of the window, every Toolbox page, permissions and project layout.
+
+### Fixed
+- The Toolbox did not load (`toolbox.js` redeclared a name from `app.js`).
+
 ## 1.1.0 — 2026-12-27
 
 Not tested on Windows, and the newest features were not run end to end (see `docs/STATUS.md`).

@@ -1,4 +1,4 @@
-# State of the features (version 1.1.0, 2026-12-27)
+# State of the features (version 1.2.1, 2026-12-27)
 
 "Implemented" means the code is there and connected to the window or the model. It does not
 mean it was proven in real use.

@@ -1,6 +1,6 @@
 # Licences of what MeMo uses
 
-Read from the installed packages (Linux) for version 1.1.0. This is a list, not legal advice.
+Read from the installed packages (Linux) for version 1.2.1. This is a list, not legal advice.
 
 **Note:** MeMo itself has no `LICENSE` file, so others have no permission to copy or reuse it.
 Its owner has to choose one.
