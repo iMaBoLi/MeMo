@@ -226,7 +226,22 @@ function render() {
   renderImport();
   renderFetch();
   renderDock();
+  renderUsage();
   renderOrb();
+}
+
+function renderUsage() {
+  const { cpu, ram, ram_total: size, gpu, vram, vram_total: cardSize } = state.usage;
+  setText($("usage-model"), state.model_name);
+  $("usage-model").hidden = !state.model_name;
+  for (const [id, text] of [
+    ["usage-cpu", cpu === undefined ? "" : `CPU ${cpu}%`],
+    ["usage-ram", ram === undefined ? "" : `RAM ${ram}/${size} GB`],
+    ["usage-gpu", gpu === undefined ? "" : `GPU ${gpu}% · ${vram}/${cardSize} GB`],
+  ]) {
+    setText($(id), text);
+    $(id).hidden = !text;
+  }
 }
 
 async function poll() {
@@ -262,6 +277,7 @@ function show(name) {
   for (const section of document.querySelectorAll(".view")) {
     section.hidden = section.id !== `view-${view}`;
   }
+  $("usage").hidden = view !== "home";
   if (!state) return;
   const load = { settings: fillSettings, models: showModels, history: showHistory, memory: showFacts,
     tasks: showTasks, permissions: showPermissions };

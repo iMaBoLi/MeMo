@@ -23,7 +23,7 @@ from memo.controller.voice import VoiceMixin
 from memo.core.audit import AuditLog
 from memo.settings import config, permissions, preferences, settings_file, words
 from memo.settings.config import Settings, load_settings
-from memo.system import autostart
+from memo.system import autostart, usage
 from memo.system.hotkeys import Hotkeys
 from memo.system.status import Status
 from memo.tools import all_tools, control
@@ -39,6 +39,14 @@ from memo.voice.wake import might_call, split_names
 __all__ = ["Controller", "missing", "wanted_models"]
 
 log = logging.getLogger(__name__)
+
+
+def _model_name(settings: Settings) -> str:
+    """The command model that answers, as shown at the top of the window."""
+    if not settings.local:
+        return settings.llm_model
+    model = CATALOG.get(settings.local_model)
+    return model.title if model else settings.local_model
 
 
 class Controller(ModelsMixin, VoiceMixin, DataMixin):
@@ -120,6 +128,8 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             },
             "prefs": self._prefs,
             "events": events,
+            "usage": usage.read(),
+            "model_name": _model_name(settings),
             "visible": self.visible,
         }
 
