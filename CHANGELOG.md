@@ -14,12 +14,12 @@ The version number lives in `memo/__init__.py` and `pyproject.toml`.
 - The floating panel is part of the app and appears only while the window is in the background.
 - The Access page is one choice for how much MeMo asks and a switch per ability.
 - Building is faster, above all the second time.
-
-### Fixed
-- The floating panel's clipped buttons and broken frame.
 - The first start has two steps: models and microphone.
 - Replies are read aloud with an English voice; the recommended speech model is English.
 - Persian text in prompts and the conversation is shown right to left.
+
+### Fixed
+- The floating panel's clipped buttons and broken frame.
 
 ### Removed
 - Persian and every other language: MeMo is English only. The window translation, the
