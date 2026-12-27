@@ -1,7 +1,7 @@
 """Use model files the user downloaded themselves (browser, another computer, a USB stick).
 
 A file belongs to a supported model when it has the exact size of the pinned version
-(or of another known conversion of it) and, for small files, also the same name.
+and, for small files, also the same name.
 Any other GGUF command model becomes a model of the user's own.
 """
 
@@ -18,17 +18,6 @@ LARGE = 50_000_000  # a file this big is recognized by its size, even when renam
 MAX_DEPTH = 4
 MAX_SEEN = 5000
 CHUNK = 1 << 22
-# The same models as published by LM Studio (lmstudio-community): same name, other size.
-OTHER_SIZES = {
-    "Qwen3.5-0.8B-Q4_K_M.gguf": 527502816,
-    "Qwen3.5-2B-Q4_K_M.gguf": 1270808032,
-    "Qwen3.5-4B-Q4_K_M.gguf": 2707513696,
-    "Qwen3.5-9B-Q4_K_M.gguf": 5627044256,
-    "Qwen3.5-27B-Q4_K_M.gguf": 16540271680,
-    "Qwen3.5-35B-A3B-Q4_K_M.gguf": 21169116992,
-}
-
-
 class ImportProblem(Exception):
     """A failure whose message is safe to show to the user."""
 
@@ -71,8 +60,7 @@ def find(paths: Iterable[Path], data_dir: Path) -> list[Found]:
         missing = model.missing(data_dir)
         matches = {}
         for name, size in missing:
-            sizes = (size, OTHER_SIZES.get(name))
-            same_size = [path for path, length in candidates if length in sizes]
+            same_size = [path for path, length in candidates if length == size]
             same_name = [path for path in same_size if path.name == name]
             if same_name or (same_size and size > LARGE):
                 matches[name] = (same_name or same_size)[0]
@@ -114,9 +102,6 @@ def _own(candidates: list[tuple[Path, int]], found: list[Found], data_dir: Path)
         for name, size in model.files:
             if not model.custom or (model.folder(data_dir) / name).is_file():
                 known.add((name, size))
-        main = max(model.files, key=lambda item: item[1])[0]
-        if main in OTHER_SIZES:
-            known.add((main, OTHER_SIZES[main]))
     new = []
     for path, size in candidates:
         if path not in taken and (path.name, size) not in known:
@@ -165,7 +150,7 @@ def why_nothing(paths: Iterable[Path], data_dir: Path) -> str:
         for path, length in candidates:
             # Every speech model calls its main file model.bin, so only the size tells.
             named = path.name == main and main != "model.bin"
-            right = length in (size, OTHER_SIZES.get(main))
+            right = length == size
             if have and right and (named or size > LARGE):
                 return f"{model.title} is already in MeMo."
     return (

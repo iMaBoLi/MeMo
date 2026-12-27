@@ -15,7 +15,7 @@ Its owner has to choose one.
   text and let the user replace them with another version.
 - `certifi` (and `tqdm` in part) are MPL-2.0: changes to their files must stay open.
 - The AI engine, llama.cpp, is MIT. Each AI model has its own licence on its Hugging Face
-  page (for example Apache-2.0 for Qwen, Google's terms for Gemma); they are downloaded by the
+  page (for example Apache-2.0 for Holo 3.1 0.8B to 35B; check each model page); they are downloaded by the
   user, not shipped.
 - The fonts Vazirmatn and Google Sans are under the SIL Open Font License (`memo/ui/fonts`).
 

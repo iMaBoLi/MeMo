@@ -53,7 +53,7 @@ def test_transcripts_are_remembered_and_cleared_with_the_history():
 
 def test_dashboard_names_the_models_in_use():
     found = controller.Controller().dashboard()
-    assert found["local"] and found["model"].startswith("Qwen")
+    assert found["local"] and found["model"].startswith("Holo")
     assert found["recent"] == []
 
 

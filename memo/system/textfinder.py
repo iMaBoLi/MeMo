@@ -47,7 +47,7 @@ $found = foreach ($node in $all) {
   }
 }
 ConvertTo-Json -Compress -Depth 3 @($found)
-"""
+"""  # noqa: E501 - PowerShell
 
 WINDOWS_OCR = r"""
 $ErrorActionPreference = 'Stop'
@@ -78,7 +78,7 @@ $lines = foreach ($line in $result.Lines) {
 }
 $stream.Dispose()
 ConvertTo-Json -Compress -Depth 4 @($lines)
-"""
+"""  # noqa: E501 - PowerShell
 
 
 @dataclass(frozen=True)

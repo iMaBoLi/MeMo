@@ -28,10 +28,10 @@ def test_first_run_lists_the_engine_and_both_models():
 
 
 def test_saved_settings_change_what_is_needed():
-    config.save({"LOCAL_MODEL": "qwen3.5-2b", "MEMO_LANGUAGE": "English", "PATH": "no"})
+    config.save({"LOCAL_MODEL": "holo-3.1-9b", "MEMO_LANGUAGE": "English", "PATH": "no"})
     settings = config.load_settings()
     assert [model.id for model in controller.wanted_models(settings)] == [
-        "qwen3.5-2b",
+        "holo-3.1-9b",
         "whisper-medium",
     ]
     assert "PATH" not in config.read_saved()
@@ -88,7 +88,7 @@ def test_the_model_list_marks_the_choice_and_a_suggestion():
     found = controller.Controller().models()
     assert {model["kind"] for model in found["models"]} == {"llm", "stt"}
     assert sum(model["recommended"] for model in found["models"]) == 2
-    assert [m["id"] for m in found["models"] if m["selected"]] == ["qwen3.5-4b", "persian-turbo"]
+    assert [m["id"] for m in found["models"] if m["selected"]] == ["holo-3.1-4b", "persian-turbo"]
     assert found["hardware"]["ram"] > 0
 
 
@@ -109,7 +109,7 @@ def test_preferences_are_validated_and_saved():
     app.set_preference("PATH", "x")
     assert app.poll()["prefs"]["THEME"] == "light"
     assert "PATH" not in config.read_saved()
-    config.save({"LOCAL_MODEL": "qwen3.5-2b"})  # saving the models keeps the choices
+    config.save({"LOCAL_MODEL": "holo-3.1-9b"})  # saving the models keeps the choices
     assert controller.Controller().poll()["prefs"]["THEME"] == "light"
 
 

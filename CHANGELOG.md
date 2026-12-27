@@ -8,6 +8,9 @@ data format also adds a step in `memo/settings/migration.py`.
 ## Unreleased
 
 ### Removed
+- General-purpose command models (Qwen, Gemma, Ministral, Mistral, GLM): the list now holds
+  only Holo 3.1, made for operating a computer. A removed model you had chosen is replaced
+  by the recommended Holo model; your own GGUF models still work.
 - Most Toolbox pages (studios, coding, documents, browser agent, agents, plugins, workflows,
   phone companion, local API, voice chat and the rest), their tools, permission groups and
   libraries, so MeMo is smaller and starts faster. Data they saved is left on disk.

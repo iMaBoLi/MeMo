@@ -17,8 +17,8 @@ def test_recordings_go_to_the_local_transcriber():
 
 
 def test_old_model_spellings_still_work(monkeypatch):
-    monkeypatch.setenv("LOCAL_MODEL", "qwen3.5:2b")
-    assert load_settings().local_model == "qwen3.5-2b"
+    monkeypatch.setenv("LOCAL_MODEL", "holo-3.1:9b")
+    assert load_settings().local_model == "holo-3.1-9b"
 
 
 def test_engine_package_matches_the_computer(monkeypatch):

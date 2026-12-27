@@ -25,7 +25,7 @@ CORNER = 5  # pixels
 SNAP = 0.12  # how far, as part of the screen, a click moves onto the text it names
 # After one of these the model is shown the screen again.
 SEEING = frozenset(
-    {"look_at_screen", "switch_monitor", "click", "click_text", "scroll", "drag", "wait", "type_text",
+    {"look_at_screen", "switch_monitor", "click", "click_text", "scroll", "drag", "wait", "type_text",  # noqa: E501
      "press_keys", "open_app", "open_url", "wait_for_change"}
 )
 class Stopped(ToolError):
@@ -212,7 +212,7 @@ def hands_free(tools: dict[str, Tool], on: bool) -> dict[str, Tool]:
     def judged(name: str):
         return lambda args: assess(name, args)[0]
 
-    risks = {name: judged(name) for name in ("click", "click_text", "drag", "type_text", "press_keys")}
+    risks = {name: judged(name) for name in ("click", "click_text", "drag", "type_text", "press_keys")}  # noqa: E501
     for name in ("look_at_screen", "wait_for_change", "see_screen", "scroll"):
         risks[name] = lambda args: Risk.LOW
     return {

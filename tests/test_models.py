@@ -86,7 +86,7 @@ def test_the_languages_follow_the_downloaded_speech_models(data_dir):
     app = controller.Controller()
     download("persian-turbo")
     assert app.poll()["settings"]["languages"] == ["Persian"]
-    app.choose("qwen3.5-4b", "persian-turbo", "German")
+    app.choose("holo-3.1-4b", "persian-turbo", "German")
     assert config.load_settings().stt_model == "whisper-medium"  # one that understands it
     download("whisper-small")
     assert "Automatic" in app.poll()["settings"]["languages"]
