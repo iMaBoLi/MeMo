@@ -30,6 +30,8 @@ Keep files through `self.store(default, name)`. When a format changes, add a ste
 ```bash
 uv run ruff check .
 uv run pytest
+# The window's scripts share one scope, so check them together too.
+cat memo/ui/i18n.js memo/ui/app.js memo/ui/toolbox.js > /tmp/window.js && node --check /tmp/window.js
 uv run python scripts/preview.py --ready
 ```
 

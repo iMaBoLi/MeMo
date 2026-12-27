@@ -54,7 +54,7 @@ async function featureAction(action, args) {
 }
 
 // While an action runs its button shows it and cannot be pressed again.
-async function working(button, work) {
+async function whileBusy(button, work) {
   button.disabled = true;
   button.classList.add("busy");
   button.setAttribute("aria-busy", "true");
@@ -74,7 +74,7 @@ function actionButton(spec, className = "small") {
   found.type = "button";
   found.onclick = async () => {
     if (spec.confirm && !(await ask(t(spec.confirm)))) return;
-    await working(found, () => featureAction(spec.action, spec.args));
+    await whileBusy(found, () => featureAction(spec.action, spec.args));
   };
   return found;
 }
@@ -171,7 +171,7 @@ const BLOCKS = {
         args[input.name] = input.type === "checkbox" ? input.checked : input.value;
       }
       const submit = found.querySelector("button.primary");
-      await working(submit, () => featureAction(block.action, args));
+      await whileBusy(submit, () => featureAction(block.action, args));
     };
     return found;
   },
