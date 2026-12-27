@@ -757,6 +757,7 @@ function filterSettings() {
     }
     group.hidden = wanted ? !matches : Boolean(settingsTab) && group.dataset.category !== settingsTab;
     shown += !group.hidden;
+    if (group.tagName === "DETAILS" && (wanted || settingsTab === "advanced")) group.open = true;
   }
   $("settings-none").hidden = shown > 0;
 }

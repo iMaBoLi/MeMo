@@ -272,6 +272,7 @@
           <button data-tab="general">General</button>
           <button data-tab="ai">AI</button>
           <button data-tab="files">Files</button>
+          <button data-tab="advanced">Advanced</button>
         </div>
         <p id="settings-none" class="muted" hidden>No setting matches that.</p>
         <div class="card group" data-category="appearance">
@@ -299,37 +300,20 @@
           <label class="row"><span>Wake word<small>Act only when I call the name</small></span><input type="checkbox" class="switch" data-pref="WAKE_WORD"></label>
           <label class="row"><span>Name<small>Several spellings, separated by commas</small></span><input data-pref="WAKE_NAME" dir="auto" autocomplete="off"></label>
           <label class="row">Sound when I hear my name<input type="checkbox" class="switch" data-pref="WAKE_SOUND"></label>
+          <label class="row"><span>Read replies aloud<small>Persian replies only</small></span><input type="checkbox" class="switch" data-pref="SPEAK"></label>
           <label class="row"><span>Keep listening after a command<small>No name needed during this time</small></span>
             <select data-pref="FOLLOW_UP"><option value="0">Off</option><option value="5">5 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option></select>
           </label>
-          <label class="row"><span>Live text<small>Show my words while I am still speaking</small></span><input type="checkbox" class="switch" data-pref="LIVE_TEXT"></label>
-          <label class="row"><span>Speech accuracy<small>More accurate takes longer to answer</small></span>
-            <select data-pref="SPEECH_ACCURACY"><option value="fast">Fast</option><option value="balanced">Balanced</option><option value="accurate">Accurate</option></select>
-          </label>
           <label class="row">Microphone<select data-pref="MIC_DEVICE" id="microphones"><option value="">System default</option></select></label>
-          <label class="row"><span>Sensitivity<small>Lower it in a noisy room</small></span>
-            <select data-pref="MIC_SENSITIVITY"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select>
-          </label>
-          <label class="row"><span>Pause that ends a sentence<small>Shorter answers sooner</small></span>
-            <select data-pref="PAUSE"><option value="short">Short</option><option value="normal">Normal</option><option value="long">Long</option></select>
-          </label>
         </div>
 
         <div class="card group" data-category="general">
           <h2>General</h2>
-          <label class="row"><span>Monitor<small>The screen MeMo looks at and works on. It can move to another when a task needs it.</small></span><select data-pref="MONITOR" id="monitors"><option value="1">Monitor 1</option></select></label>
           <label class="row"><span>Critical actions<small>Shutting down, deleting, typing, running programs</small></span>
             <select data-pref="CRITICAL_CONFIRM"><option value="voice">Click, or say «confirm»</option><option value="click">Click only</option></select>
           </label>
-          <label class="row">Wait for my approval
-            <select data-pref="CONFIRM_SECONDS"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
-          </label>
-          <label class="row"><span>Analyze each request first<small>The command model rewrites it as steps before acting. More complete, a little slower.</small></span><input type="checkbox" class="switch" data-pref="PLAN_FIRST"></label>
           <label class="row"><span>Status box on the desktop<small>Stays above every program and shows what MeMo is doing</small></span><input type="checkbox" class="switch" data-pref="STATUS_BAR"></label>
           <label class="row windows-only"><span>Keep running when closed<small>Stays next to the clock</small></span><input type="checkbox" class="switch" data-pref="CLOSE_TO_TRAY"></label>
-          <label class="row"><span>Free memory when idle<small>The next command then waits for the model to load. Applies after a restart.</small></span>
-            <select data-pref="IDLE_UNLOAD"><option value="0">Never (fastest)</option><option value="5">After 5 minutes</option><option value="15">After 15 minutes</option><option value="60">After 1 hour</option></select>
-          </label>
           <label class="row windows-only">Start with Windows<input type="checkbox" class="switch" data-pref="AUTOSTART"></label>
         </div>
 
@@ -345,6 +329,30 @@
           <label class="row"><span>Gemini API keys<small>Online mode, comma separated</small></span><input name="LLM_API_KEY" type="password" autocomplete="off"></label>
           <button class="primary">Save and restart</button>
         </form>
+
+        <details class="card group" data-category="advanced">
+          <summary><h2>Advanced</h2></summary>
+          <label class="row"><span>Live text<small>Show my words while I am still speaking</small></span><input type="checkbox" class="switch" data-pref="LIVE_TEXT"></label>
+          <label class="row"><span>Speech accuracy<small>More accurate takes longer to answer</small></span>
+            <select data-pref="SPEECH_ACCURACY"><option value="fast">Fast</option><option value="balanced">Balanced</option><option value="accurate">Accurate</option></select>
+          </label>
+          <label class="row"><span>Sensitivity<small>Lower it in a noisy room</small></span>
+            <select data-pref="MIC_SENSITIVITY"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select>
+          </label>
+          <label class="row"><span>Pause that ends a sentence<small>Shorter answers sooner</small></span>
+            <select data-pref="PAUSE"><option value="short">Short</option><option value="normal">Normal</option><option value="long">Long</option></select>
+          </label>
+          <label class="row"><span>Push to talk<small>Hold this shortcut and speak. Empty turns it off.</small></span><input data-pref="PUSH_TO_TALK" dir="ltr" autocomplete="off"></label>
+          <label class="row"><span>Small window shortcut<small>Opens or closes the floating window. Empty turns it off.</small></span><input data-pref="MINI_KEY" dir="ltr" autocomplete="off"></label>
+          <label class="row"><span>Monitor<small>The screen MeMo looks at and works on. It can move to another when a task needs it.</small></span><select data-pref="MONITOR" id="monitors"><option value="1">Monitor 1</option></select></label>
+          <label class="row">Wait for my approval
+            <select data-pref="CONFIRM_SECONDS"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
+          </label>
+          <label class="row"><span>Analyze each request first<small>The command model rewrites it as steps before acting. More complete, a little slower.</small></span><input type="checkbox" class="switch" data-pref="PLAN_FIRST"></label>
+          <label class="row"><span>Free memory when idle<small>The next command then waits for the model to load. Applies after a restart.</small></span>
+            <select data-pref="IDLE_UNLOAD"><option value="0">Never (fastest)</option><option value="5">After 5 minutes</option><option value="15">After 15 minutes</option><option value="60">After 1 hour</option></select>
+          </label>
+        </details>
 
         <div class="card group" data-category="files">
           <h2>Settings file</h2>

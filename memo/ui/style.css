@@ -241,7 +241,8 @@ body[data-phase="error"] #status::before { background: var(--danger); }
 .row.unmatched { display: none; }
 .row small { display: block; color: var(--muted); overflow-wrap: anywhere; }
 .row select, .row input:not(.switch, [type="color"]) { width: min(290px, 55%); flex: none; }
-details.group summary { cursor: pointer; font-size: var(--title); font-weight: 700; }
+details.group summary { cursor: pointer; font-size: var(--title); }
+details.group summary h2 { display: inline; }
 .swatches { display: flex; gap: var(--s2); }
 .swatches button, input[type="color"] { width: 28px; height: 28px; padding: 0; border-radius: 50%; }
 .swatches button.active { border: 2px solid var(--text); }
