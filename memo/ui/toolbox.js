@@ -4,6 +4,15 @@
 
 let openFeature = null;
 
+// The picture on a tool's card: its own where one fits, else its group's.
+const GROUP_ICONS = { Productivity: "tasks", Automation: "repeat", Studios: "spark", Knowledge: "search",
+  System: "cpu", Files: "folder", Agent: "star" };
+const TOOL_ICONS = { clipboard: "note", apps: "window", focus: "clock", region: "screen", desktop: "window",
+  terminal: "terminal", browser: "globe", websearch: "globe", translate: "globe", appearance: "sun",
+  media: "play", meetings: "mic", voicechat: "mic", documents: "note", smartfiles: "folder",
+  archive: "folder", backup: "folder", quality: "shield", sandbox: "lock", knowledge: "memory",
+  timeline: "history", workspaces: "window", profiles: "settings", integrations: "grid" };
+
 async function showToolbox() {
   $("feature-list").hidden = Boolean(openFeature);
   $("feature").hidden = !openFeature;
@@ -15,7 +24,8 @@ async function showToolbox() {
     grid.append(...found.map((one) => {
       const card = element("button", "", "card feature-card");
       card.dataset.feature = one.id;
-      card.append(element("b", t(one.title)), element("small", t(one.summary)));
+      card.append(icon(`i-${TOOL_ICONS[one.id] || GROUP_ICONS[one.group] || "grid"}`),
+        element("b", t(one.title)), element("small", t(one.summary)));
       card.onclick = () => {
         openFeature = one;
         $("feature-output").hidden = true;

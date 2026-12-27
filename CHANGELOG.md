@@ -13,9 +13,14 @@ data format also adds a step in `memo/settings/migration.py`.
   and new moving backgrounds, and can duplicate and update theme packs.
 
 ### Changed
+- A redesigned sidebar, header and pages: each page shows its picture and what it is for,
+  tool cards have icons, and dialogs, notices and tips follow the theme.
 - One design system for the main window and every desktop window.
 - The chosen theme now also dresses the desktop windows. A colour or glass level picked in
   Settings takes over from the theme.
+
+### Fixed
+- A number field in a Toolbox form was drawn as a highlighted badge.
 
 ## 1.2.2 — 2026-12-27
 

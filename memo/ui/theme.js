@@ -46,3 +46,47 @@ function applyAppearance(prefs, look = {}, { overlay = "" } = {}) {
   set("zoom", zoom === 1 ? undefined : zoom);
   set("height", zoom === 1 || overlay ? undefined : `calc(100vh / ${zoom})`);
 }
+
+// Tips of our own in place of the system's, so they follow the theme. The title is put
+// back when the pointer leaves, so translation and screen readers keep working.
+let tipFor = null;
+let tipBox = null;
+
+function hideTip() {
+  if (!tipFor) return;
+  if (tipFor.dataset.held !== undefined) tipFor.title = tipFor.dataset.held;
+  delete tipFor.dataset.held;
+  tipFor = null;
+  tipBox.remove();
+}
+
+document.addEventListener("pointerover", (event) => {
+  const found = event.target.closest?.("[title], [data-held], body[data-sidebar='collapsed'] nav button");
+  if (found === tipFor) return;
+  hideTip();
+  if (!found) return;
+  const text = found.getAttribute("title") || found.getAttribute("data-tip");
+  if (!text) return;
+  tipFor = found;
+  if (found.title) {
+    found.dataset.held = found.title;
+    if (!found.hasAttribute("aria-label") && !found.textContent.trim()) found.setAttribute("aria-label", found.title);
+    found.removeAttribute("title");
+  }
+  tipBox = document.createElement("div");
+  tipBox.className = "tip";
+  tipBox.setAttribute("role", "tooltip");
+  tipBox.dataset.raw = "";
+  tipBox.dir = "auto";
+  tipBox.textContent = text;
+  // Inside an open dialog the tip must be part of it, or it would be drawn behind.
+  (found.closest("dialog") || document.body).append(tipBox);
+  const at = found.getBoundingClientRect();
+  const zoom = Number(document.body.style.zoom) || 1;
+  const size = tipBox.getBoundingClientRect();
+  const left = Math.max(6, Math.min(at.left + (at.width - size.width) / 2, innerWidth - size.width - 6));
+  const top = at.bottom + size.height + 10 > innerHeight ? at.top - size.height - 6 : at.bottom + 6;
+  tipBox.style.left = `${left / zoom}px`;
+  tipBox.style.top = `${top / zoom}px`;
+});
+document.addEventListener("pointerdown", hideTip);

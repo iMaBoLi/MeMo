@@ -837,6 +837,8 @@ function showPage(name) {
       button.setAttribute("aria-current", "page");
       // The English name, so translating it works in both directions.
       $("title").textContent = t(button.dataset.tip);
+      $("subtitle").textContent = t(button.dataset.about);
+      $("page-icon").setAttribute("href", button.querySelector("use").getAttribute("href"));
     } else button.removeAttribute("aria-current");
   }
   for (const section of document.querySelectorAll(".view")) {

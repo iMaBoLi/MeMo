@@ -47,21 +47,24 @@
 
   <nav aria-label="Pages">
     <div class="brand"><img class="logo" src="icon.svg" alt="MeMo"><span>MeMo</span></div>
-    <button data-view="home" class="active" aria-current="page" data-tip="Home"><svg><use href="#i-home"/></svg><span>Home</span></button>
-    <button data-view="models" data-tip="Models"><svg><use href="#i-models"/></svg><span>Models</span></button>
-    <button data-view="history" data-tip="History"><svg><use href="#i-history"/></svg><span>History</span></button>
-    <button data-view="tasks" data-tip="Tasks"><svg><use href="#i-tasks"/></svg><span>Tasks</span></button>
-    <button data-view="toolbox" data-tip="Toolbox"><svg><use href="#i-grid"/></svg><span>Toolbox</span></button>
-    <button data-view="memory" data-tip="Memory"><svg><use href="#i-memory"/></svg><span>Memory</span></button>
-    <button data-view="permissions" data-tip="Access"><svg><use href="#i-shield"/></svg><span>Access</span></button>
-    <button data-view="settings" data-tip="Settings"><svg><use href="#i-settings"/></svg><span>Settings</span></button>
+    <button data-view="home" class="active" aria-current="page" data-tip="Home" data-about="Talk to MeMo and see what is going on"><svg><use href="#i-home"/></svg><span>Home</span></button>
+    <button data-view="models" data-tip="Models" data-about="Choose and download the models that run here"><svg><use href="#i-models"/></svg><span>Models</span></button>
+    <button data-view="history" data-tip="History" data-about="Everything MeMo has done"><svg><use href="#i-history"/></svg><span>History</span></button>
+    <button data-view="tasks" data-tip="Tasks" data-about="Your to-do list and commands on a schedule"><svg><use href="#i-tasks"/></svg><span>Tasks</span></button>
+    <button data-view="toolbox" data-tip="Toolbox" data-about="All tools in one place"><svg><use href="#i-grid"/></svg><span>Toolbox</span></button>
+    <button data-view="memory" data-tip="Memory" data-about="What MeMo remembers about you"><svg><use href="#i-memory"/></svg><span>Memory</span></button>
+    <button data-view="permissions" data-tip="Access" data-about="Choose what MeMo may do"><svg><use href="#i-shield"/></svg><span>Access</span></button>
+    <button data-view="settings" data-tip="Settings" data-about="Looks, voice and behaviour"><svg><use href="#i-settings"/></svg><span>Settings</span></button>
     <button id="collapse" class="collapse" data-tip="Menu" aria-label="Collapse or expand the menu"><svg><use href="#i-menu"/></svg><span>Collapse</span></button>
   </nav>
 
   <main>
       <div id="focus-bar" class="card focus-bar" hidden><b id="focus-task" dir="auto" data-raw></b><progress id="focus-done" max="1"></progress><output id="focus-left"></output></div>
     <header>
-      <h1 id="title">Home</h1>
+      <div class="page-title">
+        <span class="page-icon" aria-hidden="true"><svg><use id="page-icon" href="#i-home"/></svg></span>
+        <div><h1 id="title">Home</h1><p id="subtitle">Talk to MeMo and see what is going on</p></div>
+      </div>
       <div class="head-actions">
         <button id="open-palette" class="small" title="Type a command from any page"><svg><use href="#i-terminal"/></svg>Command<kbd>Ctrl K</kbd></button>
         <button id="theme-toggle" class="small icon" title="Dark or light" aria-label="Dark or light"><svg><use href="#i-moon"/></svg></button>

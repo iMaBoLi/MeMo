@@ -34,6 +34,34 @@ function flash(message) {
   setTimeout(() => found.remove(), 4000);
 }
 
+// Drawings for the small buttons, so they look the same on every computer.
+const GLYPHS = { close: "M6 6l12 12M18 6L6 18", done: "M5 12l5 5 9-10",
+  bell: "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" };
+
+function glyph(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", GLYPHS[name]);
+  svg.append(path);
+  return svg;
+}
+
+function iconPress(name, label, run) {
+  const found = press("", run, "icon-button");
+  found.title = t(label);
+  found.setAttribute("aria-label", t(label));
+  found.append(glyph(name));
+  return found;
+}
+
+function reminder(one) {
+  const found = make("div", "", "line reminder");
+  found.append(glyph("bell"), own("span", `${one.at} ${one.text}`));
+  return found;
+}
+
 function press(label, run, className = "") {
   const found = make("button", t(label), className);
   found.type = "button";
@@ -138,7 +166,7 @@ function orb(view) {
 function widget(title, ...content) {
   const box = make("section", "", "card widget");
   const header = make("header");
-  header.append(title, press("✕", () => act("hide")));
+  header.append(title, iconPress("close", "Close", () => act("hide")));
   draggable(header);
   const body = make("div", "", "body");
   body.append(...content);
@@ -172,10 +200,10 @@ function todo(view) {
   const found = view.tasks.map((one) => {
     const row = make("div", "", "line");
     row.append(own("span", one.due ? `${one.title} · ${one.due}` : one.title),
-      press("✓", () => act("done", one.id)));
+      iconPress("done", "Done", () => act("done", one.id)));
     return row;
   });
-  found.push(...view.reminders.map((one) => own("div", `⏰ ${one.at} ${one.text}`)));
+  found.push(...view.reminders.map(reminder));
   return found.length ? found : [make("small", t("Nothing is waiting."))];
 }
 
@@ -220,7 +248,7 @@ const WINDOWS = {
     if (fields.includes("model")) found.push(line("Active model", own("small", status.model)));
     found.push(...meters(view.system, fields));
     if (fields.includes("tasks")) found.push(...view.tasks.map((one) => own("div", `• ${one.title}`)));
-    if (fields.includes("reminders")) found.push(...view.reminders.map((one) => own("div", `⏰ ${one.at} ${one.text}`)));
+    if (fields.includes("reminders")) found.push(...view.reminders.map(reminder));
     return widget(titled("MeMo"), ...found);
   },
   clock: () => widget(titled("Clock and calendar"), ...calendar(new Date())),
@@ -244,7 +272,7 @@ const WINDOWS = {
 WINDOWS.selection = (view) => {
   const box = make("section", "", "card widget");
   const head = make("header");
-  head.append(own("span", view.text), press("✕", () => act("hide")));
+  head.append(own("span", view.text), iconPress("close", "Close", () => act("hide")));
   draggable(head);
   const tools = make("div", "", "toolbar");
   tools.append(...view.actions.map(([key, label]) => press(label, async (event) => {

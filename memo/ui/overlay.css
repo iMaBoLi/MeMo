@@ -4,11 +4,21 @@ html, body { height: 100%; overflow: hidden; background: transparent; }
 body { font: 13px/1.5 var(--font); color: var(--text); user-select: none; --radius: 14px; --solid: 94%; }
 #root { height: 100%; }
 button { padding: 3px 9px; }
+svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 input, textarea { width: 100%; padding: 5px 9px; user-select: text; }
 .widget { height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }
-.widget header { display: flex; align-items: center; gap: 8px; cursor: move; font-weight: 600; }
+.widget header { display: flex; align-items: center; gap: 8px; cursor: move; font-weight: 600;
+  padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.widget header::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 50%;
+  background: var(--gradient); box-shadow: 0 0 8px var(--accent); }
 .widget header span { flex: 1; }
-.widget header button { border: 0; background: none; color: var(--muted); padding: 0 4px; }
+.widget header button { border-color: transparent; background: none; color: var(--muted); }
+.icon-button { flex: none; width: 24px; height: 24px; padding: 4px; }
+.icon-button svg, .reminder svg { width: 100%; height: 100%; }
+.reminder svg { width: 15px; height: 15px; flex: none; color: var(--accent-2); }
+.reminder > span { flex: 1; }
+.line > svg:first-child { flex: none; }
+.line b { text-transform: capitalize; }
 .body { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
 .line { display: flex; gap: 8px; align-items: center; }
 .line > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -24,7 +34,8 @@ small { color: var(--muted); }
   padding: 6px; height: 100%; }
 .face { --c1: var(--accent-2); --c2: var(--accent); width: 96px; height: 96px; flex: none;
   cursor: pointer; position: relative; touch-action: none; }
-.face svg { width: 100%; height: 100%; overflow: visible; }
+.face svg { width: 100%; height: 100%; overflow: visible; fill: initial; stroke: none;
+  filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--c2) 55%, transparent)); }
 .face.listening { --c1: #67e8f9; --c2: #0ea5e9; }
 .face.thinking { --c1: #c4b5fd; --c2: #7c3aed; }
 .face.working { --c1: #fde68a; --c2: #f59e0b; }

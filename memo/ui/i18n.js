@@ -1979,7 +1979,15 @@ const PERSIAN = {
   "Duplicate": "تکثیر",
   "stars": "ستاره‌ها",
   "grid": "شبکه",
-  "mesh": "رنگ‌آمیزی نرم"
+  "mesh": "رنگ‌آمیزی نرم",
+  "Talk to MeMo and see what is going on": "با MeMo حرف بزنید و ببینید چه خبر است",
+  "Choose and download the models that run here": "مدل‌هایی را که اینجا اجرا می‌شوند انتخاب و دانلود کنید",
+  "Everything MeMo has done": "همهٔ کارهایی که MeMo انجام داده",
+  "Your to-do list and commands on a schedule": "فهرست کارها و دستورهای زمان‌بندی‌شده",
+  "All tools in one place": "همهٔ ابزارها در یک جا",
+  "What MeMo remembers about you": "آنچه MeMo دربارهٔ شما به یاد دارد",
+  "Choose what MeMo may do": "انتخاب کنید MeMo چه کارهایی بکند",
+  "Looks, voice and behaviour": "ظاهر، صدا و رفتار"
 };
 
 let uiLanguage = "en";
