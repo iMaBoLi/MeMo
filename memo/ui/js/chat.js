@@ -110,7 +110,6 @@ $("compose").onsubmit = async (event) => {
   if (!text) return;
   // What was written stays in the box until the program has taken it.
   if (!(await send(text))) return toast("The model is not ready yet. Wait a moment.", "error");
-  launch($("compose"));
   recalled = -1;
   setComposer("");
 };
