@@ -1,9 +1,10 @@
-/* The floating panel: a small window of its own. */
+/* The floating panel. Every row has a fixed height or scrolls, so nothing is ever cut off. */
 
-html, body { height: 100%; overflow: hidden; background: transparent; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--solid); }
 body { font-size: 13px; line-height: 1.5; user-select: none; }
-.panel { height: 100%; display: flex; flex-direction: column; gap: var(--s2); overflow: hidden;
-  padding: var(--s2) var(--s3) var(--s3); border: 1px solid var(--line); border-radius: 24px;
+.panel { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column;
+  gap: var(--s2); overflow: hidden; padding: var(--s3); border: 1px solid var(--line);
+  border-radius: 8px;
   background:
     radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--accent) var(--glow), transparent), transparent),
     var(--solid); }
@@ -13,19 +14,20 @@ body { font-size: 13px; line-height: 1.5; user-select: none; }
 .panel[data-activity="success"] { border-color: var(--ok); }
 .panel[data-activity="error"] { border-color: var(--danger); }
 
-header { display: flex; align-items: center; gap: var(--s3); cursor: move; flex: none; }
-.core { width: 72px; height: 72px; flex: none; }
+header { display: flex; align-items: center; gap: var(--s3); cursor: move; flex: none; height: 70px; }
+.core { width: 70px; height: 70px; flex: none; }
 .core canvas { width: 100%; height: 100%; display: block; }
 .said { flex: 1; min-width: 0; line-height: 1.35; }
-.said strong, .said small { display: block; overflow: hidden; text-overflow: ellipsis; }
-.said strong { font-size: 17px; white-space: nowrap; }
+.said strong, .said small { overflow: hidden; text-overflow: ellipsis; }
+.said strong { display: block; font-size: 16px; white-space: nowrap; }
 .said small { color: var(--muted); font-size: var(--small); display: -webkit-box;
   -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .buttons { display: flex; gap: var(--s1); flex: none; }
-.buttons button { width: 38px; height: 38px; padding: 0; border-radius: 50%; }
+.buttons button { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
 .buttons #mic.off { color: var(--danger); }
 #toggle svg { transition: transform var(--time) var(--ease); }
 .open #toggle svg { transform: rotate(180deg); }
+.panel > #progress { position: absolute; left: var(--s3); right: var(--s3); bottom: 4px; }
 
 .bar { flex: none; height: 5px; border-radius: 5px; overflow: hidden; background: var(--raised); }
 .bar i { display: block; height: 100%; border-radius: 5px; transition: width .4s var(--ease);
@@ -39,7 +41,7 @@ header { display: flex; align-items: center; gap: var(--s3); cursor: move; flex:
 
 #body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--s2); }
 #tabs { align-self: stretch; }
-#tabs button { flex: 1; }
+#tabs button { flex: 1; min-width: 0; }
 section { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
   gap: var(--s2); animation: rise .25s var(--ease); }
 .stages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
@@ -61,8 +63,8 @@ section { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-directio
 #reply { align-self: stretch; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .quiet { margin: auto; max-width: 240px; text-align: center; }
 
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
-.tiles button { flex-direction: column; gap: var(--s1); height: 72px; padding: var(--s1);
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.tiles button { flex: none; flex-direction: column; gap: var(--s1); min-width: 0; height: 68px; padding: var(--s1);
   font-size: var(--small); border-radius: 16px; }
 .tiles svg { width: 24px; height: 24px; color: var(--accent); }
 .recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); }
@@ -72,11 +74,11 @@ section { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-directio
 .recent small { color: var(--muted); }
 
 .switches { display: flex; align-items: center; gap: var(--s1); flex: none; }
-.switches button { padding: var(--s1) var(--s2); }
-.switches svg { width: 16px; height: 16px; }
-#speak.on { border-color: var(--accent); color: var(--accent); }
+.switches button { width: 34px; height: 34px; padding: 0; border-radius: 50%; flex: none; }
+.switches svg { width: 17px; height: 17px; }
+.switches button.on { border-color: var(--accent); color: var(--accent); }
 #form { display: flex; gap: var(--s2); flex: none; }
 #input { flex: 1; min-width: 0; user-select: text; }
-#form button { width: 40px; padding: 0; border-radius: 50%; flex: none; }
+#form button { width: 36px; height: 36px; padding: 0; border-radius: 50%; flex: none; }
 
 @keyframes slide { from { transform: translateX(-20%); } to { transform: translateX(210%); } }

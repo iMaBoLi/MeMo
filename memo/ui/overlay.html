@@ -81,13 +81,13 @@
       <section data-page="recent" hidden><ul id="recent" class="recent"></ul></section>
 
       <div class="switches">
-        <button id="speak" class="small" title="Read replies aloud"><svg><use href="#i-sound"/></svg>Voice</button>
-        <button id="theme" class="small" title="Dark or light"><svg><use href="#i-sun"/></svg>Theme</button>
-        <button id="new" class="small" title="Start a new conversation"><svg><use href="#i-new"/></svg>New</button>
-        <button id="resume" class="small" title="Continue the stopped task" hidden><svg><use href="#i-play"/></svg>Resume</button>
+        <button id="speak" title="Read replies aloud" aria-label="Read replies aloud"><svg><use href="#i-sound"/></svg></button>
+        <button id="theme" title="Dark or light" aria-label="Dark or light"><svg><use href="#i-sun"/></svg></button>
+        <button id="new" title="Start a new conversation" aria-label="Start a new conversation"><svg><use href="#i-new"/></svg></button>
+        <button id="resume" title="Continue the stopped task" aria-label="Continue the stopped task" hidden><svg><use href="#i-play"/></svg></button>
         <span class="grow"></span>
-        <button id="open" class="small" title="Open MeMo"><svg><use href="#i-open"/></svg></button>
-        <button id="hide" class="small danger" title="Hide this panel"><svg><use href="#i-close"/></svg></button>
+        <button id="open" title="Open MeMo" aria-label="Open MeMo"><svg><use href="#i-open"/></svg></button>
+        <button id="hide" title="Turn the floating panel off" aria-label="Turn the floating panel off" class="danger"><svg><use href="#i-close"/></svg></button>
       </div>
       <form id="form">
         <input id="input" dir="auto" maxlength="2000" placeholder="Type a command" autocomplete="off">

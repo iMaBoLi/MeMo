@@ -140,6 +140,7 @@ def main() -> None:
 
     overlays = Overlays(controller, webview)
     controller.on_mini = overlays.toggle
+    controller.has_panel = overlays.active
 
     def closing() -> bool:
         # With something on the desktop, closing the window only hides it (Windows has

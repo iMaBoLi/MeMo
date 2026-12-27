@@ -66,6 +66,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         self.on_attention = lambda: None  # set by the window, to come to the front
         self.on_control = lambda: None  # set by the window, to get out of the way
         self.on_mini = lambda: None  # set by the window, to open or close the small one
+        self.has_panel = lambda: False  # set by the window: the floating panel is in use
         # Set by the window: show a file picker and return the chosen paths.
         self.pick_paths: Callable[[bool], list[str]] = lambda folder: []
         # Set by the window: ask where to save a file ("" when cancelled).
@@ -329,7 +330,8 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         if kind in ("reply", "reminder") and self._prefs["SPEAK"] == "on":
             text = str(data.get("text", ""))
             threading.Thread(target=self._speak, args=(text,), daemon=True).start()
-        if kind in ("wake", "confirm", "reminder"):
+        # With the floating panel, MeMo's window stays where the user left it.
+        if kind in ("wake", "confirm", "reminder") and not self.has_panel():
             self.on_attention()
         # MeMo's own window would hide what it is about to look at.
         if kind == "action" and data.get("tool") in ("look_at_screen", "click", "click_text"):

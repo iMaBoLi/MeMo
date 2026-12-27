@@ -80,7 +80,7 @@ class Orb {
       for (let i = 0; i < 3; i += 1) {
         const at = (this.phase * 0.5 + i / 3) % 1;
         pen.beginPath();
-        pen.arc(middle, middle, radius * (1.1 + at * 0.7), 0, Math.PI * 2);
+        pen.arc(middle, middle, Math.min(size / 2 - 2, radius * (1.1 + at * 0.7)), 0, Math.PI * 2);
         pen.globalAlpha = (1 - at) * 0.35;
         pen.strokeStyle = color;
         pen.lineWidth = 2;
@@ -102,7 +102,7 @@ class Orb {
     if (look.orbit) {
       for (let i = 0; i < 6; i += 1) {
         const angle = this.phase * (i % 2 ? 0.9 : -0.6) + (i * Math.PI) / 3;
-        const far = radius * (1.55 + (i % 3) * 0.1);
+        const far = Math.min(size * 0.47, radius * (1.55 + (i % 3) * 0.1));
         pen.beginPath();
         pen.arc(middle + Math.cos(angle) * far, middle + Math.sin(angle) * far,
           Math.max(1.5, size * 0.012), 0, Math.PI * 2);
@@ -113,7 +113,7 @@ class Orb {
       pen.lineWidth = Math.max(2, size * 0.018);
       pen.lineCap = "round";
       pen.beginPath();
-      pen.arc(middle, middle, radius * 1.6, this.phase * 2, this.phase * 2 + 2);
+      pen.arc(middle, middle, Math.min(size * 0.46, radius * 1.6), this.phase * 2, this.phase * 2 + 2);
       pen.stroke();
     }
     pen.globalAlpha = 1;
