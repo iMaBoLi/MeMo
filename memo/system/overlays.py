@@ -1,6 +1,7 @@
 """The status box: a small window that stays above every program.
 
-One line shows what MeMo is doing; opened, it has a text field and the answer.
+Closed, it shows what MeMo is doing and how far along; opened, it also has the
+steps, the answer, quick actions, recent commands and a text field.
 webview is the pywebview module.
 """
 
@@ -17,8 +18,8 @@ from memo.tools import control
 log = logging.getLogger(__name__)
 
 PAGE = Path(__file__).resolve().parent.parent / "ui" / "overlay.html"
-SMALL = (300, 46)
-OPENED = (340, 260)
+SMALL = (440, 104)
+OPENED = (440, 620)
 EVERY = 0.4
 
 
@@ -49,7 +50,13 @@ class BoxApi:
         self._open = False
 
     def view(self) -> dict:
-        return {**self._controller.status.view(), "open": self._open}
+        view = {**self._controller.status.view(), "open": self._open}
+        if self._open:
+            try:
+                view["recent"] = self._controller.command_history()[:8]
+            except (OSError, ValueError):
+                view["recent"] = []
+        return view
 
     def act(self, action: str, value: str = "") -> str:
         try:

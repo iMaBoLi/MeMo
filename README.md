@@ -89,5 +89,5 @@ Whisper in GGUF format does not work.
 
 ## Licences
 
-MeMo has no licence file yet. The font Google Sans is under the SIL Open Font License
-(copy in `memo/ui/fonts`).
+MeMo has no licence file yet. The fonts Google Sans and Vazirmatn (used for Persian text) are under the SIL Open
+Font License (copies in `memo/ui/fonts`).

@@ -1,6 +1,7 @@
 """The microphone."""
 
 import logging
+import sys
 import threading
 
 from memo.ai.download import DownloadError
@@ -62,13 +63,21 @@ class VoiceMixin:
         if tts.installed(data_dir) or not self._voice_lock.acquire(blocking=False):
             return
 
+        total = sum(size for _, size in tts.VOICE_FILES) + tts.PROGRAMS[
+            "win32" if sys.platform == "win32" else "linux"][1]
+        self._voice = (0, total)
+
+        def progress(count: int) -> None:
+            self._voice = (self._voice[0] + count, total)
+
         def work() -> None:
             try:
-                tts.install(data_dir)
+                tts.install(data_dir, progress)
                 self._emit("fetched", ok=True, text="The voice is ready.")
             except (DownloadError, OSError) as error:
                 self._emit("fetched", ok=False, text=str(error))
             finally:
+                self._voice = None
                 self._voice_lock.release()
 
         threading.Thread(target=work, daemon=True).start()

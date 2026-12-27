@@ -293,6 +293,8 @@ class Assistant:
                         or await self.name_gate(text)):
                     self._emit("idle")  # not for MeMo: the large model is not needed
                     return
+                if direct or self.awake:  # background talk is not announced
+                    self._emit("transcribing")
                 text = (await self._llm.transcribe(text))[:MAX_TEXT]
                 if not direct:
                     text = await self._addressed(text)

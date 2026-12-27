@@ -4,12 +4,101 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MeMo</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/controls.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <link rel="stylesheet" href="css/overlay.css">
 </head>
-<body class="status-box">
-  <main id="root"></main>
-  <script src="text.js"></script>
-  <script src="theme.js"></script>
-  <script src="overlay.js"></script>
+<body>
+  <svg hidden>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M9 9v2a3 3 0 0 0 5 2M15 9V6a3 3 0 0 0-6-1M5 11a7 7 0 0 0 11 5.500M19 11v1M12 18v3M4 4l16 16"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M9 5H5v14h14v-4M13 4h7v7M20 4l-9 9"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h4"/></symbol>
+    <symbol id="i-new" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 6v12l8-6zM16 6v12M20 6v12"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 6v12l9-6zM18 6v12"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 6v12l-9-6zM6 6v12"/></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+    <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 7h.01"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></symbol>
+  </svg>
+
+  <main id="panel" class="panel">
+    <header id="head">
+      <div class="core"><canvas id="core"></canvas></div>
+      <div class="said" role="status">
+        <strong id="title">Connecting</strong>
+        <small id="detail" dir="auto">Waiting for the program</small>
+      </div>
+      <div class="buttons">
+        <button id="mic" title="Microphone"><svg><use href="#i-mic"/></svg></button>
+        <button id="stop" title="Stop" class="danger"><svg><use href="#i-stop"/></svg></button>
+        <button id="toggle" title="Open or close the panel"><svg><use href="#i-down"/></svg></button>
+      </div>
+    </header>
+
+    <div id="progress" class="bar" hidden><i id="progress-fill"></i></div>
+
+    <div id="ask" class="ask" hidden>
+      <span>Allow <strong id="ask-tool"></strong>?</span>
+      <button id="approve" class="primary small">Approve</button>
+      <button id="deny" class="small danger">Deny</button>
+    </div>
+    <p id="note" class="note" hidden></p>
+
+    <div id="body" hidden>
+      <div class="segmented" id="tabs" role="tablist">
+        <button data-tab="live" class="active">Live</button>
+        <button data-tab="quick">Quick actions</button>
+        <button data-tab="recent">Recent</button>
+      </div>
+
+      <section data-page="live">
+        <ol id="stages" class="stages" hidden></ol>
+        <button id="start" class="primary wide" hidden>Start MeMo</button>
+        <p id="task" class="task" dir="auto" hidden></p>
+        <ol id="steps" class="stages"></ol>
+        <div id="answer" class="answer" hidden>
+          <div id="reply" dir="auto"></div>
+          <button id="copy" class="small"><svg><use href="#i-copy"/></svg>Copy</button>
+        </div>
+        <p id="quiet" class="muted quiet">Say my name, type below, or pick a quick action.</p>
+      </section>
+      <section data-page="quick" hidden><div id="quick" class="tiles"></div></section>
+      <section data-page="recent" hidden><ul id="recent" class="recent"></ul></section>
+
+      <div class="switches">
+        <button id="speak" class="small" title="Read replies aloud"><svg><use href="#i-sound"/></svg>Voice</button>
+        <button id="theme" class="small" title="Dark or light"><svg><use href="#i-sun"/></svg>Theme</button>
+        <button id="new" class="small" title="Start a new conversation"><svg><use href="#i-new"/></svg>New</button>
+        <button id="resume" class="small" title="Continue the stopped task" hidden><svg><use href="#i-play"/></svg>Resume</button>
+        <span class="grow"></span>
+        <button id="open" class="small" title="Open MeMo"><svg><use href="#i-open"/></svg></button>
+        <button id="hide" class="small danger" title="Hide this panel"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <form id="form">
+        <input id="input" dir="auto" maxlength="2000" placeholder="Type a command" autocomplete="off">
+        <button class="primary" title="Send"><svg><use href="#i-send"/></svg></button>
+      </form>
+    </div>
+  </main>
+
+  <script src="js/dom.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/orb.js"></script>
+  <script src="js/overlay.js"></script>
 </body>
 </html>

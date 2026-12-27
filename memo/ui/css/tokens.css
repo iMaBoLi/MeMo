@@ -1,0 +1,38 @@
+/* Fonts, colors and sizes. Every other stylesheet uses only these. */
+
+@font-face { font-family: "MeMo"; src: url("../fonts/GoogleSans.woff2") format("woff2");
+  font-weight: 100 900; font-display: swap; }
+/* Only for Persian words the user types or says; the program itself is English. */
+@font-face { font-family: "MeMo"; src: url("../fonts/Vazirmatn.woff2") format("woff2");
+  font-weight: 100 900; font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+
+:root, [data-theme="dark"] {
+  --bg: #080a12; --panel: #111524cc; --solid: #121627; --raised: #1b2036; --line: #262d48;
+  --text: #edf0fb; --muted: #8e97b6;
+  --danger: #fb7185; --ok: #34d399; --warn: #fbbf24; --info: #38bdf8;
+  --glow: 26%;
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --bg: #eef0f8; --panel: #ffffffd9; --solid: #ffffff; --raised: #eef0f9; --line: #dadef0;
+  --text: #161a2e; --muted: #5a6282;
+  --danger: #d5163f; --ok: #047857; --warn: #b45309; --info: #0369a1;
+  --glow: 16%;
+  color-scheme: light;
+}
+:root {
+  --font: "MeMo", sans-serif;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
+  --small: 12px; --text-size: 14px; --title: 17px;
+  --radius-s: 12px; --radius: 22px;
+  --time: .22s;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --shadow: 0 24px 60px -28px #000a;
+}
+body { --accent: #7c6cff; --accent-2: color-mix(in oklab, var(--accent), #22d3ee 55%); --on-accent: #fff; }
+body[data-accent="blue"] { --accent: #3b82f6; }
+body[data-accent="green"] { --accent: #10b981; }
+body[data-accent="rose"] { --accent: #f43f5e; }
+body[data-accent="amber"] { --accent: #d97706; }
+body[data-accent="cyan"] { --accent: #0891b2; }

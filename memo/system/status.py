@@ -18,6 +18,7 @@ class Status:
         self.step = ""  # the tool in use
         self.reply, self._reply_until = "", 0.0
         self.confirm: dict = {}
+        self.steps: list[str] = []  # the tools used for the current command
 
     def state(self) -> str:
         if self._state in ("success", "error", "listening") and time.monotonic() > self._until:
@@ -35,13 +36,16 @@ class Status:
     def observe(self, kind: str, data: dict) -> None:
         if kind in ("wake", "partial", "listening"):
             self._flash("listening")
+        elif kind == "transcribing":
+            self._state, self.step = "thinking", "transcribing"
         elif kind == "transcript":
             self.task = str(data.get("text", ""))[:200]
-            self.reply = ""
+            self.reply, self.steps = "", []
         elif kind == "busy":
             self._state, self.step = "thinking", ""
         elif kind == "action":
             self._state, self.step = "working", str(data.get("tool", "")).replace("_", " ")
+            self.steps = [*self.steps, self.step][-20:]
         elif kind == "confirm":
             self._state = "waiting"
             self.confirm = {
@@ -74,6 +78,14 @@ class Status:
             "step": self.step,
             "reply": self.reply if time.monotonic() < self._reply_until else "",
             "confirm": self.confirm,
+            "steps": self.steps[-5:],
+            "steps_total": len(self.steps),
+            "startup": controller.startup.view(),
+            "error": controller._error,
+            "fetch": dict(controller._fetch) if controller._fetch else None,
+            "importing": controller._import,
+            "voice": controller._voice,
+            "resumable": bool(controller._assistant and controller._assistant.resumable),
             "microphone": controller.listening and microphone is not None,
             "level": microphone.level if microphone else 0.0,
             "prefs": controller._prefs,
@@ -99,6 +111,21 @@ class Status:
             controller.answer(str(self.confirm["id"]), action == "approve")
         elif action == "open":
             controller.on_attention()
+        elif action == "new":
+            controller.new_conversation()
+            self.task, self.reply, self.steps = "", "", []
+        elif action == "resume":
+            controller.resume()
+        elif action == "start" and controller._phase in ("setup", "error"):
+            controller.install()
+        elif action == "speak":
+            on = controller._prefs.get("SPEAK") == "on"
+            controller.set_preference("SPEAK", "off" if on else "on")
+        elif action == "theme" and value in ("dark", "light"):
+            controller.set_preference("THEME", value)
+        elif action == "copy" and value:
+            controller.clipboard_write(value)
+            return "Copied."
         elif action == "hide":
             controller.set_preference("STATUS_BAR", "off")
         return ""

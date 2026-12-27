@@ -3,7 +3,6 @@
 import logging
 import threading
 import time
-import webbrowser
 from collections import deque
 from collections.abc import Callable
 from datetime import date
@@ -19,12 +18,13 @@ from memo.assistant import Assistant
 from memo.commands import routines
 from memo.controller.data import DataMixin
 from memo.controller.models import ModelsMixin, missing, wanted_models
+from memo.controller.startup import Startup
 from memo.controller.voice import VoiceMixin
 from memo.core.audit import AuditLog
 from memo.settings import config, permissions, preferences, settings_file, words
 from memo.settings.config import Settings, load_settings
 from memo.system import autostart
-from memo.system.hotkeys import Hotkeys, parse
+from memo.system.hotkeys import Hotkeys
 from memo.system.status import Status
 from memo.tools import all_tools, control
 from memo.tools.memory import Memory
@@ -54,6 +54,8 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         self._assistant: Assistant | None = None
         self._llm: LLMClient | None = None
         self._tools: dict = {}
+        self.startup = Startup()
+        self._voice: tuple[int, int] | None = None  # (bytes done, bytes to do)
         self.status = Status(self)
         self._engine: engine.Engine | None = None
         self._revived = float("-inf")  # when the local model was last started again
@@ -100,6 +102,8 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             "needs": missing(settings) if self._phase in ("setup", "error") else [],
             "importing": self._import,
             "fetch": dict(self._fetch) if self._fetch else None,
+            "voice": self._voice,
+            "startup": self.startup.view(),
             "done": self._done,
             "total": self._total,
             "listening": self._listening and self._microphone is not None,
@@ -223,6 +227,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
     def _restart(self, values: dict[str, str]) -> None:
         config.save(values)
         self.close()
+        self.startup.reset()
         self._phase, self._error = "setup", ""
         self._prefs = preferences.load()
 
@@ -335,6 +340,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             if self._phase in ("downloading", "loading", "ready"):
                 return
             self._phase, self._error, self._done, self._total = phase, "", 0, 0
+            self.startup.begin(["check"])
         threading.Thread(target=self._run, daemon=True).start()
 
     def _run(self) -> None:
@@ -342,14 +348,30 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             settings = load_settings()
             if not settings.local and not settings.llm_api_key:
                 raise engine.EngineError("Add a Gemini API key in Settings.")
-            self._download(settings)
+            needed = missing(settings)
+            stages = ["check", "tools"]
+            if needed:
+                stages.append("download")
+            if settings.local:
+                stages += ["engine", "model"]
+            if self._listening:
+                stages += ["speech", "microphone"] if settings.local else ["microphone"]
+            self.startup.begin(stages)
+            self.startup.enter("check")
+            if needed:
+                names = ", ".join(item["name"] for item in needed)
+                self.startup.enter("download", names, counter=lambda: (self._done, self._total))
+                self._download(settings)
             self._phase = "loading"
             self._start(settings)
+            self.startup.finish()
             self._phase = "ready"
         except (engine.EngineError, DownloadError) as error:
+            self.startup.fail()
             self._phase, self._error = "error", str(error)
         except Exception as error:  # model loading raises many types
             log.exception("Could not start")
+            self.startup.fail()
             self._phase, self._error = "error", f"Could not start: {error}"
 
     def _start(self, settings: Settings) -> None:
@@ -361,6 +383,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             folder = llm_model.folder(settings.data_dir)
             weights, *vision = (folder / name for name, _ in llm_model.files)
             program = engine.installed(settings.data_dir, gpu)
+            self.startup.enter("engine", "Graphics card" if gpu else "Processor", expected=3)
             self._engine = engine.Engine(
                 program,
                 weights,
@@ -373,9 +396,24 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             path = str(speech.folder(settings.data_dir))
             transcriber = LocalTranscriber(path, settings.stt_device)
             if self._listening:  # with the microphone off it is loaded at first use
+                self.startup.enter("speech", speech.title, expected=8)
                 transcriber.load()  # while the engine loads its model
+            # How long it took last time is the best guess for this time.
+            timing = settings.data_dir / "data" / "load_seconds"
+            try:
+                usual = float(timing.read_text(encoding="ascii"))
+            except (OSError, ValueError):
+                usual = 8 + llm_model.size / 150_000_000
+            self.startup.enter("model", llm_model.title, expected=usual)
+            began = time.monotonic()
             self._engine.wait_until_ready()
+            try:
+                timing.parent.mkdir(parents=True, exist_ok=True)
+                timing.write_text(f"{time.monotonic() - began:.1f}", encoding="ascii")
+            except OSError:
+                log.debug("Could not keep the loading time", exc_info=True)
             base_url, api_key = f"{self._engine.url}/v1/", self._engine.api_key
+        self.startup.enter("tools")
         llm = LLMClient(
             base_url,
             api_key,
@@ -421,6 +459,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         self._transcriber = transcriber
         if settings.local:
             self._assistant.warm_up()
+        self.startup.enter("microphone", self._prefs["MIC_DEVICE"] or "System default")
         self._apply_preferences()
         self.listen(self._listening)
 

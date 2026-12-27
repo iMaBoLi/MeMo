@@ -1,0 +1,47 @@
+/* Everything that moves: progress, loading, and things arriving. */
+
+/* A ring filled to --percent; .spinning turns when the amount is unknown. */
+.ring { --percent: 0; --ring: var(--accent); --size: 44px; --thick: 5px; position: relative;
+  display: grid; place-items: center; width: var(--size); height: var(--size); flex: none;
+  border-radius: 50%; }
+.ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(var(--ring) calc(var(--percent) * 1%), var(--raised) 0);
+  mask: radial-gradient(farthest-side, #0000 calc(100% - var(--thick)), #000 calc(100% - var(--thick) + 1px)); }
+.ring.spinning::before { animation: turn .9s linear infinite; }
+.ring b { font-size: 12px; font-variant-numeric: tabular-nums; }
+.ring.big { --size: 160px; --thick: 10px; margin-bottom: var(--s3);
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--ring) 55%, transparent)); }
+.ring.big b { font-size: 36px; }
+
+progress { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 8px; overflow: hidden;
+  background: var(--raised); }
+progress::-webkit-progress-bar { background: none; }
+progress::-webkit-progress-value { border-radius: 8px; transition: width var(--time);
+  background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent));
+  background-size: 200% 100%; animation: flow 1.4s linear infinite; }
+progress:indeterminate { animation: flow 1.2s linear infinite; background-size: 200% 100%;
+  background-image: linear-gradient(90deg, var(--raised), var(--accent), var(--raised)); }
+.skeleton { background: linear-gradient(100deg, var(--raised) 30%, var(--line) 50%, var(--raised) 70%);
+  background-size: 200% 100%; animation: flow 1.3s linear infinite; }
+
+.view:not([hidden]) > *, .boot, .setup { animation: rise .35s var(--ease) both; }
+#log li, .toast, .job, .stages li, .rows li, .timeline li, .cards li, .access > *, .grid > *,
+#needs li, .context { animation: rise .3s var(--ease) both; }
+.grid > :nth-child(2), .rows li:nth-child(2), .access > :nth-child(2) { animation-delay: .04s; }
+.grid > :nth-child(3), .rows li:nth-child(3), .access > :nth-child(3) { animation-delay: .08s; }
+.grid > :nth-child(n+4), .rows li:nth-child(n+4), .access > :nth-child(n+4) { animation-delay: .12s; }
+dialog[open] { animation: pop .25s var(--ease); }
+
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes flow { to { background-position: -200% 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes pop { from { opacity: 0; transform: scale(.94); } }
+@keyframes pulse {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--warn) 60%, transparent); }
+  to { box-shadow: 0 0 0 9px transparent; } }
+@keyframes drift { to { transform: translate(4%, 3%) scale(1.06); } }
+
+body.hidden-window *, body.hidden-window *::before { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
