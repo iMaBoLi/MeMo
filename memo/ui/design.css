@@ -67,7 +67,7 @@
 
 /* Buttons and inputs */
 button, input, select, textarea { font: inherit; color: inherit; border: 1px solid var(--edge);
-  border-radius: var(--radius-s); background: var(--raised); padding: calc(8px * var(--density)) 14px; }
+  border-radius: var(--radius-s); padding: calc(8px * var(--density)) 14px; }
 button { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   background: linear-gradient(180deg, var(--shine), transparent), var(--raised);
   transition: background-color var(--fast), border-color var(--fast), color var(--fast),
@@ -209,18 +209,16 @@ dialog[open]::backdrop { animation: fade var(--slow); }
 .toast { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; cursor: pointer;
   border: 1px solid var(--edge); border-radius: var(--radius-s); overflow-wrap: anywhere;
   background: var(--surface-solid); box-shadow: inset 0 1px 0 var(--shine), var(--shadow-high);
-  --tone: var(--accent); }
+  --tone: var(--accent); animation: rise var(--slow) var(--spring); }
 .toast::before { content: "i"; flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%;
   display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--tone);
-  background: color-mix(in srgb, var(--tone) 18%, transparent); }
+  background: color-mix(in srgb, var(--tone) 18%, transparent); animation: pop calc(.5s / var(--speed)) var(--spring); }
 .toast.good { --tone: var(--ok); }
 .toast.good::before { content: "✓"; }
 .toast.error { --tone: var(--danger); }
 .toast.error::before, .toast.warning::before { content: "!"; }
 .toast.warning { --tone: var(--warn); }
 .toast.reminder { --tone: var(--accent-2); font-weight: 600; }
-.toast { animation: rise var(--slow) var(--spring); }
-.toast::before { animation: pop calc(.5s / var(--speed)) var(--spring); }
 .toast.error { animation: shake calc(.45s / var(--speed)) ease; }
 
 .tip { animation: fade var(--fast); position: fixed; z-index: 40; max-width: 260px; padding: 4px 10px; pointer-events: none;

@@ -26,6 +26,12 @@ data format also adds a step in `memo/settings/migration.py`.
 ### Fixed
 - Reduced motion now also applies to the desktop windows.
 - A number field in a Toolbox form was drawn as a highlighted badge.
+- A large text size or interface size broke the layout of the main window.
+- Small desktop windows squeezed their bars and cut off their last row.
+- The floating assistant was slightly wider than its window at a large text size.
+- Persian: model names, lists and the model search field sit where they should.
+- Animation speed now applies to every animation, and a hidden window pauses all of them.
+- Warning, success and error colours follow the theme everywhere; duplicate styles are gone.
 
 ## 1.2.2 — 2026-12-27
 
