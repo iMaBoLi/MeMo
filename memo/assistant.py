@@ -244,7 +244,8 @@ class Assistant:
     def _preview(self, wav: str) -> None:
         # Never in the way of real work: one at a time, and only when idle.
         busy = self._current and not self._current.done()
-        if not (self._previewing or busy or self._pending) and self._queue.empty():
+        slow = getattr(self._llm, "slow_speech", False)
+        if not (slow or self._previewing or busy or self._pending) and self._queue.empty():
             self._previewing = True
             self._spawn(self._show_partial(wav, self._sentences))
 

@@ -15,6 +15,7 @@ MIN_SPEECH_SECONDS = 0.25
 MAX_SECONDS = 20
 PRE_ROLL_BLOCKS = 10  # keeps the start of the first word
 MIN_LEVEL = 0.012
+KEEP_GOING = 0.6  # once speaking, softer sounds still belong to the sentence
 LIVE_SECONDS = 1.2  # how much new speech before the live text is refreshed
 
 
@@ -52,7 +53,10 @@ class Segmenter:
         seconds = len(block) / RATE
         self.level = float(np.sqrt(np.mean(np.square(block))))
         self._blocks.append(block)
-        if self.level > max(self.min_level, self._noise * 3) * self.boost:
+        threshold = max(self.min_level, self._noise * 3) * self.boost
+        if self._speech:  # word endings are softer than word beginnings
+            threshold *= KEEP_GOING
+        if self.level > threshold:
             self._speech += seconds
             self._silence = 0.0
         elif self._speech:

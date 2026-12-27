@@ -90,6 +90,11 @@ class LLMClient:
     def transcribes_locally(self) -> bool:
         return self._transcriber is not None
 
+    @property
+    def slow_speech(self) -> bool:
+        """Live text would delay the real answer: recognizing a sentence takes too long."""
+        return getattr(self._transcriber, "seconds", 0.0) > 1.5
+
     async def complete(
         self,
         messages: list[Message],

@@ -176,6 +176,6 @@ def load_settings() -> Settings:
         local_model=_model(env.get("LOCAL_MODEL"), "llm", best.llm, data_dir),
         local_gpu=env.get("LOCAL_GPU") or "auto",
         stt_model=_speech(env.get("STT_MODEL"), language, best.speech, data_dir),
-        stt_device=env.get("STT_DEVICE") or "cpu",
+        stt_device=env.get("STT_DEVICE") or "auto",
         language=language,
     )

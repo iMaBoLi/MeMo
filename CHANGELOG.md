@@ -12,6 +12,11 @@ data format also adds a step in `memo/settings/migration.py`.
 - Any GGUF command model on your computer can be added with Choose files or Choose a folder.
   Put its mmproj file beside it so it can look at the screen.
 
+### Changed
+- Speech recognition: quiet voices are brought up, word endings are no longer cut off, the
+  graphics card is used when it can be, slow retries are limited, and live text pauses on
+  computers where it would delay the answer. Accuracy now defaults to "balanced".
+
 ### Fixed
 - A Whisper model in GGUF format is no longer added as a command model; MeMo says it cannot
   run it, and drops one that was added before.

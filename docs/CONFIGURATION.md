@@ -65,7 +65,7 @@ means `off`. **Settings → Settings file** saves a copy without API keys and lo
 | `MIC_DEVICE` | empty | text | Microphone; empty is the system default |
 | `MIC_SENSITIVITY` | `normal` | `low`, `normal`, `high` | Quietest level heard as speech |
 | `PAUSE` | `normal` | `short`, `normal`, `long` | Pause that ends a sentence |
-| `SPEECH_ACCURACY` | `fast` | `fast`, `balanced`, `accurate` | Speech recognition effort |
+| `SPEECH_ACCURACY` | `balanced` | `fast`, `balanced`, `accurate` | Speech recognition effort |
 | `MONITOR` | `1` | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | Screen MeMo works on |
 | `AUTOPILOT` | `on` | `on`, `off` | Operate the screen without asking each step |
 | `CRITICAL_CONFIRM` | `voice` | `voice`, `click` | How critical actions are approved |
@@ -83,7 +83,7 @@ An environment variable with the same name as an AI setting wins over `settings.
 |---|---|
 | `MEMO_DATA_DIR` | Where MeMo keeps its folders |
 | `MEMO_AI`, `MEMO_LANGUAGE`, `LOCAL_MODEL`, `STT_MODEL`, `LOCAL_GPU` | As in the AI table |
-| `STT_DEVICE` | Where speech recognition runs; default `cpu` |
+| `STT_DEVICE` | Where speech recognition runs: `auto` (default), `cpu` or `cuda` |
 | `LLM_API_KEY`, `GEMINI_API_KEY` | Online mode keys |
 | `LLM_BASE_URL` | Another OpenAI-compatible address for online mode |
 | `LLM_MODEL`, `TRANSCRIBE_MODEL`, `LLM_THINKING` | Online model names and reasoning effort |
