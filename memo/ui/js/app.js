@@ -233,7 +233,8 @@ function render() {
 function renderUsage() {
   const { cpu, ram, ram_total: size, gpu, vram, vram_total: cardSize } = state.usage;
   setText($("usage-model"), state.model_name);
-  $("usage-model").hidden = !state.model_name;
+  $("model-box").hidden = !state.model_name;
+  $("system-box").hidden = cpu === undefined;
   for (const [id, text] of [
     ["usage-cpu", cpu === undefined ? "" : `CPU ${cpu}%`],
     ["usage-ram", ram === undefined ? "" : `RAM ${ram}/${size} GB`],
