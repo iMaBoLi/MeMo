@@ -34,6 +34,12 @@ class ModelProblem(Exception):
     """A failure whose message is safe to show to the user."""
 
 
+WHISPER_GGUF = (
+    "That is a Whisper speech model in GGUF format, which MeMo cannot run. "
+    "For speech, add a faster-whisper model."
+)
+
+
 def repo_id(text: str) -> str:
     """ "owner/name" from what the user pasted, which may be the page's address."""
     text = text.strip().removeprefix(f"{HUB}/").strip("/")
@@ -107,6 +113,10 @@ def load(path: Path) -> None:
         except (KeyError, TypeError, ValueError):
             log.warning("Skipped a damaged entry in %s", path)
             continue
+        # Earlier versions listed a Whisper GGUF as a command model; it cannot run.
+        if model.kind == "llm" and "whisper" in model.files[0][0].lower():
+            log.warning("Skipped %s: a Whisper GGUF cannot take commands", model.repo)
+            continue
         added[model.id] = model
     for gone in CATALOG.keys() - BUILT_IN - added.keys():
         CATALOG.pop(gone, None)
@@ -124,6 +134,8 @@ def add(path: Path, text: str) -> Model:
             raise ModelProblem("Hugging Face has no public model with that name.")
         response.raise_for_status()
         data = response.json()
+        if (data.get("gguf") or {}).get("architecture") == "whisper":
+            raise ModelProblem(WHISPER_GGUF)
         files = {
             item["rfilename"]: item["size"]
             for item in data["siblings"]

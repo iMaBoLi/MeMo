@@ -8,6 +8,8 @@ data format also adds a step in `memo/settings/migration.py`.
 ## Unreleased
 
 ### Fixed
+- A Whisper model in GGUF format is no longer added as a command model; MeMo says it cannot
+  run it, and drops one that was added before.
 - Qwen3.5 files downloaded with LM Studio can be added.
 - Adding a model that is already there, or another version of it, now says so in one line.
 - On Windows, MeMo closed right after starting because the window was given a PNG icon.

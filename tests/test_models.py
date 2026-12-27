@@ -90,3 +90,17 @@ def test_the_languages_follow_the_downloaded_speech_models(data_dir):
     assert config.load_settings().stt_model == "whisper-medium"  # one that understands it
     download("whisper-small")
     assert "Automatic" in app.poll()["settings"]["languages"]
+
+
+def test_a_whisper_gguf_is_not_a_command_model(data_dir, monkeypatch):
+    body = {"sha": "a" * 40, "gguf": {"architecture": "whisper"},
+            "siblings": [{"rfilename": "whisper-Q4_K_M.gguf", "size": 5}]}
+    reply = httpx.Response(200, json=body, request=httpx.Request("GET", "https://x"))
+    monkeypatch.setattr(httpx, "get", lambda *a, **k: reply)
+    assert "cannot run" in controller.Controller().add_model("a/whisper-gguf")
+    path = data_dir / "list.json"
+    old = {"repo": "a/b", "revision": "a" * 40, "kind": "llm",
+           "files": [["whisper-Q4_K_M.gguf", 5]]}
+    path.write_text(json.dumps([old]))
+    custom_models.load(path)
+    assert "custom:a/b" not in CATALOG
