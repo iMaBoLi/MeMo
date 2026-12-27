@@ -518,6 +518,11 @@ class Controller:
         self.use(model.id)
         return True
 
+    def record_reply(self, app: str) -> None:
+        """Note in the audit log that a notification was answered; never the words."""
+        audit = AuditLog(load_settings().data_dir / "logs" / "audit.log")
+        audit.record("computer", "type_text", {"program": app}, "ok")
+
     def library(self) -> list[dict[str, str]]:
         """What the command panel suggests: the user's own commands, then the ready ones."""
         own = routines.sentences(load_settings().data_dir / "config" / "commands.json")

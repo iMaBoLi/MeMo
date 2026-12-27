@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 
 import pytest
 
@@ -163,3 +164,17 @@ def test_an_unchanged_screen_is_not_sent_again(tmp_path):
     )
     asyncio.run(agent.handle("look"))
     assert len(captures) == 1 and sent[-1] == "The screen has not changed."
+
+
+def test_an_old_xdotool_still_tells_the_program(monkeypatch):
+    def old(*args):
+        if args[0] == "getwindowclassname":
+            raise control.subprocess.CalledProcessError(1, "xdotool")
+        return {"getactivewindow": "7\n", "getwindowpid": f"{os.getpid()}\n",
+                "getwindowname": "Notes\n"}[args[0]]
+
+    monkeypatch.setattr(control, "_xdotool", old)
+    monkeypatch.setattr(control, "current_os", lambda: "linux")
+    monkeypatch.setattr(control.sys, "platform", "linux")
+    program, title = control.active_window().split("\n")
+    assert program and title == "notes"

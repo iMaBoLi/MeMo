@@ -129,3 +129,39 @@ def test_elements_are_numbered_and_pressed(monkeypatch):
     with pytest.raises(FeatureError):
         feature.act_on("press", 9)
     assert os.path.exists(elements.HELPER)
+
+
+def test_a_reply_is_typed_only_with_permission(monkeypatch):
+    app = Controller()
+    feature = app._hub.features["notices"]
+    monkeypatch.setattr(app._hub, "ask", lambda system, text: "on my way")
+    monkeypatch.setattr(notices.clipboard, "write", lambda text: None)
+    typed = []
+
+    async def type_text(args):
+        typed.append(args["text"])
+
+    async def press_keys(args):
+        typed.append(args["keys"])
+
+    monkeypatch.setattr(notices.desktop, "type_text", type_text)
+    monkeypatch.setattr(notices.desktop, "press_keys", press_keys)
+    monkeypatch.setattr(notices.windows, "listed",
+                        lambda: [{"id": 7, "title": "Ali - Telegram", "path": ""}])
+    monkeypatch.setattr(notices.windows, "activate", lambda window: None)
+    monkeypatch.setattr(notices.control, "active_window", lambda: "telegram\nali - telegram")
+    monkeypatch.setattr(notices.time, "sleep", lambda seconds: None)
+
+    app.feature("notices", "reply", {"app": "Telegram", "title": "Ali", "kind": "Messages"})
+    assert app.feature("notices", "send", {"text": "on my way"})["ok"] is False and not typed
+    sent = {"text": "on my way", "allowed": True, "enter": True}
+    assert app.feature("notices", "send", sent)["ok"]
+    assert typed == ["on my way", ["enter"]]
+
+    # Nothing is typed when another window stays in front, or for sign-in notices.
+    app.feature("notices", "reply", {"app": "Telegram", "title": "Ali", "kind": "Messages"})
+    monkeypatch.setattr(notices.control, "active_window", lambda: "bank\nbank")
+    assert app.feature("notices", "send", {"text": "x", "allowed": True})["ok"] is False
+    feature.draft = {}
+    app.feature("notices", "reply", {"app": "Telegram", "title": "code", "kind": "Security"})
+    assert not feature.draft and len(typed) == 2

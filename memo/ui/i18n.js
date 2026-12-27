@@ -1584,7 +1584,18 @@ const PERSIAN = {
   "To tell speakers apart, download a small model (26 MB) once.": "برای جداکردن گویندگان، یک بار مدل کوچکی (۲۶ مگابایت) دانلود کنید.",
   "Download the speaker model": "دانلود مدل تشخیص گوینده",
   "There is no such speaker in this meeting.": "چنین گوینده‌ای در این جلسه نیست.",
-  "Telling speakers apart needs a 16-bit WAV recording.": "برای جداکردن گویندگان فایل WAV شانزده‌بیتی لازم است."
+  "Telling speakers apart needs a 16-bit WAV recording.": "برای جداکردن گویندگان فایل WAV شانزده‌بیتی لازم است.",
+  "Reply": "پاسخ",
+  "Open the right conversation in that program first. MeMo types the reply where its cursor is.": "اول گفت‌وگوی درست را در آن برنامه باز کنید. MeMo پاسخ را همان جایی که مکان‌نماست تایپ می‌کند.",
+  "Type the reply": "تایپ پاسخ",
+  "Also press Enter to send it": "برای ارسال Enter هم بزن",
+  "I allow MeMo to type into that program": "اجازه می‌دهم MeMo در آن برنامه تایپ کند",
+  "There is no reply to type.": "پاسخی برای تایپ نیست.",
+  "Typing the reply needs your permission.": "برای تایپ پاسخ اجازه شما لازم است.",
+  "Typing is switched off in Access.": "تایپ در بخش دسترسی خاموش است.",
+  "That program has no open window. The reply is on the clipboard.": "آن برنامه پنجره بازی ندارد. پاسخ در کلیپ‌بورد است.",
+  "Could not bring that program to the front, so nothing was typed.": "آن برنامه جلو نیامد، پس چیزی تایپ نشد.",
+  "Typed. Press Enter there to send it.": "تایپ شد. برای ارسال همان‌جا Enter بزنید."
 };
 
 let uiLanguage = "en";

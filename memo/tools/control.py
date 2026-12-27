@@ -11,6 +11,7 @@ import io
 import subprocess
 import sys
 from dataclasses import replace
+from pathlib import Path
 
 from memo.tools import risk
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
@@ -119,6 +120,15 @@ def check_takeover() -> None:
         raise Stopped("The user moved the mouse to the corner to stop.")
 
 
+def _window_program(window: str) -> str:
+    """The class of a window; its program's name where xdotool is too old to tell."""
+    try:
+        return _xdotool("getwindowclassname", window).strip()
+    except subprocess.CalledProcessError:  # the command is new in xdotool 3.2021
+        pid = int(_xdotool("getwindowpid", window))
+        return Path(f"/proc/{pid}/comm").read_text(encoding="utf-8").strip()
+
+
 def active_window() -> str:
     """The program and title of the window that gets the typing, or "" if unknown."""
     try:
@@ -141,7 +151,7 @@ def active_window() -> str:
             return f"{program}\n{title.value}".lower() if program else ""
         if current_os() == "linux":
             window = _xdotool("getactivewindow").strip()
-            program = _xdotool("getwindowclassname", window).strip()
+            program = _window_program(window)
             return f"{program}\n{_xdotool('getwindowname', window).strip()}".lower()
     except Exception:  # an unknown window counts as a risky one
         return ""
