@@ -67,12 +67,6 @@
 .always small { color: var(--muted); font-size: var(--small); }
 .always:has(:checked) { border-color: var(--accent); }
 .caption { max-width: 100%; min-height: 1.4em; color: var(--accent); overflow-wrap: anywhere; }
-.quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); padding: var(--s2); }
-.quick button { flex-direction: column; gap: var(--s1); height: 64px; min-width: 0; padding: var(--s1);
-  font-size: 11px; border-radius: 16px; transition: transform .2s var(--ease), border-color .2s, box-shadow .25s; }
-.quick button:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--accent);
-  box-shadow: 0 10px 22px -12px var(--accent); }
-.quick svg { width: 20px; height: 20px; color: var(--accent); }
 .usage { display: flex; flex-direction: column; gap: var(--s2); font-variant-numeric: tabular-nums; }
 .usage[hidden], .stat[hidden] { display: none; }
 .stat { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s3);

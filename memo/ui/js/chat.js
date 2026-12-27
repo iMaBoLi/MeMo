@@ -115,27 +115,6 @@ function write(piece) {
   if (follow) writing.scrollIntoView({ block: "end" });
 }
 
-// One press for the things asked for most.
-const QUICK_ACTIONS = [
-  ["i-search", "Explain screen", "what is on my screen"],
-  ["i-edit", "Screenshot", "take a screenshot"],
-  ["i-volume", "Volume 50%", "volume 50"],
-  ["i-mute", "Mute", "mute"],
-  ["i-play", "Play / pause", "play"],
-  ["i-next", "Next song", "next song"],
-  ["i-tasks", "My notes", "read my notes"],
-  ["i-lock", "Lock screen", "lock the screen"],
-  ["i-history", "Time", "what time is it"],
-];
-
-$("quick").replaceChildren(...QUICK_ACTIONS.map(([picture, label, command]) => {
-  const button = element("button");
-  button.type = "button";
-  button.append(icon(picture), element("span", t(label)));
-  button.onclick = () => send(command);
-  return button;
-}));
-
 let suggested = false;
 
 async function loadSuggestions() {
