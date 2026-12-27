@@ -342,6 +342,12 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         self._events.append({"kind": "delta", "text": piece})
 
     def _emit(self, kind: str, **data: Any) -> None:
+        if kind == "recorded":
+            try:  # the window only needs to know which one to offer again
+                data = {"id": self._recordings().add(data["title"], data["steps"])}
+            except (OSError, TypeError, ValueError):
+                log.warning("Could not record the task", exc_info=True)
+                return
         self._events.append({"kind": kind, **data})
         self.status.observe(kind, data)
         if kind == "transcript":

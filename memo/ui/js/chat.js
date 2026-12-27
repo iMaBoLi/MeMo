@@ -71,9 +71,17 @@ function report({ rewritten, said, step }) {
     void now.offsetWidth;
     now.classList.add("changed");
   }
-  progress.raw = [...progress.children].map((part) => part.textContent).filter(Boolean).join("\n");
+  progress.raw = [...progress.children].filter((part) => part.tagName !== "BUTTON").map((part) => part.textContent).filter(Boolean).join("\n");
   progress.classList.toggle("thinking", !progress.raw);
   if (follow) progress.scrollIntoView({ block: "nearest" });
+}
+
+// The task was recorded: its message can play it again.
+function offerReplay(id) {
+  if (!progress) return;
+  const button = element("button", t("Replay"), "small replay");
+  button.onclick = () => replay(id);
+  progress.append(button);
 }
 
 function endProgress(kind = "") {

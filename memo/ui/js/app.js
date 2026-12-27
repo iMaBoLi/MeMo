@@ -122,7 +122,8 @@ function handle(event) {
     say("Stopped.", "action");
   } else if (event.kind === "action") {
     report({ step: `${readable(event.tool)} ${Object.values(event.args).flat().join(" ").slice(0, 80)}` });
-  } else if (event.kind === "expired") {
+  } else if (event.kind === "recorded") offerReplay(event.id);
+  else if (event.kind === "expired") {
     say("The question timed out, so nothing was done. Ask again.", "error");
   } else if (event.kind === "confirm") askConfirm(event);
   else if (event.kind === "imported" || event.kind === "fetched") {

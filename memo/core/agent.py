@@ -18,6 +18,7 @@ from memo.tools.process import current_os
 
 log = logging.getLogger(__name__)
 
+MAX_PAUSE = 5.0  # seconds: the longest wait kept between two recorded steps
 MAX_STEPS = 40  # operating a screen takes many small steps
 MAX_SAME_FAILURES = 3  # then the model is told to try another way
 # Sizes are in tokens, guessed from the number of characters.
@@ -143,7 +144,14 @@ class Agent:
         observe: Callable[[dict[str, Any]], None] = lambda step: None,
         plan: Callable[[], bool] = lambda: False,  # rewrite the request before acting
         planned: Callable[[str], None] = lambda steps: None,  # hears the rewritten request
+        record: Callable[[str, list[dict[str, Any]]], None] = lambda title, steps: None,
     ) -> None:
+        self._record = record  # hears each finished task, step by step
+        self._tape: list[dict[str, Any]] | None = None  # the steps of the task in progress
+        self._tape_title = ""
+        self._tape_end = 0.0
+        self._tape_private = False  # a secret was used: such a task is not written down
+        self._interrupted = False
         self._plan = plan
         self._planned = planned
         self._observe = observe
@@ -177,6 +185,47 @@ class Agent:
 
     async def handle(self, text: str) -> str:
         """Carry out one spoken request and return the reply."""
+        if not (self._paused and _asks_to_resume(text) and self._tape is not None):
+            self._tape, self._tape_title, self._tape_private = [], text, False
+            self._tape_end = 0.0
+        self._interrupted = False
+        reply = await self._respond(text)
+        if self._tape and not self._interrupted:
+            if not self._tape_private:
+                self._record(redact(self._tape_title), self._tape)
+            self._tape = None
+        return reply
+
+    async def replay(self, steps: list[dict[str, Any]]) -> str:
+        """Do a recorded task again: the same steps, in the same order, at the same pace.
+
+        Every step passes the same permission checks; the first that fails ends it.
+        """
+        control.reset_monitor()
+        self._tape, self._reason = None, ""
+        try:
+            for number, step in enumerate(steps, 1):
+                await asyncio.sleep(float(step.get("pause") or 0))
+                control.check_takeover()
+                function = {"name": step["tool"], "arguments": json.dumps(step["args"])}
+                ok, _ = await self._execute(function)
+                if not ok:
+                    return f"Stopped at step {number} of {len(steps)}: it did not work."
+        except control.Stopped:
+            return "Stopped."
+        return "Replayed."
+
+    def _keep_step(self, name: str, args: Any, started: float) -> None:
+        if self._tape is None or not isinstance(args, dict):
+            return
+        if name == "look_at_screen" and "monitor" not in args:
+            return  # only the model needs to look
+        pause = min(MAX_PAUSE, started - self._tape_end) if self._tape_end else 0
+        self._tape_private = self._tape_private or redact(args) != args
+        self._tape.append({"tool": name, "args": args, "pause": round(max(0, pause), 2)})
+        self._tape_end = time.monotonic()
+
+    async def _respond(self, text: str) -> str:
         control.reset_monitor()
         self._shown = None
         self._reason = ""
@@ -250,6 +299,7 @@ class Agent:
         return "I paused after many steps. Say «continue» to go on."
 
     def _pause(self, turn: list[Message]) -> None:
+        self._interrupted = True
         if not any(message.get("tool_calls") for message in turn):
             return  # nothing was done yet: saying it again is just as good
         _answer_open_calls(turn)
@@ -422,6 +472,8 @@ class Agent:
             args = json.loads(function.get("arguments") or "{}")
         except json.JSONDecodeError:
             args = {}
+        if ok:
+            self._keep_step(str(function.get("name")), args, started)
         self._observe(
             {
                 "tool": str(function.get("name")),

@@ -9,6 +9,7 @@ from typing import Any
 
 from memo.commands import instant, library, routines
 from memo.core.commands_log import CommandLog
+from memo.core.recordings import Recordings
 from memo.core.schedules import ScheduleProblem, Schedules
 from memo.core.undo import UndoProblem
 from memo.settings import settings_file
@@ -36,6 +37,24 @@ class DataMixin:
     def clear_history(self) -> None:
         (load_settings().data_dir / "logs" / "audit.log").unlink(missing_ok=True)
         self._commands().clear()
+
+    def recordings(self) -> list[dict[str, Any]]:
+        """Finished tasks that can be played again, newest first."""
+        return self._recordings().all()
+
+    def replay_recording(self, key: str) -> bool:
+        """False when it is gone or the model is not ready."""
+        found = self._recordings().get(str(key))
+        if not found or not self._assistant:
+            return False
+        self._assistant.replay(str(found["title"]), found["steps"])
+        return True
+
+    def rename_recording(self, key: str, title: str) -> None:
+        self._recordings().rename(str(key), str(title))
+
+    def delete_recording(self, key: str) -> None:
+        self._recordings().delete(str(key))
 
     def command_history(self) -> list[dict[str, str]]:
         """What was asked, newest first."""
@@ -145,6 +164,9 @@ class DataMixin:
 
     def _commands(self) -> CommandLog:
         return CommandLog(load_settings().data_dir / "logs" / "commands.log")
+
+    def _recordings(self) -> Recordings:
+        return Recordings(load_settings().data_dir / "data" / "recordings.json")
 
     def _tasks(self) -> Tasks:
         return Tasks(load_settings().data_dir / "data" / "tasks.json")

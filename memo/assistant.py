@@ -84,6 +84,7 @@ class Assistant:
             observe=lambda step: self._emit("step", **step),
             plan=lambda: self.plan_first,
             planned=lambda steps: self._emit("rewritten", text=steps),
+            record=lambda title, steps: self._emit("recorded", title=title, steps=steps),
         )
         self._sentences = 0  # finished recordings; makes late live text stale
         self._previewing = False
@@ -110,6 +111,10 @@ class Assistant:
     def partial(self, wav_base64: str) -> None:
         """A sentence that is still being spoken, to show its words at once."""
         self._call(self._preview, wav_base64)
+
+    def replay(self, title: str, steps: list[dict[str, Any]]) -> None:
+        """Play a recorded task again, after whatever already waits."""
+        self._call(self._enqueue_replay, title, steps)
 
     def answer(self, request: str, approved: bool) -> None:
         self._call(self._resolve, request, approved)
@@ -154,7 +159,8 @@ class Assistant:
 
     def queued(self) -> list[str]:
         """Typed commands that wait their turn."""
-        return [item for item, audio in list(self._queue._queue) if not audio]
+        return [item for item, audio in list(self._queue._queue)
+                if not audio and isinstance(item, str)]
 
     def cancel_queued(self, text: str) -> None:
         self._call(self._drop, text)
@@ -190,6 +196,13 @@ class Assistant:
         task = self._loop.create_task(work)
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
+
+    def _enqueue_replay(self, title: str, steps: list[dict[str, Any]]) -> None:
+        if self._queue.full():
+            self._emit("error", text="Too many commands are waiting. Wait, or press Stop.")
+            return
+        self._queue.put_nowait(((title, steps), "replay"))
+        self._emit("transcript", text=f"Replay: {title}")
 
     def _enqueue(self, item: str, audio: bool | str) -> None:
         if not audio and item in self.queued():
@@ -286,6 +299,12 @@ class Assistant:
 
     async def _handle(self, text: str, audio: bool | str) -> None:
         try:
+            if audio == "replay":
+                title, steps = text
+                self._emit("busy")
+                self._emit("mission", text=title)
+                self._emit("reply", text=await self._agent.replay(steps))
+                return
             if audio:
                 if not self._names:
                     self._emit("busy")

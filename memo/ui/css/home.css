@@ -103,3 +103,4 @@
   .home { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 440px; }
   .orb { width: 200px; }
 }
+#log li.action .replay { margin-block: var(--s1); }
