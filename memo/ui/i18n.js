@@ -326,6 +326,7 @@ const PERSIAN = {
   "look at screen": "نگاه به صفحه",
   "switch monitor": "تغییر نمایشگر",
   "click": "کلیک",
+  "click text": "کلیک روی نوشته",
   "drag": "کشیدن",
   "scroll": "پیمایش",
   "wait": "انتظار",

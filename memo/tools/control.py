@@ -14,6 +14,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
+from memo.system import textfinder
 from memo.tools import risk
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
 from memo.tools.process import current_os
@@ -21,9 +22,10 @@ from memo.tools.process import current_os
 GRID = 1000
 MAX_SIDE = 1280  # larger pictures only make the model slower
 CORNER = 5  # pixels
+SNAP = 0.12  # how far, as part of the screen, a click moves onto the text it names
 # After one of these the model is shown the screen again.
 SEEING = frozenset(
-    {"look_at_screen", "switch_monitor", "click", "scroll", "drag", "wait", "type_text",
+    {"look_at_screen", "switch_monitor", "click", "click_text", "scroll", "drag", "wait", "type_text",
      "press_keys", "open_app", "open_url", "wait_for_change"}
 )
 class Stopped(ToolError):
@@ -183,6 +185,8 @@ def element_at(x: int, y: int) -> str:
 
 def assess(name: str, args: Args) -> risk.Verdict:
     """The risk of an operation on the screen, and the sign that gave it away."""
+    if name == "click_text":
+        return risk.click(str(args.get("text", "")), active_window())
     if name in ("click", "drag"):
         ends = [("x", "y"), ("to_x", "to_y")][: 2 if name == "drag" else 1]
         element = " ".join(
@@ -208,7 +212,7 @@ def hands_free(tools: dict[str, Tool], on: bool) -> dict[str, Tool]:
     def judged(name: str):
         return lambda args: assess(name, args)[0]
 
-    risks = {name: judged(name) for name in ("click", "drag", "type_text", "press_keys")}
+    risks = {name: judged(name) for name in ("click", "click_text", "drag", "type_text", "press_keys")}
     for name in ("look_at_screen", "wait_for_change", "see_screen", "scroll"):
         risks[name] = lambda args: Risk.LOW
     return {
@@ -224,7 +228,7 @@ _ALWAYS_ASK = frozenset({"use_plugin", "sandbox_run"})  # they run code MeMo can
 
 
 def _critical(tool: Tool, args: Args) -> bool:
-    if tool.name in ("click", "drag", "type_text", "press_keys"):
+    if tool.name in ("click", "click_text", "drag", "type_text", "press_keys"):
         return assess(tool.name, args)[0] >= Risk.HIGH
     if tool.name in ("open_app", "launch_app"):
         name = str(args.get("name", ""))
@@ -299,12 +303,44 @@ async def switch_monitor(args: Args) -> str:
     return f"Now using monitor {_switched} of {count}."
 
 
+def snapped(point: tuple[int, int], target: str, monitor: dict[str, int]) -> tuple[int, int]:
+    """The middle of the element named like the target, when it is close to the point."""
+    query = textfinder.wanted_text(target)
+    named = [box for box in textfinder.elements() if textfinder.score(query, box.text) == 3]
+    if not named:
+        return point
+    x, y = point
+    near = min(named, key=lambda box: (box.center[0] - x) ** 2 + (box.center[1] - y) ** 2)
+    cx, cy = near.center
+    inside = (abs(cx - x) <= monitor["width"] * SNAP and abs(cy - y) <= monitor["height"] * SNAP)
+    return (cx, cy) if inside else point
+
+
 async def click(args: Args) -> str:
     check_takeover()
-    point = pixel(args["x"], args["y"], await asyncio.to_thread(current_monitor))
+    monitor = await asyncio.to_thread(current_monitor)
+    point = pixel(args["x"], args["y"], monitor)
+    point = await asyncio.to_thread(snapped, point, str(args["target"]), monitor)
     button = args.get("button", "left")
     await _act(_mouse, "click", [point], button, 2 if args.get("double") else 1)
     return f"Clicked {args['target']}."
+
+
+async def click_text(args: Args) -> str:
+    check_takeover()
+    monitor = await asyncio.to_thread(current_monitor)
+    found = await asyncio.to_thread(textfinder.find, args["text"], monitor)
+    if not found:
+        raise ToolError(f"“{args['text']}” was not found as text on the screen. Look at the "
+                        "screen and use click with x and y instead.")
+    number = args.get("occurrence", 1)
+    if number > len(found):
+        raise ToolError(f"It is written only {len(found)} times.")
+    button = args.get("button", "left")
+    await _act(_mouse, "click", [found[number - 1].center], button,
+               2 if args.get("double") else 1)
+    more = f" It is written {len(found)} times; this was number {number}." if len(found) > 1 else ""
+    return f"Clicked “{found[number - 1].text}”.{more}"
 
 
 async def drag(args: Args) -> str:
@@ -379,6 +415,21 @@ TOOLS = [
         ),
         careful("click"),
         click,
+    ),
+    Tool(
+        "click_text",
+        "Click exactly on a written label: a button, link, menu item, file or contact name. "
+        "Much more accurate than click. text is what is written there, copied exactly; "
+        "occurrence picks one when it is written several times (1 is the topmost).",
+        obj(
+            ["text"],
+            text={"type": "string"},
+            occurrence={"type": "integer", "minimum": 1, "maximum": 30},
+            button={"type": "string", "enum": ["left", "right", "middle"]},
+            double={"type": "boolean"},
+        ),
+        careful("click_text"),
+        click_text,
     ),
     Tool(
         "drag",

@@ -812,7 +812,7 @@ class Controller:
         if kind in ("wake", "confirm", "reminder"):
             self.on_attention()
         # MeMo's own window would hide what it is about to look at.
-        if kind == "action" and data.get("tool") in ("look_at_screen", "click"):
+        if kind == "action" and data.get("tool") in ("look_at_screen", "click", "click_text"):
             self.on_control()
 
     def _begin(self, phase: str) -> None:

@@ -8,6 +8,8 @@ data format also adds a step in `memo/settings/migration.py`.
 ## Unreleased
 
 ### Added
+- Clicking on written text is exact: MeMo finds the label through Windows UI Automation or
+  text recognition and clicks its middle, and a plain click moves onto the element it names.
 - The command model first analyzes a request and rewrites it as steps, then carries them out.
   On by default; "Analyze each request first" in Settings switches it off.
 - A small status box that stays above every program: what MeMo is doing, with microphone,
