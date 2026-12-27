@@ -6,6 +6,7 @@ The version number lives in `memo/__init__.py` and `pyproject.toml`.
 
 - Record a task: do it yourself once, then MeMo repeats it exactly or the AI performs it step by step.
 - Sent commands are no longer saved or suggested in Run a command.
+- The AI is told the exact size and scaling of the screen and sees a ruler on its picture, so clicks land where they should.
 - The quick actions box is gone from the home page.
 
 ## 1.5.0 — 2026-12-27

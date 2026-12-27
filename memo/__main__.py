@@ -81,6 +81,11 @@ def main() -> None:
         alert("Do not run MeMo as administrator/root.")
         sys.exit(1)
 
+    if sys.platform == "win32":
+        from memo.system import winapi
+
+        winapi.dpi_aware()  # before any window or screen reading: clicks need real pixels
+
     import webview
 
     from memo.controller import Controller

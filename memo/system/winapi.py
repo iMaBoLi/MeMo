@@ -72,6 +72,35 @@ def visible(hwnd: int) -> bool:
     return bool(user.IsWindowVisible(hwnd)) and not user.IsIconic(hwnd)
 
 
+def dpi_aware() -> None:
+    """Work in the screen's real pixels, on every monitor, whatever its scaling."""
+    try:
+        context = user.SetProcessDpiAwarenessContext
+        context.argtypes = [ctypes.c_void_p]
+        if context(ctypes.c_void_p(-4)):  # per monitor, version 2
+            return
+    except AttributeError:  # before Windows 10 1703
+        pass
+    user.SetProcessDPIAware()
+
+
+def monitor_scale(x: int, y: int) -> float:
+    """The scaling set in Windows for the monitor at a point: 1.5 is 150%."""
+    try:
+        find_monitor = user.MonitorFromPoint
+        find_monitor.argtypes = [wintypes.POINT, wintypes.DWORD]
+        find_monitor.restype = ctypes.c_void_p
+        across, down = wintypes.UINT(), wintypes.UINT()
+        ask = ctypes.windll.shcore.GetDpiForMonitor
+        ask.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(wintypes.UINT),
+                        ctypes.POINTER(wintypes.UINT)]
+        if ask(find_monitor(wintypes.POINT(x, y), 2), 0, ctypes.byref(across), ctypes.byref(down)):
+            return 1.0
+        return across.value / 96
+    except (AttributeError, OSError):
+        return 1.0
+
+
 def scale(hwnd: int) -> float:
     try:
         return (user.GetDpiForWindow(wintypes.HWND(hwnd)) or 96) / 96

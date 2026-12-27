@@ -16,7 +16,7 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
-from memo.system import textfinder
+from memo.system import textfinder, winapi
 from memo.tools import risk
 from memo.tools.base import Args, Risk, Tool, ToolError, obj
 from memo.tools.process import current_os
@@ -71,13 +71,47 @@ def current_monitor() -> dict[str, int]:
     return found[chosen(len(found)) - 1]
 
 
+def picture_size(width: int, height: int) -> tuple[int, int]:
+    """How large the model sees a screen of this size."""
+    ratio = min(1, MAX_SIDE / max(width, height, 1))
+    return round(width * ratio), round(height * ratio)
+
+
 def screen_label() -> str:
-    """Which monitor a picture shows, worth saying only when there are several."""
+    """The exact measures of the screen a picture shows, and how to point at it."""
     try:
-        count = len(monitors())
+        found = monitors()
     except Exception:  # mss raises platform-specific errors
         return ""
-    return f" (monitor {chosen(count)} of {count})" if count > 1 else ""
+    number = chosen(len(found))
+    area = found[number - 1]
+    width, height = area["width"], area["height"]
+    facts = [f"monitor {number} of {len(found)}"] if len(found) > 1 else []
+    facts.append(f"{width}×{height} real pixels")
+    if sys.platform == "win32":
+        zoom = winapi.monitor_scale(area["left"] + width // 2, area["top"] + height // 2)
+        facts.append(f"Windows scaling {round(zoom * 100)}%")
+    shown = "×".join(map(str, picture_size(width, height)))
+    return (f" ({', '.join(facts)}, pictured at {shown}. x and y of click are not pixels: they "
+            f"go from 0 to {GRID} across and down this picture, as the small ruler marks added "
+            "on its top and left edges show)")
+
+
+def ruled(image):
+    """A copy of the picture with the click grid marked along the top and left edges."""
+    from PIL import ImageDraw
+
+    image = image.copy()
+    draw = ImageDraw.Draw(image)
+    halo = {"fill": "white", "stroke_width": 2, "stroke_fill": "black"}
+    for value in range(100, GRID, 100):
+        x = value * (image.width - 1) / GRID
+        y = value * (image.height - 1) / GRID
+        draw.line((x, 0, x, 7), fill="magenta", width=2)
+        draw.line((0, y, 7, y), fill="magenta", width=2)
+        draw.text((x + 3, 1), str(value), **halo)
+        draw.text((9, y - 6), str(value), **halo)
+    return image
 
 
 def pixel(x: int, y: int, monitor: dict[str, int]) -> tuple[int, int]:
@@ -123,11 +157,10 @@ def capture_url() -> str:
 
     image = grab(fresh=False)
     if max(image.size) > MAX_SIDE:
-        ratio = MAX_SIDE / max(image.size)
-        size = (round(image.width * ratio), round(image.height * ratio))
+        size = picture_size(*image.size)
         image = image.resize(size, Image.Resampling.BILINEAR, reducing_gap=2)
     data = io.BytesIO()
-    image.save(data, "JPEG", quality=80)
+    ruled(image).save(data, "JPEG", quality=80)
     return "data:image/jpeg;base64," + base64.b64encode(data.getvalue()).decode()
 
 
@@ -424,7 +457,8 @@ TOOLS = [
     ),
     Tool(
         "click",
-        "Click on the screen. x and y go from 0 (left, top) to 1000 (right, bottom). "
+        "Click on the screen. x and y go from 0 (left, top) to 1000 (right, bottom), not in "
+        "pixels; read them from the ruler marks on the picture and aim at the middle of the thing. "
         "target says what is there, such as the text of the button.",
         obj(
             ["x", "y", "target"],

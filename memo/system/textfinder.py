@@ -30,8 +30,9 @@ _FILLERS = {"the", "a", "button", "icon", "link", "tab", "menu", "item", "on"}
 WINDOWS_ELEMENTS = r"""
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-Add-Type -Name Dpi -Namespace MeMo -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();'
-[void][MeMo.Dpi]::SetProcessDPIAware()
+Add-Type -Name Dpi -Namespace MeMo -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(System.IntPtr context); [DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();'
+try { $aware = [MeMo.Dpi]::SetProcessDpiAwarenessContext([System.IntPtr](-4)) } catch { $aware = $false }
+if (-not $aware) { [void][MeMo.Dpi]::SetProcessDPIAware() }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $window = [System.Windows.Automation.AutomationElement]::FromHandle([MeMo.Dpi]::GetForegroundWindow())
 $all = $window.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition)
