@@ -53,6 +53,7 @@
   --surface: linear-gradient(160deg, var(--shine), transparent 38%),
     color-mix(in srgb, var(--panel) var(--solid), transparent);
   --edge: color-mix(in srgb, var(--line) 88%, var(--text) 4%);
+  --surface-solid: color-mix(in srgb, var(--panel) var(--solid), var(--bg));
 }
 
 * { box-sizing: border-box; }
@@ -101,3 +102,81 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent);
 .meter i { display: block; height: 100%; border-radius: 6px;
   background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
 .muted { color: var(--muted); }
+
+/* Themes: each has its own colours for dark and light. [data-style] also dresses the
+   preview cards of Theme Studio. */
+[data-style="glass"][data-theme="dark"] { --bg: #0b0f1e; --panel: #1a2138; --raised: #252e4b; --line: #3a466b;
+  --text: #f2f5ff; --muted: #a3aecb; }
+[data-style="glass"][data-theme="light"] { --bg: #e9eefc; --panel: #ffffff; --raised: #e6ebfb; --line: #cbd4f0;
+  --text: #171c30; --muted: #545f7e; }
+[data-style="minimal"][data-theme="dark"] { --bg: #0f1012; --panel: #17181b; --raised: #202125; --line: #2e3035;
+  --text: #ececee; --muted: #9a9ca3; }
+[data-style="minimal"][data-theme="light"] { --bg: #fafafa; --panel: #ffffff; --raised: #f0f0f1; --line: #dfdfe2;
+  --text: #18181b; --muted: #5f5f66; }
+[data-style="neon"][data-theme="dark"] { --bg: #09060f; --panel: #140f22; --raised: #1e1732; --line: #3b2a5c;
+  --text: #f6f0ff; --muted: #a99cc6; }
+[data-style="neon"][data-theme="light"] { --bg: #f8f2ff; --panel: #ffffff; --raised: #f1e7fd; --line: #dcc8f5;
+  --text: #22133a; --muted: #66557f; }
+[data-style="fluent"][data-theme="dark"] { --bg: #1b1e24; --panel: #272b33; --raised: #303540; --line: #3d4350;
+  --text: #f3f5f8; --muted: #a9b0bd; }
+[data-style="fluent"][data-theme="light"] { --bg: #eef2f7; --panel: #fbfcfe; --raised: #eef1f6; --line: #d8dee8;
+  --text: #1b1f27; --muted: #586272; }
+[data-style="amoled"][data-theme="dark"] { --bg: #000000; --panel: #08080a; --raised: #121216; --line: #24242b;
+  --text: #f5f5f7; --muted: #92929c; }
+[data-style="amoled"][data-theme="light"] { --bg: #ffffff; --panel: #ffffff; --raised: #f2f2f5; --line: #d9d9df;
+  --text: #0a0a0c; --muted: #56565f; }
+[data-style="midnight"][data-theme="dark"] { --bg: #050a1c; --panel: #0d1633; --raised: #152149; --line: #24346a;
+  --text: #e6ecff; --muted: #8fa0cc; }
+[data-style="midnight"][data-theme="light"] { --bg: #edf1fd; --panel: #ffffff; --raised: #e4eafc; --line: #c9d4f4;
+  --text: #111b3d; --muted: #4d5b86; }
+[data-style="aurora"][data-theme="dark"] { --bg: #06141a; --panel: #0d222a; --raised: #14313b; --line: #224852;
+  --text: #eafcf6; --muted: #93b8b2; }
+[data-style="aurora"][data-theme="light"] { --bg: #effaf7; --panel: #ffffff; --raised: #e2f4ef; --line: #c4e5dc;
+  --text: #0f2b28; --muted: #47706a; }
+[data-style="cyberpunk"][data-theme="dark"] { --bg: #0d0714; --panel: #180d24; --raised: #241336; --line: #5b2a6e;
+  --text: #fdf3ff; --muted: #b59ac4; }
+[data-style="cyberpunk"][data-theme="light"] { --bg: #fdf6e3; --panel: #fffdf5; --raised: #f8edc9; --line: #e0c977;
+  --text: #1d1330; --muted: #665a78; }
+[data-style="softlight"][data-theme="dark"] { --bg: #201a20; --panel: #2b232b; --raised: #372d37; --line: #4a3c49;
+  --text: #f8eef1; --muted: #b9a6ae; }
+[data-style="softlight"][data-theme="light"] { --bg: #fbf5f2; --panel: #fffdfc; --raised: #f7ece8; --line: #ecdbd5;
+  --text: #3a2c31; --muted: #7d666c; }
+
+/* The character of each theme: its panels and main buttons. */
+body[data-style="glass"] .card { border-color: color-mix(in srgb, var(--text) 14%, transparent);
+  backdrop-filter: blur(var(--blur)) saturate(1.8); }
+body[data-style="minimal"] { --shadow: none; }
+body[data-style="minimal"] .card { background: var(--panel); box-shadow: none; }
+body[data-style="minimal"] .primary { background: var(--accent); box-shadow: none; text-shadow: none; }
+body[data-style="neon"] .card { border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  box-shadow: inset 0 0 24px -14px var(--accent), 0 0 22px -12px var(--accent); }
+body[data-style="neon"] h1, body[data-style="cyberpunk"] h1 {
+  text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 80%, transparent); }
+body[data-style="neon"][data-theme="light"] h1, body[data-style="cyberpunk"][data-theme="light"] h1 {
+  text-shadow: none; }
+body[data-style="fluent"] .card { border-block-start-color: color-mix(in srgb, var(--text) 16%, var(--line)); }
+body[data-style="amoled"] .card { background: var(--panel); box-shadow: none; }
+body[data-style="midnight"] .card { background: linear-gradient(170deg,
+  color-mix(in srgb, var(--accent) 12%, transparent), transparent 55%), var(--surface); }
+body[data-style="aurora"] .card { border-color: transparent; background:
+  linear-gradient(var(--surface-solid), var(--surface-solid)) padding-box,
+  linear-gradient(135deg, color-mix(in srgb, var(--accent) 65%, transparent), transparent 45%,
+    color-mix(in srgb, var(--accent-2) 65%, transparent)) border-box; }
+body[data-style="cyberpunk"] .card { border-inline-start: 3px solid var(--accent);
+  box-shadow: 6px 6px 0 -2px color-mix(in srgb, var(--accent-2) 30%, transparent); }
+body[data-style="cyberpunk"] .primary { background: linear-gradient(100deg, var(--accent) 65%, var(--accent-2));
+  letter-spacing: .03em; }
+body[data-style="softlight"] .card { border-color: transparent; }
+body[data-style="softlight"] button, body[data-style="softlight"] input, body[data-style="softlight"] select {
+  border-radius: 99px; }
+body[data-style="softlight"] .feature-card, body[data-style="softlight"] .theme-card,
+body[data-style="softlight"] .shortcuts button { border-radius: var(--radius); }
+
+/* High contrast wins over every theme. */
+body[data-contrast="high"][data-theme] { --bg: #000; --panel: #000; --raised: #111; --line: #fff;
+  --text: #fff; --muted: #e5e5e5; --accent: #ffd400; --accent-2: #00e5ff; --solid: 100%; --edge: #fff; }
+body[data-contrast="high"][data-theme="light"] { --bg: #fff; --panel: #fff; --raised: #eee;
+  --line: #000; --text: #000; --muted: #222; --accent: #0033cc; --accent-2: #005566; --edge: #000; }
+body[data-contrast="high"] button.primary { color: var(--bg); background: var(--accent); text-shadow: none; }
+body[data-contrast="high"] :focus-visible { outline-width: 4px; }
+body[data-contrast="high"] .card { background: var(--panel); }

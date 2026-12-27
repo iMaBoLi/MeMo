@@ -298,6 +298,7 @@ class Desktop(Feature):
             "opacity": place["opacity"],
             "motion": settings["motion"],
             "prefs": self.hub.controller._prefs,
+            "look": self.hub.features["appearance"].look(),
         }
         if name == "orb":
             mood = MOODS.get(settings["mood"], MOODS["calm"])

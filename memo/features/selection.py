@@ -108,6 +108,7 @@ class Selection(Feature):
         return {
             "name": name, "state": "idle", "opacity": 100, "motion": True,
             "prefs": self.hub.controller._prefs, "text": self.text[:80],
+            "look": self.hub.features["appearance"].look(),
             "result": self.result,
             "actions": [[key, labels[key]] for key in self.settings()["actions"]
                         if key in labels],

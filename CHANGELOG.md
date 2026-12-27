@@ -5,6 +5,18 @@ data or the plugin API stop being compatible, a new minor number for new feature
 number for fixes. The number lives in `memo/__init__.py` and `pyproject.toml`; a change of the
 data format also adds a step in `memo/settings/migration.py`.
 
+## Unreleased
+
+### Added
+- Five more themes: AMOLED, Midnight, Aurora, Cyberpunk and Soft Light.
+- Theme Studio shows every theme as a preview card, shows edits at once, has a second colour
+  and new moving backgrounds, and can duplicate and update theme packs.
+
+### Changed
+- One design system for the main window and every desktop window.
+- The chosen theme now also dresses the desktop windows. A colour or glass level picked in
+  Settings takes over from the theme.
+
 ## 1.2.2 — 2026-12-27
 
 First release with a built Windows program.

@@ -29,6 +29,7 @@ async function showToolbox() {
 
 async function featureAction(action, args) {
   const id = openFeature.id;
+  const preview = lookPreview;
   const result = await api.feature(id, action, args);
   if (!result || openFeature?.id !== id) return;
   // "Already running" is a warning: nothing went wrong.
@@ -50,6 +51,7 @@ async function featureAction(action, args) {
     const found = ((await api.features()) || []).find((one) => one.id === result.open);
     if (found) openFeature = found;
   }
+  if (preview) endPreview();
   await drawFeature();
 }
 
@@ -91,6 +93,10 @@ function inputFor(spec) {
   } else if (spec.kind === "file" || spec.kind === "folder") {
     input = element("input", "");
     input.dataset.folder = spec.kind === "folder" ? "1" : "";
+  } else if (spec.kind === "range") {
+    input = element("input", "");
+    input.type = "range";
+    [input.min, input.max] = [spec.min, spec.max];
   } else {
     input = element("input", "", spec.kind === "check" ? "switch" : "");
     input.type = spec.kind === "check" ? "checkbox" : spec.kind;
@@ -100,6 +106,37 @@ function inputFor(spec) {
   else if (spec.value !== "") input.value = spec.value;
   input.name = spec.name;
   return input;
+}
+
+function rangePicker(input) {
+  const row = element("span", "", "range-pick");
+  const shown = element("output", input.value);
+  shown.dataset.raw = "";
+  input.addEventListener("input", () => { shown.textContent = input.value; });
+  row.append(input, shown);
+  return row;
+}
+
+// Theme Studio shows what is being edited before it is saved. Leaving the page or any
+// action puts the saved look back.
+let lookPreview = false;
+
+function previewLook(form) {
+  const values = {};
+  for (const input of form.querySelectorAll("[name]")) {
+    values[input.name] = input.type === "checkbox" ? input.checked
+      : input.type === "range" ? Number(input.value) : input.value;
+  }
+  lookPreview = true;
+  applyAppearance(state.prefs, { theme: state.look?.theme || "default", ...values,
+    accent_from: "theme", glass_from: "theme" });
+}
+
+function endPreview() {
+  if (!lookPreview) return;
+  lookPreview = false;
+  shownLook = "";
+  applyLook();
 }
 
 function pathPicker(input) {
@@ -154,16 +191,38 @@ const BLOCKS = {
     row.append(...block.buttons.map((one) => actionButton(one, "")));
     return row;
   },
+  themes: (block) => {
+    const gallery = element("div", "", "theme-gallery");
+    gallery.append(...block.themes.map((one) => {
+      const card = element("button", "", "theme-card");
+      card.type = "button";
+      Object.assign(card.dataset, { style: one.name,
+        theme: one.mode || document.body.dataset.theme });
+      card.style.setProperty("--accent", one.accent);
+      card.style.setProperty("--accent-2", one.second);
+      card.style.setProperty("--preview-radius", `${Math.round(one.radius / 2.5)}px`);
+      card.classList.toggle("current", one.name === block.current);
+      card.setAttribute("aria-pressed", String(one.name === block.current));
+      const preview = element("span", "", "theme-preview");
+      preview.append(element("i", ""), element("i", ""), element("i", ""));
+      card.append(preview, element("b", t(one.label)));
+      card.onclick = () => whileBusy(card, () => featureAction("theme", { theme: one.name }));
+      return card;
+    }));
+    return gallery;
+  },
   form: (block) => {
     const found = element("form", "", "card feature-form");
     for (const spec of block.fields) {
       const label = element("label", "", `row ${spec.kind}`);
       const input = inputFor(spec);
       const picker = spec.kind === "file" || spec.kind === "folder";
-      label.append(element("span", t(spec.label)), picker ? pathPicker(input) : input);
+      label.append(element("span", t(spec.label)),
+        picker ? pathPicker(input) : spec.kind === "range" ? rangePicker(input) : input);
       found.append(label);
     }
     found.append(element("button", t(block.submit), "primary"));
+    if (block.live) found.addEventListener("input", () => previewLook(found));
     found.onsubmit = async (event) => {
       event.preventDefault();
       const args = { ...block.args };
@@ -352,6 +411,7 @@ async function drawFeature() {
 }
 
 $("feature-back").onclick = () => {
+  endPreview();
   openFeature = null;
   $("feature-body").replaceChildren();
   showToolbox();

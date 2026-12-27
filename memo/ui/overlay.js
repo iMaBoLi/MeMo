@@ -332,8 +332,7 @@ async function refresh() {
     language = wanted;
     setLanguage(language, ["en", "fa"].includes(language) ? undefined : await api.language(language));
   }
-  document.body.dataset.theme = view.prefs?.THEME === "light" ? "light" : "dark";
-  if (view.prefs?.ACCENT === "custom") document.body.style.setProperty("--accent", view.prefs.ACCENT_COLOR);
+  applyAppearance(view.prefs || {}, view.look || {}, { overlay: view.name });
   root.style.opacity = view.opacity / 100;
   root.classList.toggle("still", !view.motion || view.prefs?.ANIMATIONS === "off");
   // Redraw only when something changed, and never under the user's typing.

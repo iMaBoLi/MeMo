@@ -297,6 +297,7 @@ class Controller:
             return
         config.write({**config.read_saved(), name: value})
         self._prefs = preferences.load()
+        self._hub.features["appearance"].preference_chosen(name)
         if name == "AUTOSTART":
             try:
                 autostart.set_enabled(value == "on")

@@ -370,25 +370,18 @@ function languageOptions(select) {
 }
 
 // Appearance follows the saved choices; "system" follows the operating system.
-const darkSystem = window.matchMedia("(prefers-color-scheme: dark)");
 let shownLook = "";
 
 function applyLook() {
-  const { THEME, ACCENT, ACCENT_COLOR, TEXT_SIZE, ANIMATIONS, GLASS, SIDEBAR, UI_LANGUAGE } =
-    state.prefs;
-  const theme = THEME === "system" ? (darkSystem.matches ? "dark" : "light") : THEME;
-  const look = [theme, ACCENT, ACCENT_COLOR, TEXT_SIZE, ANIMATIONS, GLASS, SIDEBAR,
-    UI_LANGUAGE, JSON.stringify(state.look)].join();
+  const { SIDEBAR, UI_LANGUAGE } = state.prefs;
+  const system = darkSystem.matches;
+  const look = [JSON.stringify(state.prefs), JSON.stringify(state.look), system].join();
   if (look === shownLook) return;
   shownLook = look;
-  Object.assign(document.body.dataset, {
-    theme, accent: ACCENT, size: TEXT_SIZE, motion: ANIMATIONS, glass: GLASS, sidebar: SIDEBAR,
-  });
-  const own = ACCENT === "custom" && /^#[0-9a-f]{6}$/i.test(ACCENT_COLOR);
-  if (own) document.body.style.setProperty("--accent", ACCENT_COLOR);
-  else document.body.style.removeProperty("--accent");
-  applyTheme(state.look || {});
-  $("theme-toggle").querySelector("use").setAttribute("href", theme === "dark" ? "#i-sun" : "#i-moon");
+  applyAppearance(state.prefs, state.look || {});
+  document.body.dataset.sidebar = SIDEBAR;
+  $("theme-toggle").querySelector("use")
+    .setAttribute("href", document.body.dataset.theme === "dark" ? "#i-sun" : "#i-moon");
   setLanguage(UI_LANGUAGE);
   loadLanguage(UI_LANGUAGE);
 }
@@ -403,25 +396,6 @@ async function loadLanguage(code) {
   if (code === "en") return;
   const table = await api.ui_language(code);
   if (table && state.prefs.UI_LANGUAGE === code) setLanguage(code, table);
-}
-
-// What the Themes page chose, on top of the settings; an empty look changes nothing.
-function applyTheme(look) {
-  const style = document.body.style;
-  const set = (name, value) => (value === undefined ? style.removeProperty(name)
-    : style.setProperty(name, value));
-  if (look.accent && look.theme !== "default") set("--accent", look.accent);
-  set("--accent-2", look.second);
-  set("--radius", look.radius === undefined ? undefined : `${look.radius}px`);
-  set("--blur", look.blur === undefined ? undefined : `${look.blur}px`);
-  set("--solid", look.solid === undefined ? undefined : `${look.solid}%`);
-  set("--shadow", look.shadow === undefined ? undefined
-    : `0 12px 32px -18px rgb(0 0 0 / ${look.shadow}%)`);
-  set("--glow", look.glow ? `${look.glow}px` : undefined);
-  set("zoom", look.scale && look.scale !== 100 ? look.scale / 100 : undefined);
-  document.body.dataset.background = look.background || "none";
-  document.body.dataset.glow = look.glow ? "on" : "off";
-  document.body.dataset.contrast = look.contrast ? "high" : "normal";
 }
 
 function showPreferences() {
@@ -854,6 +828,7 @@ function show(name) {
 }
 
 function showPage(name) {
+  endPreview();
   view = name;
   for (const button of document.querySelectorAll("nav button")) {
     if (!button.dataset.view) continue;

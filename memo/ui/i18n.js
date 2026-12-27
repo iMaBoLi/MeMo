@@ -1959,7 +1959,27 @@ const PERSIAN = {
   "Something went wrong. Check the log.": "مشکلی پیش آمد. گزارش را ببینید.",
   "That action is switched off or not available.": "آن کار خاموش است یا در دسترس نیست.",
   "That action is not available.": "آن کار در دسترس نیست.",
-  "Add a Gemini API key in Settings.": "در تنظیمات کلید API جمینای را اضافه کنید."
+  "Add a Gemini API key in Settings.": "در تنظیمات کلید API جمینای را اضافه کنید.",
+  "Default": "پیش‌فرض",
+  "Glass": "شیشه‌ای",
+  "Minimal": "مینیمال",
+  "Neon": "نئون",
+  "Fluent": "فلوئنت",
+  "AMOLED": "امولد",
+  "Aurora": "شفق",
+  "Cyberpunk": "سایبرپانک",
+  "Soft Light": "نور ملایم",
+  "Edit the theme": "ویرایش پوسته",
+  "Changes show at once. Press Save to keep them.": "تغییرها فوراً دیده می‌شوند. برای نگه‌داشتن، «ذخیره» را بزنید.",
+  "Second colour": "رنگ دوم",
+  "My themes": "پوسته‌های من",
+  "Keyboard shortcuts": "میانبرهای صفحه‌کلید",
+  "Update": "به‌روزکردن",
+  "Replace it with the current look?": "با ظاهر کنونی جایگزین شود؟",
+  "Duplicate": "تکثیر",
+  "stars": "ستاره‌ها",
+  "grid": "شبکه",
+  "mesh": "رنگ‌آمیزی نرم"
 };
 
 let uiLanguage = "en";

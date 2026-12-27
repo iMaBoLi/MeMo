@@ -168,7 +168,8 @@ class Region(Feature):
 
     def window_view(self, name: str) -> dict:
         found = {"name": name, "state": "idle", "opacity": 100, "motion": True,
-                 "prefs": self.hub.controller._prefs}
+                 "prefs": self.hub.controller._prefs,
+                 "look": self.hub.features["appearance"].look()}
         if name == "region" and self.screen is not None:
             found["picture"] = data_url(self.screen, 2560)
         elif self.picked is not None:
