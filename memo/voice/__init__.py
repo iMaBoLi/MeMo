@@ -1,1 +1,1 @@
-"""Hearing: the microphone, the wake word, speech recognition and languages."""
+"""Hearing: the microphone, the wake word, speech recognition and speaking."""

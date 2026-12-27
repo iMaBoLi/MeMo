@@ -43,7 +43,7 @@ SYSTEM_PROMPT = (
     "To click something that has writing on it, use click_text with that exact writing; "
     "use click with x and y only for things without text. "
     "When steps do not depend on each other, request all their tools together. "
-    "Reply with one short sentence, in the language the user spoke."
+    "Reply with one short sentence, in English."
 )
 
 PLAN_PROMPT = (
@@ -59,7 +59,7 @@ PLAN_MIN_WORDS = 4  # shorter requests are clear as they are
 PLAN_TOKENS = 400
 
 # Said (or sent by the Continue button) to take up a task that was interrupted.
-RESUME = {"continue", "resume", "carry on", "go on", "ادامه", "ادامه بده", "ادامه بده کار را"}
+RESUME = {"continue", "resume", "carry on", "go on"}
 RESUME_REQUEST = (
     "Continue the unfinished task from where it stopped. "
     "Check first what is already done, and do not repeat it."
@@ -92,12 +92,8 @@ def _seen(turn: list[Message]) -> bool:
     return any(isinstance(message.get("content"), list) for message in turn)
 
 
-def _is_persian(text: str) -> bool:
-    return any("\u0600" <= letter <= "\u06ff" for letter in text)
-
-
 def _asks_to_resume(text: str) -> bool:
-    words = text.lower().replace("\u200c", " ").strip(" .!؟?،,")
+    words = text.lower().strip(" .!?,")
     return " ".join(words.split()) in RESUME
 
 
@@ -173,7 +169,7 @@ class Agent:
         if self._paused and _asks_to_resume(text):
             turn = [*self._paused, {"role": "user", "content": RESUME_REQUEST}]
             self._paused = None
-            return await self._carry_out(turn, _is_persian(text))
+            return await self._carry_out(turn)
         if steps := self._routines(text):
             return await self._run_routine(text, steps)
         if (quick := instant.match(text, current_os())) and quick.tool in self._tools:
@@ -181,7 +177,7 @@ class Agent:
         # A turn joins the history only once complete, so a cancelled request never
         # leaves a tool call without its result (providers reject such histories).
         request = await self._prepare(text)
-        return await self._carry_out([{"role": "user", "content": request}], _is_persian(text))
+        return await self._carry_out([{"role": "user", "content": request}])
 
     async def _prepare(self, text: str) -> str:
         """The request with the model's own analysis of it as steps to follow."""
@@ -203,21 +199,19 @@ class Agent:
         return (f"{text}\n\nYour analysis of this request. Carry out every step and check it; "
                 f"where it differs from the words above, the words above win:\n{steps}")
 
-    async def _carry_out(self, turn: list[Message], persian: bool) -> str:
+    async def _carry_out(self, turn: list[Message]) -> str:
         """Run the model and its tools until it replies; keep the task if interrupted."""
         try:
             reply = await self._steps(turn)
         except control.Stopped:
             self._pause(turn)
-            return "متوقف شد." if persian else "Stopped."
+            return "Stopped."
         except (asyncio.CancelledError, LLMError):
             self._pause(turn)
             raise
         if reply is not None:
             return reply
         self._pause(turn)
-        if persian:
-            return "بعد از چند قدم مکث کردم. برای ادامه بگویید «ادامه بده»."
         return "I paused after many steps. Say «continue» to go on."
 
     def _pause(self, turn: list[Message]) -> None:
@@ -378,12 +372,10 @@ class Agent:
         for name, args in steps:  # each one passes the same permission checks
             ok, _ = await self._execute({"name": name, "arguments": json.dumps(args)})
             failed += not ok
-        persian = _is_persian(text)
         if failed:
-            count = f"{failed} of {len(steps)}"
-            reply = f"{failed} مورد انجام نشد." if persian else f"{count} steps did not work."
+            reply = f"{failed} of {len(steps)} steps did not work."
         else:
-            reply = "انجام شد." if persian else "Done."
+            reply = "Done."
         self._keep([{"role": "user", "content": text}, {"role": "assistant", "content": reply}])
         return reply
 

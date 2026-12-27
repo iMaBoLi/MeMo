@@ -3,7 +3,6 @@
 import logging
 import shutil
 import threading
-import time
 from pathlib import Path
 from typing import Any
 
@@ -12,13 +11,10 @@ from memo.ai.download import DownloadError, download
 from memo.ai.models import CATALOG, Model
 from memo.settings import config
 from memo.settings.config import Settings, load_settings
-from memo.voice import languages
 
 log = logging.getLogger(__name__)
 
 ENGINE_SIZE = 40_000_000  # roughly; only used for the progress bar
-SPOKEN_SECONDS = 3  # the window asks several times a second; the files rarely change
-_spoken: tuple[float, tuple, list[str]] = (0.0, (), [])
 
 
 def wanted_models(settings: Settings) -> list[Model]:
@@ -40,24 +36,6 @@ def missing(settings: Settings) -> list[dict[str, Any]]:
     return found
 
 
-def spoken(settings: Settings) -> list[str]:
-    """The languages that can be chosen: those of the downloaded speech models."""
-    global _spoken
-    if not settings.local:
-        return [*languages.CODES, languages.AUTOMATIC]
-    wanted = (settings.stt_model, settings.data_dir, len(CATALOG))
-    found_at, asked, found = _spoken
-    if asked != wanted or time.monotonic() - found_at > SPOKEN_SECONDS:
-        found = languages.offered(
-            model.languages
-            for model in CATALOG.values()
-            if model.kind == "stt"
-            and (model.id == settings.stt_model or not model.missing(settings.data_dir))
-        )
-        _spoken = (time.monotonic(), wanted, found)
-    return found
-
-
 class Cancelled(Exception):
     """The user stopped a download; what arrived is kept and continued next time."""
 
@@ -67,9 +45,7 @@ class ModelsMixin:
         """The local models, and which of them suit this computer."""
         settings = load_settings()
         computer = hardware.detect()
-        best = hardware.recommend(
-            computer, settings.language, hardware.free_disk_gb(settings.data_dir)
-        )
+        best = hardware.recommend(computer, hardware.free_disk_gb(settings.data_dir))
         chosen = (settings.local_model, settings.stt_model) if settings.local else ()
         return {
             "reason": best.reason,
@@ -108,15 +84,13 @@ class ModelsMixin:
         self._restart({"MEMO_AI": "local", key: model.id})
         self.install()
 
-    def choose(self, llm: str, speech: str, language: str = "") -> None:
+    def choose(self, llm: str, speech: str) -> None:
         """The models picked on the first screen; "Download and start" fetches them."""
         if self._phase in ("downloading", "loading"):
             return
         picked = {"LOCAL_MODEL": CATALOG.get(str(llm)), "STT_MODEL": CATALOG.get(str(speech))}
         kinds = {"LOCAL_MODEL": "llm", "STT_MODEL": "stt"}
         values = {k: m.id for k, m in picked.items() if m and m.kind == kinds[k]}
-        if language:
-            values["MEMO_LANGUAGE"] = languages.known(str(language))
         config.save(values)
 
     def fetch(self, model_id: str) -> None:
@@ -172,7 +146,7 @@ class ModelsMixin:
             return
         settings = load_settings()
         best = hardware.recommend(
-            hardware.detect(), settings.language, hardware.free_disk_gb(settings.data_dir)
+            hardware.detect(), hardware.free_disk_gb(settings.data_dir)
         )
         self._restart({"MEMO_AI": "local", "LOCAL_MODEL": best.llm, "STT_MODEL": best.speech})
         self.install()

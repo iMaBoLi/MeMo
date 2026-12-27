@@ -1,13 +1,8 @@
 /* The one stylesheet, for the main window and the status box (body.status-box).
    Colors, spacing and sizes are the variables at the top; rules below use only them. */
 
-/* Persian letters come from Vazirmatn, the rest from Google Sans. Both faces must keep
-   the same font-weight, or the browser stops combining them. */
 @font-face { font-family: "MeMo"; src: url("fonts/GoogleSans.woff2") format("woff2");
   font-weight: 100 900; font-display: block; }
-@font-face { font-family: "MeMo"; src: url("fonts/Vazirmatn.woff2") format("woff2");
-  font-weight: 100 900; font-display: block;
-  unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
 
 :root, [data-theme="dark"] {
   --bg: #0c0e14; --panel: #151923; --raised: #1f2533; --line: #2a3142; --text: #eef1f8;
@@ -77,9 +72,6 @@ kbd { font: var(--small) var(--font); color: var(--muted); border: 1px solid var
   border-radius: 50%; background: var(--muted); transition: transform var(--time); }
 .switch:checked { background: var(--accent); border-color: transparent; }
 .switch:checked::after { background: var(--on-accent); transform: translateX(20px); }
-[dir="rtl"] .switch::after { left: auto; right: 3px; }
-[dir="rtl"] .switch:checked::after { transform: translateX(-20px); }
-[dir="rtl"] .flip { transform: scaleX(-1); }
 
 /* Shared pieces */
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
@@ -211,7 +203,7 @@ body[data-phase="error"] #status::before { background: var(--danger); }
   display: flex; flex-direction: column; gap: var(--s2); }
 #log:empty { display: none; }
 #log li { max-width: 85%; padding: var(--s2) var(--s3); border-radius: var(--radius-s);
-  background: var(--raised); white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext;
+  background: var(--raised); white-space: pre-wrap; overflow-wrap: anywhere;
   user-select: text; cursor: auto; }
 #log li.you { align-self: flex-end; background: color-mix(in srgb, var(--accent) 28%, var(--panel)); }
 #log li.reply, #log li.action, #log li.error { align-self: flex-start; }
@@ -261,8 +253,7 @@ input[type="color"]::-webkit-color-swatch { border-radius: 50%; border: 0; }
   padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--radius-s);
   background: var(--panel); }
 .rows b { display: block; font-weight: 600; }
-.rows :is(b, small), .toast { unicode-bidi: plaintext; }
-[dir="rtl"] .rows :is(b, small) { text-align: right; }
+.rows :is(b, small), .toast { }
 .rows li.finished b { text-decoration: line-through; color: var(--muted); }
 .rows li[data-priority="high"]:not(.finished) { border-inline-start: 4px solid var(--danger); }
 .timeline .day { font-size: var(--small); color: var(--muted); padding-top: var(--s2); }

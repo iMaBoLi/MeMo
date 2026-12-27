@@ -1,7 +1,6 @@
-"""Speak Persian replies with Piper. The program and the voice are downloaded on request."""
+"""Speak replies with Piper. The program and the voice are downloaded on request."""
 
 import logging
-import re
 import shutil
 import subprocess
 import sys
@@ -24,11 +23,10 @@ PROGRAMS = {  # name, bytes
 }
 VOICE_REPO = "rhasspy/piper-voices"
 VOICE_REVISION = "6992629d6fdfcf57cbf19cae34e747a532a390f6"
-VOICE_FOLDER = "fa/fa_IR/amir/medium"
-VOICE = "fa_IR-amir-medium.onnx"
-VOICE_FILES = ((VOICE, 63_221_984), (VOICE + ".json", 6067))
+VOICE_FOLDER = "en/en_US/amy/medium"
+VOICE = "en_US-amy-medium.onnx"
+VOICE_FILES = ((VOICE, 63_221_984), (VOICE + ".json", 6289))
 MAX_TEXT = 600
-_PERSIAN = re.compile("[\u0600-\u06ff]")
 _speaking = threading.Lock()
 
 
@@ -72,9 +70,9 @@ def install(data_dir: Path, progress=lambda count: None) -> None:
 
 
 def say(data_dir: Path, text: str) -> None:
-    """Speak Persian text and return when done; other languages are left unread."""
+    """Speak the text and return when done."""
     text = " ".join(text.split())[:MAX_TEXT]
-    if not _PERSIAN.search(text) or not installed(data_dir):
+    if not text or not installed(data_dir):
         return
     import numpy as np
     import sounddevice

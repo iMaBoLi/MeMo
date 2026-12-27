@@ -2,6 +2,18 @@
 
 The version number lives in `memo/__init__.py` and `pyproject.toml`.
 
+## Unreleased
+
+### Removed
+- Persian and every other language: MeMo is English only. The window translation, the
+  right-to-left layout, the Vazirmatn font, Persian commands and dates, and the speech
+  models for other languages are gone.
+- Persian words are no longer recognised as risky buttons on the screen.
+
+### Changed
+- The first start has two steps: models and microphone.
+- Replies are read aloud with an English voice; the recommended speech model is English.
+
 ## 1.4.1 — 2026-12-27
 
 ### Changed

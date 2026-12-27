@@ -125,7 +125,7 @@ class DataMixin:
         """What the command panel suggests: the user's own commands, then the ready ones."""
         own = routines.sentences(load_settings().data_dir / "config" / "commands.json")
         mine = [
-            {"group": "Mine", "icon": "i-star", "title": text, "english": text, "persian": text}
+            {"group": "Mine", "icon": "i-star", "title": text, "phrase": text}
             for text in own
         ]
         return mine + library.entries()

@@ -21,7 +21,6 @@ from memo.ai.engine import ASSISTANT_MODEL
 from memo.ai.models import CATALOG
 from memo.core import atomic
 from memo.system import secrets
-from memo.voice import languages
 from memo.voice.wake import DEFAULT_NAMES  # noqa: F401 - used by preferences
 
 FROZEN = getattr(sys, "frozen", False)  # running as MeMo.exe
@@ -31,7 +30,7 @@ GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 DEFAULT_MODEL = "gemini-helium"
 FAST_MODEL = "gemini-3.5-flash-lite"
 # The settings the app's own settings screen may change.
-SAVED = ("MEMO_AI", "LLM_API_KEY", "LOCAL_MODEL", "STT_MODEL", "LOCAL_GPU", "MEMO_LANGUAGE")
+SAVED = ("MEMO_AI", "LLM_API_KEY", "LOCAL_MODEL", "STT_MODEL", "LOCAL_GPU")
 
 
 def data_folder() -> Path:
@@ -107,24 +106,6 @@ def _model(chosen: str | None, kind: str, recommended: str, data_dir: Path) -> s
     return max(installed, key=lambda model: model.size).id if installed else recommended
 
 
-def _speech(chosen: str | None, language: str, recommended: str, data_dir: Path) -> str:
-    """As _model, but never a model that does not understand the chosen language."""
-    name = _model(chosen, "stt", recommended, data_dir)
-    if languages.supports(CATALOG[name].languages, language):
-        return name
-    able = [
-        model
-        for model in CATALOG.values()
-        if model.kind == "stt" and languages.supports(model.languages, language)
-    ]
-    installed = [model for model in able if not model.missing(data_dir)]
-    if installed:
-        return max(installed, key=lambda model: model.size).id
-    if languages.supports(CATALOG[recommended].languages, language):
-        return recommended
-    return "whisper-small"
-
-
 @dataclass(frozen=True)
 class Settings:
     llm_base_url: str
@@ -138,7 +119,6 @@ class Settings:
     local_gpu: str
     stt_model: str
     stt_device: str
-    language: str
 
 
 def load_settings() -> Settings:
@@ -162,8 +142,7 @@ def load_settings() -> Settings:
         )
     data_dir = data_folder()
     custom_models.load(data_dir / "config" / "custom_models.json")
-    language = languages.known(env.get("MEMO_LANGUAGE"))
-    best = hardware.recommend(hardware.detect(), language, hardware.free_disk_gb(data_dir))
+    best = hardware.recommend(hardware.detect(), hardware.free_disk_gb(data_dir))
     return Settings(
         llm_base_url=base_url,
         llm_api_key=api_key,
@@ -174,7 +153,6 @@ def load_settings() -> Settings:
         local=local,
         local_model=_model(env.get("LOCAL_MODEL"), "llm", best.llm, data_dir),
         local_gpu=env.get("LOCAL_GPU") or "auto",
-        stt_model=_speech(env.get("STT_MODEL"), language, best.speech, data_dir),
+        stt_model=_model(env.get("STT_MODEL"), "stt", best.speech, data_dir),
         stt_device=env.get("STT_DEVICE") or "auto",
-        language=language,
     )

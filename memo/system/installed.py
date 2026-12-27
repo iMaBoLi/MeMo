@@ -9,7 +9,6 @@ import sys
 import time
 from pathlib import Path
 
-from memo.core.text import normalize
 
 _cache: tuple[float, list[dict[str, str]]] = (0.0, [])
 
@@ -39,7 +38,7 @@ def parse_desktop(text: str) -> dict[str, str] | None:
         "name": found.get("Name", ""),
         "about": " ".join(
             found.get(key, "")
-            for key in ("GenericName", "Comment", "Comment[fa]", "Name[fa]", "Keywords")
+            for key in ("GenericName", "Comment", "Keywords")
         ).strip(),
         "run": found["Exec"],
         "terminal": found.get("Terminal", ""),
@@ -102,20 +101,20 @@ def find(query: str) -> dict[str, str] | None:
     at, apps = _cache
     if not apps or time.monotonic() - at > 60:
         _cache = (time.monotonic(), apps := scan())
-    wanted = normalize(query).strip()
+    wanted = query.lower().strip()
     words = wanted.split()
     if not words:
         return None
 
     def score(app) -> int:
-        name = normalize(app["name"])
+        name = app["name"].lower()
         if name == wanted:
             return 4
         if name.startswith(wanted):
             return 3
         if all(word in name for word in words):
             return 2
-        return int(all(word in f"{name} {normalize(app['about'])}" for word in words))
+        return int(all(word in f"{name} {app['about'].lower()}" for word in words))
 
     best = max(apps, key=lambda app: (score(app), -len(app["name"])), default=None)
     return best if best and score(best) else None

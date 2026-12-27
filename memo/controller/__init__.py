@@ -18,12 +18,12 @@ from memo.ai.download import DownloadError
 from memo.assistant import Assistant
 from memo.commands import routines
 from memo.controller.data import DataMixin
-from memo.controller.models import ModelsMixin, missing, spoken, wanted_models
+from memo.controller.models import ModelsMixin, missing, wanted_models
 from memo.controller.voice import VoiceMixin
 from memo.core.audit import AuditLog
 from memo.settings import config, permissions, preferences, settings_file, words
 from memo.settings.config import Settings, load_settings
-from memo.system import autostart, words
+from memo.system import autostart
 from memo.system.hotkeys import Hotkeys, parse
 from memo.system.status import Status
 from memo.tools import all_tools, control
@@ -31,12 +31,12 @@ from memo.tools.memory import Memory
 from memo.tools.notes import note_tools
 from memo.tools.reminders import Reminders
 from memo.tools.screen import screenshot_tool
-from memo.voice import languages, tts
+from memo.voice import tts
 from memo.voice.audio import Microphone, Segmenter, chime, input_devices
 from memo.voice.speech import LocalTranscriber
 from memo.voice.wake import might_call, split_names
 
-__all__ = ["Controller", "missing", "spoken", "wanted_models"]
+__all__ = ["Controller", "missing", "wanted_models"]
 
 log = logging.getLogger(__name__)
 
@@ -111,9 +111,6 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
                 "model": settings.local_model,
                 "speech": settings.stt_model,
                 "gpu": settings.local_gpu,
-                "language": settings.language,
-                "languages": spoken(settings),
-                "all_languages": [*languages.CODES, languages.AUTOMATIC],
                 "keys": 0 if settings.local else len(split_keys(settings.llm_api_key)),
             },
             "prefs": self._prefs,
@@ -155,9 +152,6 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             return
         config.write({**config.read_saved(), permissions.key(group): level})
         self._levels = permissions.load()
-
-    def strings(self, language: str) -> dict:
-        return words.strings(language)
 
     def environment(self) -> dict[str, Any]:
         """What the settings screen needs to know about this computer."""
@@ -413,7 +407,6 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             audit,
             lambda kind, data: self._emit(kind, **data),
             memory,
-            settings.language,
             allowed=self._allowed,
             routines=lambda text: routines.steps(commands, text),
         )
@@ -441,7 +434,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         async def might_be_called(wav: str) -> bool:
             names = split_names(self._prefs["WAKE_NAME"])
             try:
-                heard = await self._gate.transcribe(wav, settings.language)
+                heard = await self._gate.transcribe(wav)
             except Exception:  # the full model decides instead
                 return True
             return might_call(heard, names)

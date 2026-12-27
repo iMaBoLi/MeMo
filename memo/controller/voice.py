@@ -12,10 +12,6 @@ log = logging.getLogger(__name__)
 
 
 class VoiceMixin:
-    def poll_language(self) -> str:
-        """The language the user speaks."""
-        return load_settings().language
-
     def listen(self, on: bool) -> None:
         self._listening = bool(on)
         if not self._microphone:
@@ -61,7 +57,7 @@ class VoiceMixin:
         self.on_mini()
 
     def _get_voice(self) -> None:
-        """Download the Persian voice in the background when it is not here yet."""
+        """Download the voice in the background when it is not here yet."""
         data_dir = load_settings().data_dir
         if tts.installed(data_dir) or not self._voice_lock.acquire(blocking=False):
             return
@@ -69,7 +65,7 @@ class VoiceMixin:
         def work() -> None:
             try:
                 tts.install(data_dir)
-                self._emit("fetched", ok=True, text="The Persian voice is ready.")
+                self._emit("fetched", ok=True, text="The voice is ready.")
             except (DownloadError, OSError) as error:
                 self._emit("fetched", ok=False, text=str(error))
             finally:

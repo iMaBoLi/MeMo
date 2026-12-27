@@ -24,9 +24,7 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 # Words that say what kind of thing is meant, not what is written on it.
-_FILLERS = {"the", "a", "button", "icon", "link", "tab", "menu", "item", "on", "دکمه", "دکمهٔ",
-            "آیکون", "لینک", "گزینه", "گزینهٔ", "منو", "منوی", "زبانه", "تب", "روی"}
-_LETTERS = str.maketrans({"ي": "ی", "ك": "ک", "ة": "ه", "ۀ": "ه", "\u200c": " "})
+_FILLERS = {"the", "a", "button", "icon", "link", "tab", "menu", "item", "on"}
 
 # The script gets no text from outside as code: the picture's path comes by environment.
 WINDOWS_ELEMENTS = r"""
@@ -95,8 +93,8 @@ class Box:
 
 
 def normalize(text: str) -> str:
-    """Compare text whatever its case, punctuation or Arabic and Persian letter forms."""
-    words = re.sub(r"[^\w\s]", " ", text.lower().translate(_LETTERS)).split()
+    """Compare text whatever its case or punctuation."""
+    words = re.sub(r"[^\w\s]", " ", text.lower()).split()
     return " ".join(words)
 
 
@@ -187,11 +185,8 @@ def _tesseract(picture: Path) -> list[list[Box]]:
     program = shutil.which("tesseract")
     if not program:
         return []
-    listed = subprocess.run([program, "--list-langs"], capture_output=True, text=True,
-                            timeout=10).stdout.split()
-    languages = "+".join(code for code in ("eng", "fas") if code in listed) or "eng"
     output = subprocess.run(
-        [program, str(picture), "stdout", "-l", languages, "--psm", "11", "tsv"],
+        [program, str(picture), "stdout", "-l", "eng", "--psm", "11", "tsv"],
         capture_output=True, text=True, encoding="utf-8", timeout=30, check=True).stdout
     lines: dict[tuple, list[Box]] = {}
     for row in csv.DictReader(io.StringIO(output), delimiter="\t", quoting=csv.QUOTE_NONE):

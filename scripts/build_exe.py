@@ -36,8 +36,8 @@ UNUSED = (
     "PyQt6.QtDesigner", "PyQt6.QtHelp", "PyQt6.QtMultimedia", "PyQt6.QtNfc", "PyQt6.QtSql",
     "PyQt6.QtTest",
 )
-# Qt's own translations that are kept; MeMo's window speaks English and Persian.
-QT_LOCALES = ("en-US.pak", "fa.pak", "qtbase_fa.qm", "qtwebengine_fa.qm")
+# Qt's own translations that are kept; MeMo's window speaks English.
+QT_LOCALES = ("en-US.pak",)
 
 
 def cpp_runtime() -> list[Path]:

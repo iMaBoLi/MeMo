@@ -8,7 +8,6 @@ from memo.settings import config, permissions, preferences
 # name -> default. An empty model means "choose for this computer".
 MODEL_DEFAULTS = {
     "MEMO_AI": "local",
-    "MEMO_LANGUAGE": "Persian",
     "LOCAL_GPU": "auto",
     "LOCAL_MODEL": "",
     "STT_MODEL": "",

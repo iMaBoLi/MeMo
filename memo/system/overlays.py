@@ -12,7 +12,6 @@ from pathlib import Path
 
 from memo.core import atomic
 from memo.settings.config import data_folder
-from memo.system import words
 from memo.tools import control
 
 log = logging.getLogger(__name__)
@@ -51,9 +50,6 @@ class BoxApi:
 
     def view(self) -> dict:
         return {**self._controller.status.view(), "open": self._open}
-
-    def strings(self, language: str) -> dict:
-        return words.strings(language)
 
     def act(self, action: str, value: str = "") -> str:
         try:

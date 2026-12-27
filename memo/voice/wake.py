@@ -3,23 +3,21 @@
 import re
 from difflib import SequenceMatcher
 
-DEFAULT_NAMES = "ممو, میمو, MeMo"
-FILLERS = {"هی", "سلام", "خب", "اهای", "آهای", "الو", "hey", "hi", "ok", "okay", "hello"}
+DEFAULT_NAMES = "MeMo"
+FILLERS = {"hey", "hi", "ok", "okay", "hello"}
 MAX_LEADING_WORDS = 3  # the name must be near the start, or be the very last word
 SIMILARITY = 0.8  # speech recognition often spells the name slightly differently
 
-_WORD = re.compile(r"[^\s.,!?;:\"'«»()\-؟،؛]+")
-_LETTERS = str.maketrans({"ي": "ی", "ك": "ک", "\u200c": None})
-_MARKS = re.compile("[\u064b-\u065f\u0670]")
+_WORD = re.compile(r"[^\s.,!?;:\"'«»()\-]+")
 
 
 def normalize(word: str) -> str:
-    return _MARKS.sub("", word.lower().translate(_LETTERS))
+    return word.lower()
 
 
 def split_names(text: str) -> list[str]:
     """Names separated by commas."""
-    names = (normalize(name).replace(" ", "") for name in re.split("[,،]", text))
+    names = (normalize(name).replace(" ", "") for name in text.split(","))
     return [name for name in names if name]
 
 
@@ -58,10 +56,10 @@ def command_after_name(text: str, names: list[str]) -> str | None:
             continue
         if not _is_name("".join(words[start : start + size]), names):
             continue
-        after = text[matches[start + size - 1].end() :].strip(" .,!?؟،؛:")
+        after = text[matches[start + size - 1].end() :].strip(" .,!?;:")
         if after:
             return after
         if all(word in FILLERS for word in words[:start]):
             return ""
-        return text[: matches[start].start()].strip(" .,!?؟،؛:")
+        return text[: matches[start].start()].strip(" .,!?;:")
     return None

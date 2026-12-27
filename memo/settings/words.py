@@ -9,27 +9,17 @@ import logging
 import re
 from pathlib import Path
 
-from memo.core.text import normalize
 from memo.settings import config
 
 log = logging.getLogger(__name__)
 
 DEFAULT = {
     "apps": {
-        "کروم": "chrome",
-        "گوگل کروم": "chrome",
-        "فایرفاکس": "firefox",
-        "تلگرام": "telegram",
-        "واتساپ": "whatsapp",
-        "ماشین حساب": "calculator",
-        "نوت پد": "notepad",
-        "ورد": "word",
-        "اکسل": "excel",
-        "پاورپوینت": "powerpoint",
-        "وی اس کد": "visual studio code",
-        "اسپاتیفای": "spotify",
+        "vs code": "visual studio code",
+        "power point": "powerpoint",
+        "note pad": "notepad",
     },
-    "fix": {"تلگرامو": "تلگرام رو", "کرومو": "کروم رو"},
+    "fix": {},
 }
 _read: tuple[tuple, dict] = ((), DEFAULT)
 
@@ -70,9 +60,9 @@ def load() -> dict:
 
 def app(spoken: str) -> str | None:
     """The program the user means by this name, if they gave it one."""
-    wanted = normalize(spoken).strip()
+    wanted = spoken.lower().strip()
     return next(
-        (program for name, program in load()["apps"].items() if normalize(name) == wanted), None
+        (program for name, program in load()["apps"].items() if name.lower() == wanted), None
     )
 
 

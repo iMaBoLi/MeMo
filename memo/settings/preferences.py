@@ -8,13 +8,12 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "THEME": ("dark", ("dark", "light", "system")),
     "ACCENT": ("violet", ("violet", "blue", "green", "rose", "amber", "cyan", "custom")),
     "ACCENT_COLOR": ("#7c6cff", None),  # used when ACCENT is "custom"
-    "UI_LANGUAGE": ("fa", ("en", "fa")),  # the language of the window
     "WAKE_WORD": ("on", ON_OFF),
     "WAKE_NAME": (config.DEFAULT_NAMES, None),
     "WAKE_SOUND": ("on", ON_OFF),
     "PUSH_TO_TALK": ("ctrl+alt+space", None),  # hold and speak; empty: off
     "MINI_KEY": ("ctrl+alt+m", None),  # open or close the small floating window
-    "SPEAK": ("off", ON_OFF),  # read Persian replies aloud
+    "SPEAK": ("off", ON_OFF),  # read replies aloud
     "FOLLOW_UP": ("15", ("0", "5", "15", "30", "60")),
     "LIVE_TEXT": ("on", ON_OFF),
     "MIC_DEVICE": ("", None),  # empty: the system's default microphone
@@ -52,6 +51,8 @@ def load() -> dict[str, str]:
             saved["ASK"] = "critical"
         elif saved.get("AUTOPILOT") == "off":
             saved["ASK"] = "every"
+    if not str(saved.get("WAKE_NAME", "")).isascii():  # a name English speech cannot say
+        saved.pop("WAKE_NAME")
     return {
         name: saved[name] if valid(name, saved.get(name)) else default
         for name, (default, _) in PREFERENCES.items()

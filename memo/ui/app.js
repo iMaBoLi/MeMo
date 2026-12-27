@@ -1,9 +1,8 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-// Isolated left to right, so "6.6 GB" keeps its order inside Persian text.
 const gigabytes = (bytes) =>
-  `\u2066${bytes > 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.ceil(bytes / 1e6)} MB`}\u2069`;
+  bytes > 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.ceil(bytes / 1e6)} MB`;
 const STATUS = {
   setup: "Setup",
   downloading: "Downloading…",
@@ -32,7 +31,6 @@ let confirmId = null;
 let working = false; // a command is being carried out
 let view = "home";
 let shownNeeds = "";
-let setupStep = 1; // of the first run: language, models, microphone
 let testing = false; // the microphone is being tried after the first download
 let heard = false;
 
@@ -113,7 +111,7 @@ function toast(text, kind = "") {
   setTimeout(() => note.remove(), kind === "error" ? 8000 : 4500);
 }
 
-// window.confirm() cannot be styled or translated, so questions use our own dialog.
+// window.confirm() cannot be styled, so questions use our own dialog.
 function ask(question) {
   const dialog = $("ask");
   $("ask-text").textContent = question;
@@ -189,8 +187,7 @@ function handle(event) {
     const critical = event.risk === "high";
     $("confirm-risk").textContent = t(critical ? "Critical action" : `${event.risk} risk`);
     $("confirm").classList.toggle("critical", critical);
-    const persian = state.settings.language === "Persian";
-    const [yes, no, confirm] = persian ? ["بله", "نه", "تأیید"] : ["yes", "no", "confirm"];
+    const [yes, no, confirm] = ["yes", "no", "confirm"];
     let how = t("Say «{yes}» or «{no}», or choose:", { yes, no });
     if (critical) {
       how = state.prefs.CRITICAL_CONFIRM === "click"
@@ -235,7 +232,7 @@ function renderOrb() {
   let hint = t("Just speak");
   if (waiting) {
     title = "Waiting for my name";
-    hint = t("Say «{name}»", { name: name.split(/[,،]/)[0].trim() });
+    hint = t("Say «{name}»", { name: name.split(",")[0].trim() });
   }
   if (!state.listening) [title, hint] = ["Microphone off", t("Click the circle to turn it on")];
   const hearing = state.listening && level > 0.12 && !working;
@@ -250,9 +247,8 @@ function setText(node, text) {
   if (node.textContent !== text) node.textContent = text;
 }
 
-const locale = () => (state?.prefs.UI_LANGUAGE === "fa" ? "fa-IR" : undefined);
 const clock = (time) =>
-  new Date(time).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
+  new Date(time).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 
 function renderImport() {
   const bar = $("import-progress");
@@ -288,12 +284,11 @@ async function showPicks() {
 }
 
 function renderPicks(busy) {
-  const { ai, model, speech, language } = state.settings;
+  const { ai, model, speech } = state.settings;
   $("picks").hidden = busy || ai !== "local";
-  const wanted = [state.phase, model, speech, language].join();
+  const wanted = [state.phase, model, speech].join();
   if ($("picks").hidden || wanted === picksFor) return;
   picksFor = wanted;
-  languageOptions($("pick-language"), state.settings.all_languages);
   showPicks();
 }
 
@@ -306,26 +301,25 @@ async function fillMicrophones(about) {
   }
 }
 
-// The first run: language, then the models, then a try of the microphone.
+// The first run: the models, then a try of the microphone.
 function renderSetup() {
   const { phase } = state;
   const ready = phase === "ready";
   $("setup").hidden = ready && !testing;
   $("home").hidden = !ready || testing;
   if ($("setup").hidden) return;
-  const step = ready ? 3 : phase === "setup" ? setupStep : 2;
+  const step = ready ? 2 : 1;
   if ($("setup").dataset.step !== String(step)) {
     $("setup").dataset.step = step;
     for (const part of $("setup").querySelectorAll(".step")) part.hidden = part.dataset.step !== String(step);
     [...$("steps").children].forEach((li, index) => li.classList.toggle("active", index + 1 === step));
     showPreferences();
-    if (step === 3) {
+    if (step === 2) {
       heard = false;
       fillMicrophones();
     }
   }
-  $("setup-back").hidden = phase !== "setup";
-  if (step !== 3) return;
+  if (step !== 2) return;
   const level = state.listening ? Math.min(1, state.level * 12) : 0;
   heard ||= level > 0.15;
   $("test-level").style.transform = `scaleX(${level.toFixed(2)})`;
@@ -349,7 +343,7 @@ function render() {
   const { phase } = state;
   document.body.dataset.phase = phase;
   applyLook();
-  applyLanguage();
+  loadSuggestions();
   setText($("status"), t(STATUS[phase]));
   $("open-palette").hidden = phase !== "ready";
   setText($("error"), t(state.error));
@@ -388,7 +382,6 @@ async function poll() {
     state = await api.poll();
     onScreen = state.visible && !document.hidden;
     document.body.classList.toggle("hidden-window", !onScreen);
-    await useLanguage(api, state.prefs.UI_LANGUAGE);
     render();
   } finally {
     // Out of sight there is nothing to animate, so ask much less often.
@@ -396,33 +389,20 @@ async function poll() {
   }
 }
 
-// The window is English; what is offered to say or type follows the spoken language.
-let shownLanguage = "";
+let suggested = false;
 
-async function applyLanguage() {
-  const { language } = state.settings;
-  if (language === shownLanguage || !api.library) return;
-  shownLanguage = language;
-  const persian = language === "Persian";
-  for (const option of document.querySelectorAll('[data-pref="CRITICAL_CONFIRM"] [value="voice"]')) {
-    option.textContent = t("Click, or say «{word}»", { word: persian ? "تأیید" : "confirm" });
-  }
+async function loadSuggestions() {
+  if (suggested || !api.library) return;
+  suggested = true;
   const titles = ["Open Chrome", "Set the volume", "Open YouTube", "What time is it"];
   const entries = (await api.library()) || [];
   $("empty").querySelector(".suggestions").replaceChildren(...titles.flatMap((title) => {
     const entry = entries.find((one) => one.title === title);
     if (!entry) return [];
-    const button = element("button", bare(phrase(entry)));
-    button.dir = "auto";
+    const button = element("button", bare(entry.phrase));
     button.onclick = () => api.command(button.textContent);
     return [button];
   }));
-}
-
-function languageOptions(select, languages = state.settings.languages) {
-  const { language } = state.settings;
-  const names = languages.includes(language) ? languages : [language, ...languages];
-  select.replaceChildren(...names.map((name) => new Option(name, name, false, name === language)));
 }
 
 // Appearance follows the saved choices; "system" follows the operating system.
@@ -452,9 +432,7 @@ function showPreferences() {
 
 async function setPreference(name, value) {
   state.prefs[name] = value;
-  await useLanguage(api, state.prefs.UI_LANGUAGE);
   applyLook();
-  if (name === "UI_LANGUAGE") show(view); // lists and dates are written again
   showPreferences();
   await api.set_preference(name, value);
 }
@@ -474,7 +452,6 @@ async function fillSettings() {
   showPreferences();
   const form = $("settings-form").elements;
   form.MEMO_AI.value = state.settings.ai;
-  languageOptions(form.MEMO_LANGUAGE);
   form.LOCAL_GPU.value = state.settings.gpu;
   form.LLM_API_KEY.value = "";
   form.LLM_API_KEY.placeholder = state.settings.keys ? `${state.settings.keys} saved` : "";
@@ -511,7 +488,7 @@ function emptyRow(text) {
   return row;
 }
 
-const day = (time) => new Date(time).toLocaleDateString(locale(),
+const day = (time) => new Date(time).toLocaleDateString(undefined,
   { weekday: "long", day: "numeric", month: "long" });
 
 // One entry of the timeline; a click on an action shows everything about it.
@@ -527,7 +504,7 @@ function actionRow(entry) {
     element("small", clock(entry.time)));
   const full = element("pre", JSON.stringify(entry.args, null, 2));
   full.dir = "ltr";
-  what.append(head, element("small", new Date(entry.time).toLocaleString(locale())), full);
+  what.append(head, element("small", new Date(entry.time).toLocaleString()), full);
   row.append(what);
   return row;
 }
@@ -635,7 +612,7 @@ async function showTasks() {
     title.dir = "auto";
     const late = !task.done && task.due && task.due < today;
     const about = element("small", [t({ high: "High", normal: "Normal", low: "Low" }[task.priority]),
-      task.due && new Date(`${task.due}T00:00`).toLocaleDateString(locale()),
+      task.due && new Date(`${task.due}T00:00`).toLocaleDateString(),
       late && t("Overdue")].filter(Boolean).join(" · "), late ? "error" : "");
     text.append(title, about);
     row.append(checkbox(task.done, t("Done"), async (done) => {
@@ -654,7 +631,7 @@ async function showTasks() {
     const often = item.kind === "daily" ? t("Every day at {time}", { time: item.value })
       : t("Every {minutes} minutes", { minutes: item.value });
     text.append(command, element("small", `${often} · ` +
-      t("Next: {time}", { time: new Date(item.next).toLocaleString(locale()) })));
+      t("Next: {time}", { time: new Date(item.next).toLocaleString() })));
     row.append(checkbox(item.enabled, t("On"), async (on) => {
       await api.change_schedule(item.id, on);
       showTasks();
@@ -831,9 +808,7 @@ function renderModels() {
     "{gpu} · {disk} GB free disk",
   { ram, cores, disk, gpu: gpu ? `${gpu} (${vram} GB)` : t("no supported graphics card detected") });
   const busy = state.phase === "downloading" || state.phase === "loading";
-  // "With <this computer>: <why>." — in Persian the figures are already shown above.
-  const why = /: ([^:]+)\.$/.exec(found.reason)?.[1];
-  $("reason").textContent = uiLanguage === "fa" && why ? t(why) : found.reason;
+  $("reason").textContent = found.reason;
   $("use-best").disabled = busy || found.best_in_use;
   $("use-best").textContent = t(found.best_in_use ? "Already in use" : "Use the recommended models");
   const wanted = $("model-search").value.trim().toLowerCase();
@@ -891,7 +866,6 @@ function show(name) {
     button.classList.toggle("active", current);
     if (current) {
       button.setAttribute("aria-current", "page");
-      // The English name, so translating it works in both directions.
       $("title").textContent = t(button.dataset.tip);
       $("subtitle").textContent = t(button.dataset.about);
       $("page-icon").setAttribute("href", button.querySelector("use").getAttribute("href"));
@@ -942,9 +916,8 @@ async function send(text) {
   return true;
 }
 
-const phrase = (entry) => (state.settings.language === "Persian" ? entry.persian : entry.english);
 const bare = (text) => text.replace(/[{}]/g, "");
-const simple = (text) => bare(text).toLowerCase().replaceAll("\u200c", " ");
+const simple = (text) => bare(text).toLowerCase();
 
 // Every typed letter in order, so "vlm" finds "volume"; words found whole rank first.
 function score(wanted, text) {
@@ -967,7 +940,7 @@ function search() {
   if (browsing) wanted = wanted.slice(1);
   const pinned = stored("pinned-commands");
   const recent = stored("recent-commands");
-  const byPhrase = new Map(ready.map((entry) => [bare(phrase(entry)), entry]));
+  const byPhrase = new Map(ready.map((entry) => [bare(entry.phrase), entry]));
   const own = (text, kind) => ({
     text, group: kind, icon: byPhrase.get(text)?.icon || (kind === "Pinned" ? "i-star" : "i-history"),
     title: byPhrase.get(text)?.title || "",
@@ -975,7 +948,7 @@ function search() {
   const all = [
     ...pinned.map((text) => own(text, "Pinned")),
     ...recent.filter((text) => !pinned.includes(text)).map((text) => own(text, "Recent")),
-    ...ready.map((entry) => ({ ...entry, text: phrase(entry) }))
+    ...ready.map((entry) => ({ ...entry, text: entry.phrase }))
       .filter((entry) => !pinned.includes(entry.text) && !recent.includes(entry.text)),
   ];
   return all
@@ -1154,7 +1127,7 @@ $("text").oninput = () => {
   openPalette("/");
 };
 document.addEventListener("keydown", (event) => {
-  // event.code, so the shortcut also works with a Persian keyboard layout.
+  // event.code, so the shortcut also works with any keyboard layout.
   if ((event.ctrlKey || event.metaKey) && event.code === "KeyK") {
     event.preventDefault();
     $("palette").open ? $("palette").close() : openPalette();
@@ -1204,14 +1177,6 @@ $("use-best").onclick = async () => {
   show("home");
 };
 $("choose").onclick = () => show("models");
-$("setup-next").onclick = () => {
-  setupStep = 2;
-  render();
-};
-$("setup-back").onclick = () => {
-  setupStep = 1;
-  render();
-};
 $("setup-done").onclick = () => {
   testing = false;
   render();
@@ -1219,8 +1184,6 @@ $("setup-done").onclick = () => {
 for (const list of [$("pick-llm"), $("pick-stt")]) {
   list.onchange = () => api.choose($("pick-llm").value, $("pick-stt").value);
 }
-// Only the language: the recommended models follow it.
-$("pick-language").onchange = () => api.choose("", "", $("pick-language").value);
 $("fetch-cancel").onclick = () => api.cancel_fetch();
 $("add-model").onsubmit = async (event) => {
   event.preventDefault();

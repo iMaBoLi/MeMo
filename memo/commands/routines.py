@@ -2,7 +2,7 @@
 
 They are listed in config/commands.json, for example:
 
-    [{"say": ["work mode", "حالت کار"], "open": ["notepad", "https://mail.google.com"]}]
+    [{"say": ["work mode"], "open": ["notepad", "https://mail.google.com"]}]
 """
 
 import json
@@ -14,7 +14,7 @@ from memo.tools.base import Args
 
 log = logging.getLogger(__name__)
 
-EXAMPLE = [{"say": ["حالت کار", "work mode"], "open": ["https://mail.google.com", "notepad"]}]
+EXAMPLE = [{"say": ["work mode"], "open": ["https://mail.google.com", "notepad"]}]
 
 
 def create(path: Path) -> None:

@@ -13,22 +13,21 @@ from memo.tools.base import Risk
 # Windows that run whatever is typed into them.
 SHELLS = ("cmd", "powershell", "pwsh", "windowsterminal", "conhost", "terminal", "konsole",
           "xterm", "kitty", "alacritty", "command prompt", "terminator", "tilix")
-RUN_DIALOGS = ("run", "اجرا")
+RUN_DIALOGS = ("run",)
 # Programs and pages where one wrong step costs money, data or the system.
 SENSITIVE = (
     "regedit", "registry editor", "diskpart", "disk management", "gparted", "partition",
     "group policy", "task scheduler", "uninstall", "installer", "setup wizard",
-    "user account control", "firewall", "device manager", "services.msc", "فایروال",
+    "user account control", "firewall", "device manager", "services.msc",
     "keepass", "bitwarden", "1password", "password manager",
     "bank", "paypal", "checkout", "payment", "wallet", "metamask",
-    "بانک", "پرداخت", "درگاه", "کیف پول",
 )
 MESSAGING = (
     "telegram", "whatsapp", "signal", "discord", "slack", "teams", "skype", "outlook",
-    "thunderbird", "gmail", "messenger", "تلگرام", "ایتا", "eitaa", "bale", "rubika",
+    "thunderbird", "gmail", "messenger",
 )
-# Words on a button that may lose data, spend money or send something. English words
-# match whole ("pay" is not in "display"); Persian ones also match inside longer forms.
+# Words on a button that may lose data, spend money or send something. They match whole
+# ("pay" is not in "display").
 _ENGLISH = (
     "delete", "remove", "erase", "format", "uninstall", "discard", "shut ?down", "restart",
     "reset", "wipe", "empty", "overwrite", "trash", "recycle bin", "buy", "pay", "purchase",
@@ -36,16 +35,10 @@ _ENGLISH = (
     "publish", "post", "share", "install", "allow", "accept", "authori[sz]e", "sign out",
     "log ?out", "password",
 )
-_PERSIAN = (
-    "حذف", "پاک", "خرید", "پرداخت", "انتقال", "واریز", "برداشت", "ارسال", "انتشار", "نصب",
-    "خاموش", "رمز", "فرمت", "سطل", "خروج از حساب",
-)
-CRITICAL = re.compile(
-    rf"\b(?:{'|'.join(_ENGLISH)})(?:s|d|ed|ing)?\b|{'|'.join(_PERSIAN)}", re.IGNORECASE
-)
+CRITICAL = re.compile(rf"\b(?:{'|'.join(_ENGLISH)})(?:s|d|ed|ing)?\b", re.IGNORECASE)
 # A window with one of these in its title is asking to destroy something.
 DESTRUCTIVE_TITLE = re.compile(
-    r"\b(?:delete|remove|erase|format|uninstall|empty|overwrite|replace)\b|حذف|پاک کردن",
+    r"\b(?:delete|remove|erase|format|uninstall|empty|overwrite|replace)\b",
     re.IGNORECASE,
 )
 CRITICAL_KEYS = (

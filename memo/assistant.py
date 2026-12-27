@@ -30,43 +30,16 @@ MAX_TEXT = 2000
 MAX_TYPED = 12_000  # a written request may be a long one, with pasted text in it
 CONFIRM_SECONDS = 60
 FOLLOW_UP_SECONDS = 15  # after a command, the name is not needed for this long
-YES = {"بله", "آره", "اره", "تایید", "تأیید", "باشه", "yes", "yeah", "approve", "confirm"}
-NO = {
-    "نه",
-    "خیر",
-    "لغو",
-    "نکن",
-    "نمی",
-    "نمیکنم",
-    "no",
-    "not",
-    "don",
-    "dont",
-    "cancel",
-    "deny",
-    "stop",
-}
+YES = {"yes", "yeah", "approve", "confirm"}
+NO = {"no", "not", "don", "dont", "cancel", "deny", "stop"}
 # A critical action needs one of these whole sentences: a stray "yes" is not enough.
-CRITICAL_YES = {
-    "تایید",
-    "تأیید",
-    "تایید میکنم",
-    "تأیید میکنم",
-    "بله تایید",
-    "بله تأیید",
-    "بله تایید میکنم",
-    "بله تأیید میکنم",
-    "confirm",
-    "i confirm",
-    "yes confirm",
-    "yes i confirm",
-}
+CRITICAL_YES = {"confirm", "i confirm", "yes confirm", "yes i confirm"}
 Emit = Callable[[str, dict[str, Any]], None]
 
 
 def spoken_answer(text: str, critical: bool = False) -> bool | None:
     """Read a spoken yes or no; None when it is neither."""
-    words = re.sub(r"[^\w\s]", " ", text.lower().replace("\u200c", "")).split()
+    words = re.sub(r"[^\w\s]", " ", text.lower()).split()
     if NO & set(words):
         return False
     if critical:
@@ -82,12 +55,10 @@ class Assistant:
         audit: AuditLog,
         emit: Emit,
         memory: Memory | None = None,
-        language: str = "Persian",
         names: list[str] | None = None,
         allowed: Callable[[dict[str, Tool]], dict[str, Tool]] = dict,
         routines: Callable[[str], list[tuple[str, Args]]] = lambda text: [],
     ) -> None:
-        self.language = language
         self._names = names or []  # empty: every sentence is a command
         # Set while a voice conversation runs: it filters what was heard and hears the answer.
         self.voice_filter: Callable[[str], str] | None = None
@@ -151,7 +122,7 @@ class Assistant:
         return self._agent.resumable
 
     def resume(self) -> None:
-        self.command("ادامه بده" if self.language == "Persian" else "continue")
+        self.command("continue")
 
     def close(self) -> None:
         self._call(self._shut_down)
@@ -240,7 +211,7 @@ class Assistant:
 
     async def _show_partial(self, wav: str, sentence: int) -> None:
         try:
-            text = await self._llm.transcribe(wav, self.language)
+            text = await self._llm.transcribe(wav)
             if text and sentence == self._sentences:
                 self._emit("partial", text=text[:MAX_TEXT])
         except LLMError:
@@ -259,7 +230,7 @@ class Assistant:
     async def _hear_answer(self, wav: str, request: str) -> None:
         with contextlib.suppress(LLMError):
             critical = request in self._critical
-            answer = spoken_answer(await self._llm.transcribe(wav, self.language), critical)
+            answer = spoken_answer(await self._llm.transcribe(wav), critical)
             if answer and critical and not self.voice_approves_critical:
                 return
             if answer is not None:
@@ -322,7 +293,7 @@ class Assistant:
                         or await self.name_gate(text)):
                     self._emit("idle")  # not for MeMo: the large model is not needed
                     return
-                text = (await self._llm.transcribe(text, self.language))[:MAX_TEXT]
+                text = (await self._llm.transcribe(text))[:MAX_TEXT]
                 if not direct:
                     text = await self._addressed(text)
                 if text and self.voice_filter:

@@ -97,7 +97,8 @@ class Reminders:
             Tool(
                 "reminder",
                 "Set a timer or reminder (after some minutes, or at 'when': the day and time "
-                "words exactly as the user said them, such as «پس‌فردا عصر»), list the waiting "
+                "words exactly as the user said them, such as 'tomorrow evening'), "
+                "list the waiting "
                 "ones, or cancel one by its number.",
                 obj(
                     ["action"],

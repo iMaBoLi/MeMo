@@ -33,7 +33,7 @@ async def set_volume(percent: int) -> str:
 async def system_info() -> str:
     today = dates.spoken_date(date.today())
     now = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
-    return f"System: {platform.system()} {platform.release()}. Local time: {now}. Persian date: {today}."
+    return f"System: {platform.system()} {platform.release()}. Local time: {now}. Date: {today}."
 
 
 LOCK = {

@@ -17,7 +17,7 @@ function make(tag, text = "", className = "") {
   return found;
 }
 
-// Text that comes from the user or the model is never translated.
+// Text that comes from the user or the model.
 function own(tag, text, className) {
   const found = make(tag, text, className);
   found.dataset.raw = "";
@@ -116,13 +116,11 @@ function draw(view) {
 async function refresh() {
   const view = await api.view();
   if (!view?.prefs) return;
-  const language = view.prefs.UI_LANGUAGE || "en";
-  await useLanguage(api, language);
   applyAppearance(view.prefs);
   // A confirmation needs room for its buttons.
   if (view.confirm.id && !view.open) return expand(true);
   const key = JSON.stringify([view.phase, view.state, view.task, view.step, view.reply,
-    view.confirm, view.microphone, view.open, language]);
+    view.confirm, view.microphone, view.open]);
   if (key === shown) return;
   shown = key;
   const typing = document.activeElement?.tagName === "INPUT";

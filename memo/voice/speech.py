@@ -10,27 +10,14 @@ import threading
 import time
 
 from memo.ai.client import LLMError
-from memo.voice.languages import CODES
 
 log = logging.getLogger(__name__)
 
 # Worker threads sleep between sentences instead of spinning on the processor.
 os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
 
-PERSIAN_PROMPT = (
-    "مرورگر کروم را باز کن. روی دکمهٔ ذخیره کلیک کن. تلگرام را ببند و صدا را کم کن. "
-    "در گوگل جستجو کن. لطفاً فایل گزارش را برایم پیدا کن و بفرست."
-)
 # NVIDIA libraries the graphics card needs; without them the library can end the program.
 CUDA_LIBRARIES = ("cublas64_12.dll", "cudnn_ops64_9.dll")
-_ARABIC_LETTERS = str.maketrans("يكىة", "یکیه")
-
-
-def tidy(text: str) -> str:
-    """Persian text with the Persian forms of letters the model sometimes writes in Arabic."""
-    if any(letter in text for letter in "پچژگی"):  # Persian, not Arabic
-        return text.translate(_ARABIC_LETTERS)
-    return text
 
 
 def best_device() -> str:
@@ -100,13 +87,13 @@ class LocalTranscriber:
                     )
             return self._model
 
-    def _run(self, wav: bytes, language: str) -> str:
+    def _run(self, wav: bytes) -> str:
         from faster_whisper.audio import decode_audio
 
         started = time.monotonic()
         audio = normalize_volume(decode_audio(io.BytesIO(wav)))
         try:
-            text = self._recognize(audio, language)
+            text = self._recognize(audio)
         except RuntimeError:
             if self._device == "cpu":
                 raise
@@ -114,14 +101,14 @@ class LocalTranscriber:
             log.warning("The GPU failed; speech moves to the processor", exc_info=True)
             with self._lock:
                 self._device, self._model = "cpu", None
-            text = self._recognize(audio, language)
+            text = self._recognize(audio)
         self.seconds = time.monotonic() - started
         return text
 
-    def _recognize(self, audio, language: str) -> str:
+    def _recognize(self, audio) -> str:
         segments, _ = self.load().transcribe(
             audio,
-            language=CODES.get(language),  # None: detect it
+            language="en",
             beam_size=self.beam_size,
             vad_filter=True,
             # A short command needs no timestamps, and retrying six times is very slow.
@@ -129,14 +116,12 @@ class LocalTranscriber:
             temperature=[0.0, 0.4],
             condition_on_previous_text=False,
             hotwords=self.hotwords,
-            # An example of everyday Persian helps with spelling and with names of programs.
-            initial_prompt=PERSIAN_PROMPT if language == "Persian" else None,
         )
-        return tidy(" ".join(segment.text.strip() for segment in segments).strip())
+        return " ".join(segment.text.strip() for segment in segments).strip()
 
-    async def transcribe(self, wav_base64: str, language: str) -> str:
+    async def transcribe(self, wav_base64: str) -> str:
         try:
-            return await asyncio.to_thread(self._run, base64.b64decode(wav_base64), language)
+            return await asyncio.to_thread(self._run, base64.b64decode(wav_base64))
         except Exception as error:  # the model libraries raise many types
             log.exception("Speech recognition failed")
             raise LLMError(
