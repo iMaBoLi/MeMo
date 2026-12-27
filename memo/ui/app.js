@@ -858,14 +858,6 @@ async function showModels() {
   renderModels();
 }
 
-function show(name) {
-  // The old page fades out while the new one comes in, where the browser can do that.
-  const calm = document.body.dataset.motion && document.body.dataset.motion !== "on";
-  if (name !== view && document.startViewTransition && !calm) {
-    document.startViewTransition(() => showPage(name));
-  } else showPage(name);
-}
-
 // The menu has three pages; the last two have sections of their own.
 const PAGES = {
   home: ["home"],
@@ -889,7 +881,7 @@ function renderSections(page) {
 }
 
 // name: a page of the menu, or one of its sections.
-function showPage(name) {
+function show(name) {
   view = PAGES[name] ? opened[name] || PAGES[name][0] : name;
   const page = pageOf(view);
   opened[page] = view;
