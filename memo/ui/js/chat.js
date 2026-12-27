@@ -24,12 +24,19 @@ function tool(icon, title, act) {
   return button;
 }
 
+// The name and time above a message.
+function sign(line, who, time = Date.now()) {
+  line.dataset.who = who;
+  line.dataset.time = clock(time);
+}
+
 // Follow the conversation, unless the user has scrolled up to read.
 const atEnd = () => $("log").scrollHeight - $("log").scrollTop - $("log").clientHeight < 60;
 
 function say(text, kind) {
   const follow = atEnd() || kind === "you";
   const line = item($("log"), "", kind);
+  if (kind === "you" || kind === "reply") sign(line, kind === "you" ? t("You") : "MeMo");
   const body = element("div", "", "body");
   body.dir = "auto";
   line.raw = text;

@@ -33,9 +33,10 @@ progress:indeterminate { animation: flow 1.2s linear infinite; background-size: 
 dialog[open] { animation: pop .25s var(--ease); }
 
 /* The conversation: what is sent leaves the box, what arrives comes from MeMo's side. */
-#log li.you { transform-origin: 100% 100%; animation: send-in .42s cubic-bezier(.2, 1.35, .4, 1) both; }
-#log li.reply, #log li.action, #log li.error, #log li.reminder { transform-origin: 0 100%;
-  animation: receive-in .42s cubic-bezier(.2, 1.25, .4, 1) both; }
+#log li.you { transform-origin: 100% 100%; animation: send-in .55s cubic-bezier(.2, 1.45, .4, 1) backwards; }
+#log li.reply, #log li.action, #log li.reminder { transform-origin: 0 100%;
+  animation: receive-in .55s cubic-bezier(.2, 1.35, .4, 1) backwards; }
+#log li.error { transform-origin: 0 100%; animation: receive-in .4s var(--ease) backwards, shake .5s .4s; }
 #log li.reply.still { animation: none; }
 #log li .step.changed { animation: step-in .3s var(--ease) both; }
 #compose.sent { animation: ripple .55s var(--ease); }
@@ -47,8 +48,9 @@ dialog[open] { animation: pop .25s var(--ease); }
 .dots i:nth-child(2) { animation-delay: .15s; }
 .dots i:nth-child(3) { animation-delay: .3s; }
 
-@keyframes send-in { from { opacity: 0; transform: translate(12px, 40px) scale(.7); } }
-@keyframes receive-in { from { opacity: 0; transform: translate(-28px, 10px) scale(.85); } }
+@keyframes send-in { from { opacity: 0; transform: translate(30px, 60px) scale(.5) rotate(4deg); filter: blur(6px); } }
+@keyframes receive-in { from { opacity: 0; transform: translate(-50px, 20px) scale(.6) rotate(-3deg); filter: blur(6px); } }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 @keyframes step-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes ripple { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
   to { box-shadow: 0 0 0 12px transparent; } }

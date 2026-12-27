@@ -95,25 +95,59 @@
 #log { list-style: none; margin: 0; padding: 0 var(--s1) 0 0; flex: 1; min-height: 0; overflow-y: auto;
   display: flex; flex-direction: column; gap: var(--s3); }
 #log:empty { display: none; }
-#log li { max-width: 85%; flex: none; padding: var(--s2) var(--s4); border-radius: 18px;
-  background: var(--raised); white-space: pre-wrap; overflow-wrap: anywhere;
-  user-select: text; cursor: auto; }
-#log li.you { align-self: flex-end; color: var(--on-accent); border-bottom-right-radius: 6px;
-  background: linear-gradient(135deg, var(--accent), color-mix(in oklab, var(--accent), var(--accent-2))); }
+/* The messages. Each has a name line (data-who, data-time); MeMo's are glass cards with a
+   colored spine, the user's are bright bubbles. */
+#log li { position: relative; max-width: 85%; flex: none; padding: var(--s3) var(--s4); border-radius: 22px;
+  white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; cursor: auto;
+  transition: transform .25s var(--ease), box-shadow .25s; }
+#log li:hover { transform: translateY(-2px); }
+#log li[data-who]::before { content: attr(data-who) "  \B7  " attr(data-time); display: block;
+  margin-bottom: var(--s1); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; opacity: .7;
+  white-space: nowrap; }
+#log li.you { align-self: flex-end; color: var(--on-accent); border-bottom-right-radius: 6px; overflow: hidden;
+  background: linear-gradient(135deg, var(--accent), color-mix(in oklab, var(--accent), var(--accent-2)),
+    var(--accent)); background-size: 220% 220%;
+  box-shadow: 0 12px 28px -14px var(--accent); }
+/* A glint that crosses the bubble once as it is sent. */
+#log li.you::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(110deg, transparent 35%, #ffffff66 50%, transparent 65%);
+  animation: glint .9s var(--ease) .25s; }
 #log li.reply, #log li.action, #log li.error { align-self: flex-start; }
-#log li.reply { border-bottom-left-radius: 6px; }
-#log li.action { background: none; border: 1px dashed var(--line); color: var(--muted);
-  font-size: var(--small); padding-block: 2px; }
+#log li.reply { border: 1px solid transparent; border-bottom-left-radius: 6px; padding-inline-start: var(--s5);
+  background:
+    linear-gradient(var(--raised), var(--raised)) padding-box,
+    linear-gradient(140deg, var(--accent), var(--line) 35%, var(--line) 70%, var(--accent-2)) border-box;
+  box-shadow: 0 14px 30px -20px #000a; }
+#log li.reply::before { color: var(--accent); font-weight: 700; }
+#log li.reply .body { position: relative; }
+#log li.reply .body::before, #log li.action.running::before { content: ""; position: absolute; }
+#log li.reply .body::before { left: calc(-1 * var(--s3)); top: 2px; bottom: 2px; width: 3px; border-radius: 3px;
+  background: linear-gradient(var(--accent), var(--accent-2)); animation: grow-down .6s var(--ease) both;
+  transform-origin: top; }
+#log li.action { overflow: hidden; min-width: min(280px, 85%); color: var(--muted); font-size: var(--small);
+  border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
 #log li.action > div:empty { display: none; }
+#log li.action .step { color: var(--text); }
 #log li.action .step::before { content: "\2022"; display: inline-block; width: 1.4em; color: var(--accent); }
-#log li.action.running { border-color: var(--accent); }
+#log li.action.running { border-color: var(--accent);
+  box-shadow: 0 0 22px -8px var(--accent); }
+/* A light running along the top of the card while the work goes on. */
+#log li.action.running::before { left: 0; top: 0; width: 45%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-2), var(--accent), transparent);
+  animation: sweep 1.3s ease-in-out infinite; }
 #log li.action.running .step::before { content: ""; width: .7em; height: .7em; margin-inline-end: .7em;
   border: 2px solid var(--accent); border-top-color: transparent; border-radius: 50%;
   animation: turn .8s linear infinite; }
+#log li.action.finished { border-color: color-mix(in srgb, var(--ok) 55%, var(--line)); }
 #log li.action.finished .step::before { content: "\2713"; color: var(--ok); }
 #log li.action.failed .step::before { content: "\2715"; color: var(--danger); }
-#log li.error { color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent); }
-#log li.reminder { max-width: 100%; border: 1px solid var(--accent); font-weight: 600; }
+#log li.error { color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  background: color-mix(in srgb, var(--danger) 10%, var(--solid)); border-bottom-left-radius: 6px; }
+#log li.reminder { max-width: 100%; border: 1px solid var(--accent); font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 14%, var(--solid)); }
+@keyframes glint { from { opacity: 1; transform: translateX(-100%); } to { opacity: 1; transform: translateX(100%); } }
+@keyframes grow-down { from { transform: scaleY(0); } }
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(240%); } }
 #log pre { margin: var(--s2) 0; color: var(--text); }
 #log .tools { display: flex; justify-content: flex-end; gap: var(--s1); height: 0; overflow: hidden;
   opacity: 0; user-select: none; }
