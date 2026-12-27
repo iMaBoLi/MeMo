@@ -8,13 +8,14 @@ from pathlib import Path
 from typing import Any
 
 from memo.commands import instant, library, routines
+from memo.core.audit import redact
 from memo.core.commands_log import CommandLog
 from memo.core.recordings import Recordings
 from memo.core.schedules import ScheduleProblem, Schedules
 from memo.core.undo import UndoProblem
 from memo.settings import settings_file
 from memo.settings.config import load_settings
-from memo.system import clipboard
+from memo.system import clipboard, recorder
 from memo.tools import files
 from memo.tools.memory import Memory
 from memo.tools.process import current_os
@@ -94,6 +95,68 @@ class DataMixin:
 
     def delete_recording(self, key: str) -> None:
         self._recordings().delete(str(key))
+
+    def start_demo(self) -> str:
+        """Record what the user does; return "" or why it cannot start."""
+        if self._demo:
+            return ""
+        if not self._assistant:
+            return "The model is not ready yet. Wait a moment."
+        if self._busy():
+            return "Wait until the running task is finished."
+        demo = recorder.Recorder(self.stop_demo)
+        try:
+            demo.start()
+        except Exception as error:  # no display, or the desktop does not allow it
+            log.warning("Could not record", exc_info=True)
+            demo.stop()
+            return f"Recording is not available: {error}"[:200]
+        self._demo, self._shown_demo = demo, None
+        self.on_control()  # out of the way of what is to be shown
+        return ""
+
+    def stop_demo(self) -> None:
+        demo, self._demo = self._demo, None
+        if not demo:
+            return
+        demo.stop()
+        self._shown_demo = demo
+        self._emit("demonstrated", steps=[recorder.describe(step) for step in demo.steps])
+        self.on_attention()
+
+    def finish_demo(self, title: str, removed: list[int], action: str) -> str:
+        """Keep the recording and, on request, do it again: exactly or through the AI."""
+        demo, self._shown_demo = self._shown_demo, None
+        if not demo or action == "discard":
+            return ""
+        kept = [(step, picture)
+                for number, (step, picture) in enumerate(zip(demo.steps, demo.pictures, strict=True))
+                if number not in removed]
+        if not kept:
+            return ""
+        steps = [step for step, _ in kept]
+        title = str(title).strip() or "Shown task"
+        # A typed secret is never written down, as with recorded tasks.
+        private = any(redact(step["args"]) != step["args"] for step in steps)
+        if not private:
+            try:
+                key = self._recordings().add(title, steps)
+                self._recordings().rename(key, title)  # named: it stays until deleted
+            except OSError as error:
+                return f"Could not save the recording: {error.strerror}"
+        if action == "save":
+            if private:
+                return "Not saved: it holds a password or key."
+            return "Saved. Replay it from History, Recordings."
+        if not self._assistant:
+            return "Saved, but the model is not ready to run it."
+        self.on_control()
+        if action == "replay":
+            self._assistant.replay(title, steps)
+        else:
+            pictures = recorder.pictures_for_model(steps, [picture for _, picture in kept])
+            self._assistant.imitate(title, recorder.instructions(title, steps), pictures)
+        return ""
 
     def command_history(self) -> list[dict[str, str]]:
         """What was asked, newest first."""

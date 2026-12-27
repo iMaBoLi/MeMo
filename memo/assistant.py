@@ -114,7 +114,11 @@ class Assistant:
 
     def replay(self, title: str, steps: list[dict[str, Any]]) -> None:
         """Play a recorded task again, after whatever already waits."""
-        self._call(self._enqueue_replay, title, steps)
+        self._call(self._enqueue_job, (title, steps), "replay", f"Replay: {title}")
+
+    def imitate(self, title: str, text: str, pictures: list[tuple[str, str]]) -> None:
+        """Have the model do a demonstrated task, after whatever already waits."""
+        self._call(self._enqueue_job, (title, text, pictures), "imitate", f"Do as shown: {title}")
 
     def answer(self, request: str, approved: bool) -> None:
         self._call(self._resolve, request, approved)
@@ -201,12 +205,12 @@ class Assistant:
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
-    def _enqueue_replay(self, title: str, steps: list[dict[str, Any]]) -> None:
+    def _enqueue_job(self, job: tuple, kind: str, shown: str) -> None:
         if self._queue.full():
             self._emit("error", text="Too many commands are waiting. Wait, or press Stop.")
             return
-        self._queue.put_nowait(((title, steps), "replay"))
-        self._emit("transcript", text=f"Replay: {title}")
+        self._queue.put_nowait((job, kind))
+        self._emit("transcript", text=shown)
 
     def _enqueue(self, item: str, audio: bool | str) -> None:
         if not audio and item in self.queued():
@@ -308,6 +312,12 @@ class Assistant:
                 self._emit("busy")
                 self._emit("mission", text=title)
                 self._emit("reply", text=await self._agent.replay(steps))
+                return
+            if audio == "imitate":
+                title, told, pictures = text
+                self._emit("busy")
+                self._emit("mission", text=title)
+                self._emit("reply", text=await self._agent.imitate(title, told, pictures))
                 return
             if audio:
                 if not self._names:

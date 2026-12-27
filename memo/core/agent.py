@@ -210,6 +210,21 @@ class Agent:
             self._tape = None
         return reply
 
+    async def imitate(self, title: str, text: str, pictures: list[tuple[str, str]]) -> str:
+        """Do what the user demonstrated: the written steps, with pictures of them."""
+        control.reset_monitor()
+        self._tape, self._tape_title, self._tape_private = [], title, False
+        self._tape_end, self._shown, self._reason = 0.0, None, ""
+        self._interrupted = False
+        toolset.grow(self._active, "click on the screen, type and press keys")
+        content: list[dict[str, Any]] = [{"type": "text", "text": text}]
+        for caption, url in pictures:
+            content.append({"type": "text", "text": caption})
+            content.append({"type": "image_url", "image_url": {"url": url}})
+        reply = await self._carry_out([{"role": "user", "content": content}])
+        self._tape = None  # the demonstration itself is already recorded
+        return reply
+
     async def replay(self, steps: list[dict[str, Any]]) -> str:
         """Do a recorded task again: the same steps, in the same order, at the same pace.
 

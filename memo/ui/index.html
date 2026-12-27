@@ -168,6 +168,10 @@
               <input id="rewrite" type="checkbox" class="switch" data-pref="PLAN_FIRST"></label>
           </div>
 
+          <button id="record" class="record card" title="Do a task yourself; MeMo records it and can do the same">
+            <i></i><span><strong id="record-title">Record a task</strong><small id="record-hint">Show it once, MeMo repeats it</small></span>
+          </button>
+
           <div id="usage" class="usage">
             <div id="model-box" class="stat"><small>Model</small><b id="usage-model" title="Command model"></b></div>
             <div id="system-box" class="stat" hidden><small>System</small>
@@ -403,6 +407,18 @@
     <div class="actions">
       <button id="deny">Deny</button>
       <button id="approve" class="primary">Approve</button>
+    </div>
+  </dialog>
+
+  <dialog id="demo" aria-label="Recorded task">
+    <h2>Recorded task</h2>
+    <input id="demo-title" dir="auto" maxlength="200" placeholder="Name it" autocomplete="off">
+    <ol id="demo-steps"></ol>
+    <div class="actions">
+      <button data-demo="discard">Discard</button>
+      <button data-demo="save">Save only</button>
+      <button data-demo="replay">Replay exactly</button>
+      <button data-demo="ai" class="primary">Let the AI do it</button>
     </div>
   </dialog>
 

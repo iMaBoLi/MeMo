@@ -2,6 +2,12 @@
 
 The version number lives in `memo/__init__.py` and `pyproject.toml`.
 
+## Unreleased
+
+- Record a task: do it yourself once, then MeMo repeats it exactly or the AI performs it step by step.
+- Sent commands are no longer saved or suggested in Run a command.
+- The quick actions box is gone from the home page.
+
 ## 1.5.0 — 2026-12-27
 
 ### Added

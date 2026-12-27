@@ -24,6 +24,8 @@ if sys.platform == "win32":
     user.SetWindowRgn.argtypes = [wintypes.HWND, wintypes.HRGN, wintypes.BOOL]
     user.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
     gdi.CreateRoundRectRgn.restype = wintypes.HRGN
+    user.WindowFromPoint.argtypes = [wintypes.POINT]
+    user.WindowFromPoint.restype = wintypes.HWND
 
 
 def _process_of(hwnd: int) -> int:
@@ -59,6 +61,11 @@ def focus(hwnd: int) -> None:
 
 def owned(hwnd: int) -> bool:
     return bool(hwnd) and _process_of(hwnd) == os.getpid()
+
+
+def own_at(x: int, y: int) -> bool:
+    """Whether a window of this program is under a point of the screen."""
+    return owned(user.WindowFromPoint(wintypes.POINT(x, y)) or 0)
 
 
 def visible(hwnd: int) -> bool:

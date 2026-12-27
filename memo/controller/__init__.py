@@ -90,6 +90,8 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         self._levels = permissions.load()
         control.prefer(int(self._prefs["MONITOR"]))
         self._hotkeys = Hotkeys()
+        self._demo = None  # the recording of what the user is showing
+        self._shown_demo = None  # ... once stopped, until saved or thrown away
         self._gate: LocalTranscriber | None = None  # listens for the name only
         self._voice_lock = threading.Lock()  # one download of the voice at a time
 
@@ -131,6 +133,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             },
             "prefs": self._prefs,
             "events": events,
+            "demo": len(self._demo.steps) if self._demo else None,
             "chat": self._chats.current,
             "usage": usage.read(),
             "model_name": _model_name(settings),
@@ -259,6 +262,9 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
     def close(self) -> None:
         self._timers.set()
         self._hotkeys.stop()
+        if self._demo:
+            self._demo.stop()
+            self._demo = None
         tts.stop()
         self._gate = None
         if self._microphone:

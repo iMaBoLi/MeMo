@@ -150,3 +150,49 @@ async function showHistory() {
   recordings = (await api.recordings()) || [];
   renderHistory();
 }
+
+// Recording a task the user shows. F9, or the same button, ends it.
+let removed = new Set();
+
+function renderDemoButton(steps) {
+  const recording = steps !== null && steps !== undefined;
+  $("record").classList.toggle("on", recording);
+  $("record-title").textContent = recording ? "Stop recording" : "Record a task";
+  $("record-hint").textContent = recording
+    ? `${steps} steps · F9 stops. Do not type passwords.` : "Show it once, MeMo repeats it";
+}
+
+function showDemo(steps) {
+  if (!steps.length) return toast("Nothing was recorded.", "error");
+  removed = new Set();
+  $("demo-title").value = "";
+  $("demo-steps").replaceChildren(...steps.map((step, index) => {
+    const row = element("li", "");
+    const drop = element("button", "✕", "small");
+    drop.title = "Leave this step out";
+    drop.onclick = () => {
+      removed.add(index);
+      row.remove();
+    };
+    row.append(element("bdi", step), drop);
+    return row;
+  }));
+  $("demo").showModal();
+}
+
+async function finishDemo(action) {
+  $("demo").close();
+  const told = await api.finish_demo($("demo-title").value, [...removed], action);
+  if (told) toast(told, told.startsWith("Saved.") ? "good" : "error");
+  if (action === "replay" || action === "ai") show("home");
+}
+
+$("record").onclick = async () => {
+  if ($("record").classList.contains("on")) return api.stop_demo();
+  const problem = await api.start_demo();
+  if (problem) toast(problem, "error");
+};
+for (const button of document.querySelectorAll("[data-demo]")) {
+  button.onclick = () => finishDemo(button.dataset.demo);
+}
+$("demo").oncancel = () => api.finish_demo("", [], "discard");
