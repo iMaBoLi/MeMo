@@ -17,7 +17,9 @@ from memo.tools.process import current_os
 # Applications that open without confirmation. Anything else could be a destructive
 # program (for example "poweroff"), so it is treated as high risk.
 SAFE_APPS = {
-    "windows": {"chrome", "firefox", "msedge", "notepad", "calc", "mspaint", "explorer"},
+    "windows": {"chrome", "firefox", "msedge", "brave", "opera", "notepad", "calc", "mspaint",
+                "explorer", "winword", "excel", "powerpnt", "onenote", "outlook", "wordpad",
+                "snippingtool", "magnify", "osk", "charmap", "spotify", "vlc"},
     "linux": {"firefox", "google-chrome", "chromium", "gedit", "gnome-calculator", "nautilus"},
 }
 _APP_NAME = re.compile(r"[\w][\w .+-]{0,63}")
