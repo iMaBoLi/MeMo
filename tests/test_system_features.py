@@ -1,5 +1,4 @@
 import json
-import shutil
 import zipfile
 from pathlib import Path
 
@@ -93,4 +92,4 @@ def test_reports_are_written_in_three_formats(tmp_path):
     for kind, start in (("html", b"<!doc"), ("png", b"\x89PNG"), ("pdf", b"%PDF")):
         assert reports.export(feature.charts(), tmp_path, kind).read_bytes().startswith(start)
     feature.from_text("errors: 3\nwarnings = 1,200", "pie")
-    assert feature.own[1] == [["errors", 3.0], ["warnings", 1200.0]] and shutil.which("python3")
+    assert feature.own[1] == [["errors", 3.0], ["warnings", 1200.0]]

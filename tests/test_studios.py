@@ -1,4 +1,5 @@
 import asyncio
+import shutil
 import sys
 from pathlib import Path
 
@@ -283,6 +284,7 @@ def test_a_project_is_mapped_changed_with_preview_tested_and_undone(home, featur
     assert not coding.run("change", {"file": "../x.py", "request": "y"})["ok"]
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="uses sh, grep and sleep")
 def test_the_terminal_explains_asks_runs_and_stops(home, features):
     from memo.features import terminal as module
     from memo.tools.base import Risk
@@ -304,6 +306,7 @@ def test_the_terminal_explains_asks_runs_and_stops(home, features):
     assert session.code != 0 and term.page()
 
 
+@pytest.mark.skipif(not shutil.which("git"), reason="git is not installed")
 def test_git_status_commit_branch_and_compare(home, features):
     import subprocess
 
@@ -543,6 +546,7 @@ def test_packages_are_named_exactly_and_changes_are_high_risk(home, features, mo
     assert tools["install_software"].risk_for({"name": "x"}) == software.Risk.HIGH
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason=".desktop files are for Linux")
 def test_startup_entries_can_be_disabled_and_enabled(home, features):
     from memo.features import software
 

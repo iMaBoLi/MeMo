@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import sys
 
 import pytest
 
@@ -166,6 +167,7 @@ def test_an_unchanged_screen_is_not_sent_again(tmp_path):
     assert len(captures) == 1 and sent[-1] == "The screen has not changed."
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="xdotool is for Linux")
 def test_an_old_xdotool_still_tells_the_program(monkeypatch):
     def old(*args):
         if args[0] == "getwindowclassname":

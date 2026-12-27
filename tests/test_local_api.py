@@ -55,7 +55,10 @@ def test_strangers_and_web_pages_are_refused(server):
     assert call(server, "/command", body, Host="evil.example")[0] == 403
     assert call(server, "/command", b"not json")[0] == 400
     assert call(server, "/command", b'{"text": 5}')[0] == 400
-    assert call(server, "/command", b"x" * 9000)[0] == 413
+    try:
+        assert call(server, "/command", b"x" * 9000)[0] == 413
+    except (ConnectionError, urllib.error.URLError):
+        assert os.name == "nt"  # Windows drops the connection, as the body is never read
     assert call(server, "/other")[0] == 404
     assert server.received == []
 

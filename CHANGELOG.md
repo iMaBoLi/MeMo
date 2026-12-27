@@ -5,6 +5,15 @@ data or the plugin API stop being compatible, a new minor number for new feature
 number for fixes. The number lives in `memo/__init__.py` and `pyproject.toml`; a change of the
 data format also adds a step in `memo/settings/migration.py`.
 
+## 1.2.2 — 2026-12-27
+
+First release with a built Windows program.
+
+### Fixed
+- On Windows, a damaged download could not be deleted, so it failed with a system error
+  instead of saying that the file is damaged.
+- Tests that need Linux tools are skipped on Windows, so `build.ps1` does not stop on them.
+
 ## 1.2.1 — 2026-12-27
 
 ### Changed

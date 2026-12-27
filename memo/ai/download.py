@@ -44,7 +44,8 @@ def download(url: str, target: Path, progress: Progress, sha256: str | None = No
         ) from error
     if sha256:
         with partial.open("rb") as file:
-            if hashlib.file_digest(file, "sha256").hexdigest() != sha256:
-                partial.unlink()
-                raise DownloadError("The downloaded file is damaged. Try again.")
+            damaged = hashlib.file_digest(file, "sha256").hexdigest() != sha256
+        if damaged:  # deleted only once closed: Windows keeps an open file
+            partial.unlink()
+            raise DownloadError("The downloaded file is damaged. Try again.")
     partial.replace(target)
