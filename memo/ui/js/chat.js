@@ -55,7 +55,9 @@ function report({ rewritten, said, step }) {
   const follow = atEnd();
   if (!progress) {
     progress = item($("log"), "", "action running");
-    progress.append(words("div", "", "rewritten"), words("div", "", "said"), words("div", "", "step"));
+    const dots = element("div", "", "dots"); // shown until there is something to say
+    dots.append(element("i"), element("i"), element("i"));
+    progress.append(words("div", "", "rewritten"), words("div", "", "said"), words("div", "", "step"), dots);
     progress.count = 0;
   }
   const [asked, note, now] = progress.children;
@@ -70,11 +72,13 @@ function report({ rewritten, said, step }) {
     now.classList.add("changed");
   }
   progress.raw = [...progress.children].map((part) => part.textContent).filter(Boolean).join("\n");
+  progress.classList.toggle("thinking", !progress.raw);
   if (follow) progress.scrollIntoView({ block: "nearest" });
 }
 
 function endProgress(kind = "") {
   if (!progress) return;
+  if (!progress.raw) progress.remove(); // nothing was done: only the waiting dots
   progress.classList.remove("running");
   if (kind) progress.classList.add(kind);
   progress = null;
@@ -144,6 +148,9 @@ $("compose").onsubmit = async (event) => {
   if (!(await send(text))) return toast("The model is not ready yet. Wait a moment.", "error");
   recalled = -1;
   setComposer("");
+  $("compose").classList.remove("sent");
+  void $("compose").offsetWidth; // start the animation again
+  $("compose").classList.add("sent");
 };
 
 $("text").oninput = () => {

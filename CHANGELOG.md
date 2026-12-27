@@ -8,7 +8,9 @@ The version number lives in `memo/__init__.py` and `pyproject.toml`.
 - An "Always answer" switch under the microphone, so the name is not needed.
 - Separate tabs for speech-to-text and command models, any model can be added by hand, and
   many more models are listed.
-- Live processor, memory and graphics usage, with the command model's name, on the main page.
+- Live processor, memory and graphics usage and the command model's name, each in its own box.
+- A switch for the local model to rewrite each prompt in detail before acting on it.
+- One chat message per command that updates while it runs, and animations for messages.
 
 ### Changed
 - The floating panel is part of the app and appears only while the window is in the background.
@@ -17,6 +19,11 @@ The version number lives in `memo/__init__.py` and `pyproject.toml`.
 - The first start has two steps: models and microphone.
 - Replies are read aloud with an English voice; the recommended speech model is English.
 - Persian text in prompts and the conversation is shown right to left.
+- A model added by hand is always a new one, even when one with the same name is listed.
+
+### Fixed
+- The floating panel appears when the window is minimized or in the background.
+- The command box is cleared after sending.
 
 ### Fixed
 - The floating panel's clipped buttons and broken frame.

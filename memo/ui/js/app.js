@@ -67,7 +67,11 @@ function flashOrb(kind) {
 }
 
 function handle(event) {
-  if (event.kind === "delta") return write(event.text);
+  if (event.kind === "delta") {
+    if (progress && !progress.raw) endProgress(); // the answer itself takes over
+    return write(event.text);
+  }
+  const streamed = writing !== null;
   if (writing && ["reply", "action", "error", "stopped", "transcript"].includes(event.kind)) {
     // The finished reply replaces what was streamed; words before an action
     // move into the message about what is being done.
@@ -93,7 +97,11 @@ function handle(event) {
   else if (["transcript", "idle", "stopped", "error"].includes(event.kind)) $("caption").textContent = "";
 
   // A new command, or the end of one, closes the message about what was done.
-  if (["transcript", "busy"].includes(event.kind)) endProgress();
+  // (A command typed while another runs does not close the running one.)
+  if (event.kind === "busy") {
+    endProgress();
+    report({});
+  } else if (event.kind === "idle" && progress && !progress.raw) endProgress();
   else if (["reply", "done"].includes(event.kind)) endProgress("finished");
   else if (event.kind === "error") endProgress("failed");
 
@@ -101,7 +109,10 @@ function handle(event) {
     transcribing = false;
     say(event.text, "you");
   } else if (event.kind === "rewritten") report({ rewritten: event.text });
-  else if (event.kind === "reply" || event.kind === "done") say(event.text, "reply");
+  else if (event.kind === "reply" || event.kind === "done") {
+    // Words that were already on the screen do not come in a second time.
+    say(event.text, "reply").classList.toggle("still", streamed);
+  }
   else if (event.kind === "error") say(event.text, "error");
   else if (event.kind === "reminder") {
     show("home");
