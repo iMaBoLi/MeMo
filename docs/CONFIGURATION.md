@@ -74,7 +74,6 @@ means `off`. **Settings → Settings file** saves a copy without API keys and lo
 | `CONFIRM_SECONDS` | `60` | `15`, `30`, `60`, `120` | How long an approval waits |
 | `CLOSE_TO_TRAY` | `on` | `on`, `off` | Keep running when closed (Windows) |
 | `AUTOSTART` | `off` | `on`, `off` | Start with Windows |
-| `LOCAL_API` | `off` | `on`, `off` | Accept commands from local programs |
 | `IDLE_UNLOAD` | `0` | `0`, `5`, `15`, `60` | Minutes before the model is unloaded; `0` never |
 
 ## Environment variables
@@ -121,30 +120,6 @@ model. Otherwise a risky action runs without approval only for screen actions un
 | `ALLOW_NOTES` | Notes | Write and read quick notes |
 | `ALLOW_TASKS` | Tasks | Read and change the to-do list |
 | `ALLOW_CLIPBOARD` | Clipboard | Read and write copied text |
-| `ALLOW_KNOWLEDGE` | Documents and search | Search your indexed documents and your computer |
-| `ALLOW_LAUNCH` | Installed programs | Start any installed program |
-| `ALLOW_WORKFLOWS` | Workflows | Start your saved workflows |
-| `ALLOW_BROWSER` | Browser agent | Operate web pages in MeMo's own browser |
-| `ALLOW_RESEARCH` | Web search | Send searches to the internet |
-| `ALLOW_AGENTS` | Agents team | Let specialist agents work together |
-| `ALLOW_PROJECTS` | Projects | Read and change projects |
-| `ALLOW_ELEMENTS` | Window elements | Read open windows and press their buttons |
-| `ALLOW_MEANING` | Find by meaning | Search inside your files by subject |
-| `ALLOW_PLUGINS` | Plugins | Use the abilities of installed plugins |
-| `ALLOW_REPORTS` | Reports | Write chart reports |
-| `ALLOW_DOCUMENTS` | Documents | Write, convert and compare documents and slides |
-| `ALLOW_DATA` | Data and spreadsheets | Analyze data files and edit copies of Excel files |
-| `ALLOW_MEDIA` | Audio and video | Cut and join recordings, and speak text into files |
-| `ALLOW_CONVERT` | File conversion and backup | Make converted copies and backups |
-| `ALLOW_CODING` | Coding and Git | Read projects, propose code, run tests, commit and push |
-| `ALLOW_TERMINAL` | Terminal and sandbox | Run command lines, and code in a sandbox |
-| `ALLOW_API` | API and databases | Send web requests and read database files |
-| `ALLOW_ARCHIVE` | Archives | Look at folder sizes, pack and extract archives |
-| `ALLOW_HISTORY` | Knowledge graph and timeline | Look up connections and past events |
-| `ALLOW_ACTIVITY` | Activity insights | Sum up how MeMo was used |
-| `ALLOW_SOFTWARE` | Software | See, install and remove programs |
-| `ALLOW_NETWORK` | Network and cleanup | Check the connection and measure what takes space |
-| `ALLOW_IMAGES` | Pictures | Make and change pictures |
-| `ALLOW_SERVICES` | Connected services | Send text to services you connected |
+| `ALLOW_LAUNCH` | Installed programs | Find and start any installed program |
 | `ALLOW_COMMAND` | Run programs | Any command, with arguments |
 | `ALLOW_MEMORY` | Memory | Remember and forget facts |

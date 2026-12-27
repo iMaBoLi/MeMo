@@ -12,6 +12,14 @@ from memo.tools import files
 MAX_INPUT = 50_000_000
 
 
+# Arabic and Persian spellings of one letter, and the digits of both, compare as equal.
+_SAME = str.maketrans("يكىةۀأإآ۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "یکیههااا01234567890123456789")
+
+
+def normalize(text: str) -> str:
+    return text.translate(_SAME).replace("\u200c", " ").replace("ـ", "").lower()
+
+
 def source(value, kinds: tuple[str, ...] = ()) -> Path:
     """An existing file the file tools may read."""
     if not str(value or "").strip():

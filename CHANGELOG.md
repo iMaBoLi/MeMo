@@ -7,6 +7,11 @@ data format also adds a step in `memo/settings/migration.py`.
 
 ## Unreleased
 
+### Removed
+- Most Toolbox pages (studios, coding, documents, browser agent, agents, plugins, workflows,
+  phone companion, local API, voice chat and the rest), their tools, permission groups and
+  libraries, so MeMo is smaller and starts faster. Data they saved is left on disk.
+
 ### Added
 - Access: a fourth choice, "Do without asking", for every group and all at once.
 - New actions: switch, minimize, maximize and close windows; open files and folders; move,

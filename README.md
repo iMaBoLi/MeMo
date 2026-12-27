@@ -59,14 +59,14 @@ Looks at the screen, clicks, types and drags until the job is done.
 <tr>
 <td width="33%" valign="top">
 
-### 🧰 61 toolbox pages
-Documents, data, slides, media, code, Git, meetings, translation, automation and more.
+### 🪶 Light and fast
 
-</td>
-<td width="33%" valign="top">
+Only what a voice assistant for your computer needs: the parts of a model are loaded when
+they are first used, and the Toolbox holds just the app launcher, themes, languages and the
+small desktop windows.
 
 ### 🛡️ You stay in charge
-46 permission groups, approval for risky actions, an action log and undo for file changes.
+22 permission groups, approval for risky actions, an action log and undo for file changes.
 
 </td>
 <td width="33%" valign="top">
@@ -113,7 +113,7 @@ uv run memo
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/models.png" alt="The Models page"><p align="center"><b>Models</b>: what suits this computer</p></td>
-<td width="50%"><img src="docs/screenshots/toolbox.png" alt="The Toolbox page"><p align="center"><b>Toolbox</b>: every other tool, by group</p></td>
+<td width="50%"><img src="docs/screenshots/toolbox.png" alt="The Toolbox page"><p align="center"><b>Toolbox</b>: apps, themes, languages and desktop windows</p></td>
 </tr>
 </table>
 
@@ -148,7 +148,7 @@ Typed commands skip the speech model. Simple commands (open a common app or site
 | **Models** | Download, switch and delete models |
 | **History** | Actions, commands, and undo for file changes |
 | **Tasks** | To-do list and scheduled commands |
-| **Toolbox** | All the other tools |
+| **Toolbox** | Apps, themes, languages and desktop windows |
 | **Memory** | What MeMo remembers about you |
 | **Access** | What MeMo may do: without asking, normal, always ask, or off |
 | **Settings** | Appearance, voice, general, AI and files |
@@ -196,139 +196,12 @@ For jobs inside a program or web page, MeMo takes a picture of the screen, click
 
 ## 🧰 Toolbox
 
-61 pages in seven groups. Each has a short "How to use this". **Control centre** lists models, agents and tools, and switches single tools off. Some pages need outside software (an image engine, a connected service, `bubblewrap`) and work only where it is present.
-
-<details>
-<summary>⚡ <b>Productivity</b> · 13 pages</summary>
-<br>
-
 | Page | What it does |
 |---|---|
-| **Clipboard** | What you copied, ready to use again |
-| **Text actions** | Summarize, translate, rewrite and explain text |
 | **App launcher** | Find and start your programs |
-| **Focus mode** | A timer for one task, without distractions |
-| **Workspaces** | Save your open programs and window layout, and bring them back |
-| **Work sessions** | Keep the goal, files and history of each piece of work |
-| **Projects** | Tasks by project, with progress and late work |
-| **Meeting assistant** | Record, transcribe, summarize and collect the tasks |
-| **Translator** | Translate text as you copy it, and speech from recordings |
-| **Notifications** | Sort and sum up what the system tells you |
-| **Smart suggestions** | Shortcuts, tools and fixes that fit what you do; you decide |
-| **Selection toolbar** | Quick actions beside the text you select |
-| **Screen selection** | Mark a part of the screen and ask about it |
-
-</details>
-
-<details>
-<summary>🧠 <b>Knowledge</b> · 8 pages</summary>
-<br>
-
-| Page | What it does |
-|---|---|
-| **Knowledge base** | Search and ask about your PDF, Word and text files |
-| **Search everything** | Programs, documents, files, tasks, notes and history |
-| **Ask the web** | An answer from the internet, with its sources |
-| **Files by meaning** | Describe a file to find it, or summarize one |
-| **Visual reports** | Charts of your activity, resources and your own data |
-| **Knowledge graph** | How the people, projects and subjects in your notes and files connect |
-| **Timeline** | What happened when: notes, projects, documents and commands |
-| **Activity insights** | How you use MeMo, day by day, kept on this computer |
-
-</details>
-
-<details>
-<summary>🤖 <b>Agent</b> · 4 pages</summary>
-<br>
-
-| Page | What it does |
-|---|---|
-| **Mission control** | Running and past tasks, step by step |
-| **Phone companion** | Send commands and text from your phone, and watch the work |
-| **App profiles and models** | Behaviour, model, permissions and shortcuts for each program |
-| **Live voice conversation** | Talk back and forth, and cut in whenever you like |
-
-</details>
-
-<details>
-<summary>🔁 <b>Automation</b> · 7 pages</summary>
-<br>
-
-| Page | What it does |
-|---|---|
-| **Workflows and my commands** | Chain commands, add conditions, and say them in your own words |
-| **Automatic rules** | Run a command when something happens |
-| **Template library** | Ready commands for code, data and writing |
-| **Browser agent** | Open sites, read them, fill forms and press buttons |
-| **Agents team** | Specialists that share one job |
-| **Windows and elements** | See open windows and press their buttons by name |
-| **Plugins** | Add abilities made by others, with their permissions in your hands |
-
-</details>
-
-<details>
-<summary>🎨 <b>Studios</b> · 14 pages</summary>
-<br>
-
-| Page | What it does |
-|---|---|
-| **Document studio** | Make, convert and compare Word, PDF and Markdown files |
-| **Presentation studio** | Slides from text, a file or a subject, as PowerPoint and PDF |
-| **Data analysis** | Question, check and chart CSV, Excel and JSON data |
-| **Spreadsheet assistant** | Formulas, error checks, summaries and charts for Excel |
-| **Media studio** | Transcripts, subtitles, cutting, joining and cleaning audio and video |
-| **File conversion** | Convert images, documents, sound and video, one or a whole folder |
-| **Coding studio** | Understand a project, change its code with a preview, test and undo |
-| **Smart terminal** | Commands from your words, explained before they run |
-| **Git and projects** | Status, differences, branches, commits and remotes of your repositories |
-| **Code sandbox** | Run generated code apart from your files and the network |
-| **API testing** | Send HTTP requests, save collections and run tests |
-| **Database explorer** | Look into SQLite databases, search, chart and back them up |
-| **Image studio** | Make pictures from words and edit them: background, size, objects, batches |
-| **Design assistant** | Posters, banners, covers and social pictures, editable, with your templates |
-
-</details>
-
-<details>
-<summary>🗂️ <b>Files</b> · 1 page</summary>
-<br>
-
-| Page | What it does |
-|---|---|
-| **Archive manager** | Duplicates, large and old files, sorting and ZIP files |
-
-</details>
-
-<details>
-<summary>🛠️ <b>System</b> · 14 pages</summary>
-<br>
-
-| Page | What it does |
-|---|---|
-| **Developer mode** | Tool calls, timings, tokens and technical reports |
-| **Performance** | Memory, processor and graphics use, and what MeMo does about pressure |
-| **Diagnostics and recovery** | Check MeMo's parts, back up and restore |
-| **Error diagnosis** | Explain errors and logs and suggest what to do |
 | **Themes and accessibility** | Styles, effects, contrast, size and keyboard shortcuts |
-| **Control centre** | Models, tools and agents in one place |
-| **Backup centre** | Scheduled and encrypted backups, compared and restored piece by piece |
-| **Software manager** | Installed programs, updates, install and remove, and what starts with the system |
-| **Network intelligence** | Connection, speed, latency and help with network problems |
-| **System cleanup** | Find temporary files and caches and free space safely |
-| **Localization studio** | Translate the window, correct words and add languages |
-| **Quality centre** | Tests, module health, dependencies, speed and accessibility |
-| **Integration hub** | Connect services, keep their tokens safe and see everything that is sent |
-| **Desktop companions** | A floating assistant, a live panel and widgets on your desktop |
-
-</details>
-
-### 📱 Phone companion
-
-Off until you turn it on. It serves HTTPS on the local network (port `8738`); a phone pairs with a one-time code, gets its own revocable token, and can send commands and text and watch the work. It **cannot** approve a risky action.
-
-### 🧩 Plugins
-
-A plugin is a folder with `plugin.json` and `main.py`. It starts switched off, shows the permissions it wants, and every call asks for approval. See the [plugin guide](docs/plugins.md) and the [dice example](examples/plugins/dice).
+| **Languages** | The language of the window and your own translations |
+| **Desktop companions** | The status box, the orb and small widgets that stay on the desktop |
 
 ## 🤖 Models
 
@@ -444,7 +317,7 @@ The window is in English or Persian (**Settings**, window language), and **Local
 > MeMo judges a click by the model's own description of it and cannot verify what is under the pointer. Text on the screen or a web page could try to steer the model. Watch it, or turn Autopilot off, where a wrong click would cost you. Do not run MeMo as administrator.
 
 <details>
-<summary><b>The 46 permission groups on the Access page</b></summary>
+<summary><b>The 22 permission groups on the Access page</b></summary>
 <br>
 
 | Group | Allows |
@@ -468,31 +341,7 @@ The window is in English or Persian (**Settings**, window language), and **Local
 | Notes | Write and read quick notes |
 | Tasks | Read and change the to-do list |
 | Clipboard | Read and write copied text |
-| Documents and search | Search your indexed documents and your computer |
-| Installed programs | Start any installed program |
-| Workflows | Start your saved workflows |
-| Browser agent | Operate web pages in MeMo's own browser |
-| Web search | Send searches to the internet |
-| Agents team | Let specialist agents work together |
-| Projects | Read and change projects |
-| Window elements | Read open windows and press their buttons |
-| Find by meaning | Search inside your files by subject |
-| Plugins | Use the abilities of installed plugins |
-| Reports | Write chart reports |
-| Documents | Write, convert and compare documents and slides |
-| Data and spreadsheets | Analyze data files and edit copies of Excel files |
-| Audio and video | Cut and join recordings, and speak text into files |
-| File conversion and backup | Make converted copies and backups |
-| Coding and Git | Read projects, propose code, run tests, commit and push |
-| Terminal and sandbox | Run command lines, and code in a sandbox |
-| API and databases | Send web requests and read database files |
-| Archives | Look at folder sizes, pack and extract archives |
-| Knowledge graph and timeline | Look up connections and past events |
-| Activity insights | Sum up how MeMo was used |
-| Software | See, install and remove programs |
-| Network and cleanup | Check the connection and measure what takes space |
-| Pictures | Make and change pictures |
-| Connected services | Send text to services you connected |
+| Installed programs | Find and start any installed program |
 | Run programs | Any command, with arguments |
 | Memory | Remember and forget facts |
 
@@ -502,26 +351,14 @@ The window is in English or Persian (**Settings**, window language), and **Local
 |---|---|---|
 | Local model | this computer | a random key for each start |
 | Local API (off by default) | this computer | token, rate limit, web pages refused |
-| Phone companion (off by default) | private network | TLS, one-time pairing code, a token per phone |
 
-In local mode nothing leaves the computer except what you ask for: model downloads, web search and browsing, services you connected, plugins with the network permission and Git push. Details: [security and privacy](docs/SECURITY.md).
+In local mode nothing leaves the computer except what you ask for: model downloads and the pages you open. Details: [security and privacy](docs/SECURITY.md).
 
 ## ⚙️ Settings
 
 Appearance, voice, approvals and the AI are set on the **Settings** page and kept in
 `config/settings.json`. Every key, environment variable and permission is listed in
 [configuration](docs/CONFIGURATION.md).
-
-## 🔌 Local API
-
-Off until you turn it on in **Settings**. Programs on the same computer can then send commands with the token shown there:
-
-```bash
-curl -H "Authorization: Bearer TOKEN" -d '{"text": "open the calculator"}' http://127.0.0.1:8737/command
-curl -H "Authorization: Bearer TOKEN" http://127.0.0.1:8737/status
-```
-
-It accepts 30 requests a minute. Permissions apply, and actions that need approval still wait for you in the window. Keep the token private.
 
 ## 📦 Build
 
@@ -560,9 +397,8 @@ Both install what is missing, run the tests and build into `dist/MeMo`, showing 
 | "The model could not start" | Too little memory: choose a smaller model on **Models**; see `logs/engine.log` |
 | A download fails | Check the connection and free disk space, then try again; it continues where it stopped |
 | It does not hear you | Choose the microphone and sensitivity in **Settings** |
-| A tool says it is switched off | Check **Access**, or **Toolbox → Control centre** |
+| A tool says it is switched off | Check **Access** |
 | The phone cannot connect | Same network, allow port 8738 in the firewall, accept the certificate |
-| Settings or data are damaged | **Toolbox → Diagnostics and recovery**: repair, restore or reset |
 | Anything else | **Diagnostics and recovery → Report**: versions, health and the end of the log, without keys |
 
 ## 🧑‍💻 Developing
@@ -570,7 +406,7 @@ Both install what is missing, run the tests and build into `dist/MeMo`, showing 
 ```text
 memo/
 ├── ai/        model catalogue, downloads, llama.cpp engine, chat client
-├── core/      agent loop, audit, undo, schedules, local API, companion server
+├── core/      agent loop, audit, undo, schedules
 ├── tools/     tools the model can call
 ├── features/  Toolbox pages
 ├── voice/     microphone, speech recognition, wake word
@@ -591,7 +427,7 @@ uv run pytest
 |---|---|
 | 📖 [User guide](docs/USER_GUIDE.md) | 💾 [Installation](docs/INSTALL.md) |
 | ⚙️ [Configuration](docs/CONFIGURATION.md) | 🔌 [API and tools](docs/API.md) |
-| 🧩 [Plugins](docs/plugins.md) | 🏗️ [Architecture](docs/ARCHITECTURE.md) |
+| 🏗️ [Architecture](docs/ARCHITECTURE.md) | |
 | 🧑‍💻 [Developing](docs/DEVELOPING.md) | 🤝 [Contributing](CONTRIBUTING.md) |
 | 🛡️ [Security and privacy](docs/SECURITY.md) | 📊 [State of the features](docs/STATUS.md) |
 | 📝 [Changelog](CHANGELOG.md) | ⚖️ [Third-party licences](docs/LICENSES.md) |

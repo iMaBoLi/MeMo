@@ -7,7 +7,9 @@ from memo.system import overlays, windows
 @pytest.fixture
 def app(monkeypatch):
     monkeypatch.setattr(windows, "fullscreen_active", lambda: False)
-    return Controller()
+    made = Controller()
+    made._prefs["STATUS_BAR"] = "off"  # the status box is a window of its own, on by default
+    return made
 
 
 @pytest.fixture

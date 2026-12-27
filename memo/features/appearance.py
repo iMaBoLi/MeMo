@@ -48,8 +48,7 @@ ACCENTS = {"violet": "#7c6cff", "blue": "#3b82f6", "green": "#10b981", "rose": "
 GLASS = {"off": (0, 100), "low": (6, 85), "medium": (12, 70), "high": (20, 50)}
 # Shortcuts that work anywhere on the desktop: action -> label
 ACTIONS = {"listen": "Turn listening on or off", "stop": "Stop the current work",
-           "orb": "Show or hide the orb", "region": "Select part of the screen",
-           "selection": "Actions for the selected text"}
+           "orb": "Show or hide the orb"}
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
@@ -96,9 +95,6 @@ class Appearance(Feature):
         """What the window applies on top of its own settings; {} changes nothing."""
         saved = self.data().load()["look"]
         found = clean(saved) if saved else {}
-        if self.hub.features["performance"].pressure:
-            found = {**found, "blur": 0, "glow": 0, "background": "none", "solid": 100,
-                     "glass_from": "theme", "effects": 0}
         return found
 
     def preference_chosen(self, name: str) -> None:
@@ -133,11 +129,9 @@ class Appearance(Feature):
             "listen": lambda: controller.listen(not controller.listening),
             "stop": controller.stop,
             "orb": lambda: self.hub.features["desktop"].toggle("orb"),
-            "region": lambda: self.hub.features["region"].capture(),
-            "selection": lambda: self.hub.features["selection"].capture(),
         }
         return {keys: do[name] for name, keys in self.data().load()["keys"].items()
-                if name in do and keys and name != "selection"}
+                if name in do and keys}
 
     def page(self):
         data = self.data().load()

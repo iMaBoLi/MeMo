@@ -13,7 +13,7 @@ from memo.features.base import (
     item,
     items,
 )
-from memo.features.knowledge import normalize
+from memo.features.common import normalize
 from memo.system import installed
 from memo.tools.base import Args, Risk, Tool, obj
 

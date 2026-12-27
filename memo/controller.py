@@ -21,12 +21,10 @@ from memo.assistant import Assistant
 from memo.commands import instant, library, routines
 from memo.core.audit import AuditLog
 from memo.core.commands_log import CommandLog
-from memo.core.local_api import PORT, LocalApi, read_token
 from memo.core.schedules import ScheduleProblem, Schedules
 from memo.core.undo import UndoProblem
 from memo.features import localization
 from memo.features.hub import Hub
-from memo.features.voicechat import ECHO_BOOST, PAUSE
 from memo.settings import config, permissions, preferences, settings_file
 from memo.settings.config import Settings, load_settings
 from memo.system import autostart, clipboard, resources
@@ -97,7 +95,6 @@ class Controller:
         self._done = 0
         self._total = 0
         self._assistant: Assistant | None = None
-        self._api: LocalApi | None = None
         self._llm: LLMClient | None = None
         self._tools: dict = {}
         self._pending_command = ""
@@ -106,7 +103,6 @@ class Controller:
         self._engine: engine.Engine | None = None
         self._revived = float("-inf")  # when the local model was last started again
         self._microphone: Microphone | None = None
-        self._voice = None  # the voice conversation, while it runs
         self._listening = True
         self._timers = threading.Event()  # set to end the reminder thread
         self.visible = True  # whether the window is on screen; it updates less when not
@@ -131,7 +127,6 @@ class Controller:
 
     def open(self) -> None:
         """Start right away when nothing is missing."""
-        self._sync_api()
         settings = load_settings()
         if not missing(settings) and (settings.local or settings.llm_api_key):
             self._begin("loading")
@@ -304,21 +299,9 @@ class Controller:
             except OSError as error:
                 self._emit("error", text=f"Could not change the start-up setting: {error}")
         self._apply_preferences()
-        if name == "LOCAL_API":
-            self._sync_api()
         if name == "MIC_DEVICE" and self._microphone:
             self._microphone.stop()
             self.listen(self._listening)
-
-    def local_api(self) -> dict[str, Any]:
-        """What Settings shows: where other programs reach MeMo, and with which token."""
-        if not self._api:
-            return {"running": False, "port": PORT, "token": ""}
-        return {"running": True, "port": self._api.port, "token": self._api_token()}
-
-    def new_api_token(self) -> None:
-        """Programs using the old token are refused from now on."""
-        self._api_token(new=True)
 
     def poll_language(self) -> str:
         """The language the user speaks."""
@@ -604,7 +587,6 @@ class Controller:
         self.close()
         self._phase, self._error = "setup", ""
         self._prefs = preferences.load()
-        self._sync_api()
 
     def open_commands_file(self) -> None:
         path = load_settings().data_dir / "config" / "commands.json"
@@ -614,13 +596,9 @@ class Controller:
     def close(self) -> None:
         self._timers.set()
         self._hub.close()
-        if self._api:
-            self._api.close()
-            self._api = None
         if self._microphone:
             self._microphone.stop()
             self._microphone = None
-        self._voice = None
         if self._assistant:
             self._assistant.close()
             self._assistant = None
@@ -630,29 +608,6 @@ class Controller:
         self._llm = None
 
     # Internal.
-
-    def _api_token(self, new: bool = False) -> str:
-        return read_token(load_settings().data_dir / "config" / "api_token", new)
-
-    def _api_command(self, text: str) -> bool:
-        if self._phase != "ready" or not self._assistant:
-            return False
-        self._assistant.command(text)
-        return True
-
-    def _sync_api(self) -> None:
-        """Start or stop the local API as the setting says."""
-        wanted = self._prefs["LOCAL_API"] == "on"
-        if wanted and not self._api:
-            try:
-                self._api_token()
-                self._api = LocalApi(self._api_token, self._api_command, lambda: self._phase)
-            except OSError as error:
-                log.warning("Could not start the local API", exc_info=True)
-                self._emit("error", text=f"Could not start the local API: {error}")
-        elif not wanted and self._api:
-            self._api.close()
-            self._api = None
 
     def _fetching(self, model_id: str) -> bool:
         return bool(self._fetch and self._fetch["id"] == model_id)
@@ -780,37 +735,12 @@ class Controller:
             segmenter = self._microphone.segmenter
             segmenter.min_level = preferences.SENSITIVITY[prefs["MIC_SENSITIVITY"]]
             segmenter.silence = preferences.PAUSE_SECONDS[prefs["PAUSE"]]
-        if self._voice:  # in a conversation every sentence counts, and turns are quick
-            if self._assistant:
-                self._assistant.set_names([])
-            if self._microphone:
-                self._microphone.segmenter.silence = min(
-                    PAUSE, preferences.PAUSE_SECONDS[prefs["PAUSE"]])
-
-    def voice_mode(self, conversation) -> None:
-        """Start (or with None end) talking back and forth without the name."""
-        self._voice = conversation
-        if self._assistant:
-            self._assistant.voice_filter = conversation.accept if conversation else None
-            self._assistant.stream_to(
-                conversation.heard_text if conversation else self._show_piece)
-        if self._microphone:
-            self._microphone.on_block = self._heard_block if conversation else None
-            self._microphone.segmenter.boost = 1.0
-        self._apply_preferences()
-
-    def _heard_block(self, segmenter: Segmenter) -> None:
-        if voice := self._voice:
-            segmenter.boost = ECHO_BOOST if voice.speaker.playing else 1.0
-            voice.voice_heard(segmenter.speech)
 
     def _allowed(self, tools: dict) -> dict:
         tools = control.hands_free(tools, self._prefs["AUTOPILOT"] == "on")
         # Before the permissions, so that "Ask every time" on the Access page still asks.
         tools = control.only_critical(tools, self._prefs["NO_ASK"] == "on")
-        allowed = permissions.apply(tools, self._hub.tighten(self._levels))
-        blocked = self._hub.blocked_tools()  # single abilities the user switched off
-        return {name: tool for name, tool in allowed.items() if name not in blocked}
+        return permissions.apply(tools, self._hub.tighten(self._levels))
 
     def _show_piece(self, piece: str) -> None:
         # Straight to the window: nothing else wants every few letters.
@@ -819,7 +749,7 @@ class Controller:
     def _emit(self, kind: str, **data: Any) -> None:
         self._events.append({"kind": kind, **data})
         self._hub.observe(kind, data)
-        if kind == "transcript" and self._hub.features["insights"].recording():
+        if kind == "transcript":
             try:
                 self._commands().add(str(data.get("text", "")))
             except OSError:

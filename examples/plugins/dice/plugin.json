@@ -1,8 +1,0 @@
-{
-  "id": "dice",
-  "version": "1.0.0",
-  "api": 1,
-  "description": "Roll dice",
-  "permissions": [],
-  "tools": [{"name": "roll", "description": "Roll dice. arguments: {\"sides\": 6, \"count\": 1}"}]
-}

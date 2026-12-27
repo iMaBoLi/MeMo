@@ -33,7 +33,6 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "PLAN_FIRST": ("on", ON_OFF),  # the model analyzes a request before acting on it
     "CLOSE_TO_TRAY": ("on", ON_OFF),
     "AUTOSTART": ("off", ON_OFF),
-    "LOCAL_API": ("off", ON_OFF),  # other programs on this computer may send commands
     "IDLE_UNLOAD": ("0", ("0", "5", "15", "60")),  # minutes; used when the model starts
 }
 MAX_TEXT = 200

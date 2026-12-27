@@ -296,68 +296,6 @@ WINDOWS.pill = (view) => {
   return box;
 };
 
-WINDOWS.selection = (view) => {
-  const box = make("section", "", "card widget");
-  const head = make("header");
-  head.append(own("span", view.text), iconPress("close", "Close", () => act("hide")));
-  draggable(head);
-  const tools = make("div", "", "toolbar");
-  tools.append(...view.actions.map(([key, label]) => press(label, async (event) => {
-    event.target.disabled = true;
-    await act("run", key);
-  })));
-  box.append(head, tools);
-  if (view.result) {
-    const body = make("div", "", "body");
-    body.append(own("div", view.result, "answer"));
-    box.append(body, press("Copy", () => act("copy")));
-  }
-  return box;
-};
-
-// The frozen screen; dragging marks the part that is wanted.
-WINDOWS.region = (view) => {
-  const frame = make("div", "", "picker");
-  const picture = make("img");
-  picture.src = view.picture || "";
-  picture.draggable = false;
-  const mark = make("i");
-  mark.hidden = true;
-  const at = (event) => [event.clientX / frame.clientWidth, event.clientY / frame.clientHeight];
-  let from = null;
-  let area = null;
-  frame.onpointerdown = (event) => {
-    from = at(event);
-    frame.setPointerCapture(event.pointerId);
-  };
-  frame.onpointermove = (event) => {
-    if (!from) return;
-    const to = at(event);
-    area = [Math.min(from[0], to[0]), Math.min(from[1], to[1]),
-      Math.max(from[0], to[0]), Math.max(from[1], to[1])];
-    mark.hidden = false;
-    Object.assign(mark.style, { left: `${area[0] * 100}%`, top: `${area[1] * 100}%`,
-      width: `${(area[2] - area[0]) * 100}%`, height: `${(area[3] - area[1]) * 100}%` });
-  };
-  frame.onpointerup = () => {
-    from = null;
-    if (area) act("select", area.join(","));
-  };
-  frame.append(picture, mark, make("p", t("Drag over the part you mean. Esc cancels."), "card hint"));
-  return frame;
-};
-
-WINDOWS.regionask = (view) => {
-  const picture = make("img", "", "crop");
-  picture.src = view.picture || "";
-  const tools = make("div", "", "toolbar");
-  tools.append(...(view.asks || []).map(([key, label]) => press(label, () => act(key))));
-  return widget(titled("Screen selection"), picture, tools,
-    entry("Ask about this part", (value) => act("question", value)),
-    own("div", view.answer || "", "answer"),
-    entry("Name this area to save it", (value) => act("keep", value)));
-};
-
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && api) act("hide");
 });

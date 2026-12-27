@@ -82,9 +82,6 @@ class Hub:
         log.warning("%s.%s failed", feature, where, exc_info=error)
         return detail
 
-    def blocked_tools(self) -> set[str]:
-        return self.features["center"].blocked()
-
     def tick(self) -> None:
         for feature in self.features.values():
             try:
