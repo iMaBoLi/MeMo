@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import re
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -90,6 +91,13 @@ def _shorten(turn: list[Message], limit: int, keep: int = 0) -> None:
         turn[index] = {**turn[index], "content": _cut(content, limit)}
 
 
+# Words that show the request is about what is on the screen right now.
+ABOUT_SCREEN = re.compile(
+    r"\b(?:screen|desktop|click|on my (?:monitor|display)|what do you see|look at (?:this|the)|"
+    r"this (?:page|window|video|picture|image|error|message))\b|صفحه|دسکتاپ|کلیک|مانیتور|ببین",
+    re.IGNORECASE)
+
+
 def _seen(turn: list[Message]) -> bool:
     return any(isinstance(message.get("content"), list) for message in turn)
 
@@ -111,8 +119,11 @@ def _answer_open_calls(turn: list[Message]) -> None:
 
 def _forget_pictures(turn: list[Message]) -> None:
     for index, message in enumerate(turn):
-        if isinstance(message.get("content"), list):
-            turn[index] = {**message, "content": "(an earlier picture of the screen)"}
+        if not isinstance(message.get("content"), list):
+            continue
+        text = str(message["content"][0].get("text", ""))
+        kept = "" if text.startswith("The screen now") else f"{text}\n\n"  # the request stays
+        turn[index] = {**message, "content": f"{kept}(an earlier picture of the screen)"}
 
 
 class Agent:
@@ -181,7 +192,26 @@ class Agent:
         # A turn joins the history only once complete, so a cancelled request never
         # leaves a tool call without its result (providers reject such histories).
         request = await self._prepare(text)
-        return await self._carry_out([{"role": "user", "content": request}])
+        turn = [{"role": "user", "content": request}]
+        if ABOUT_SCREEN.search(text):
+            await self._attach_screen(turn)
+        return await self._carry_out(turn)
+
+    async def _attach_screen(self, turn: list[Message]) -> None:
+        """Send the picture with the request, so the model need not ask for it first."""
+        look = self._allowed(self._tools).get("look_at_screen")
+        if not look or look.risk_for({}) != Risk.LOW:
+            return  # the user wants to be asked first
+        try:
+            url = await asyncio.to_thread(self._capture)
+        except Exception:  # capture raises platform-specific errors
+            log.warning("Could not capture the screen", exc_info=True)
+            return
+        text = f"{turn[0]['content']}\n\nThe screen as it is now{control.screen_label()} is attached."
+        turn[0] = {"role": "user", "content": [
+            {"type": "text", "text": text},
+            {"type": "image_url", "image_url": {"url": url}},
+        ]}
 
     async def _prepare(self, text: str) -> str:
         """The request with the model's detailed rewrite of it as steps to follow."""

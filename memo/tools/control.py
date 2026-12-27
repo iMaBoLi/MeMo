@@ -11,6 +11,8 @@ import io
 import re
 import subprocess
 import sys
+import threading
+import time
 from dataclasses import replace
 from pathlib import Path
 
@@ -22,6 +24,7 @@ from memo.tools.process import current_os
 GRID = 1000
 MAX_SIDE = 1280  # larger pictures only make the model slower
 CORNER = 5  # pixels
+FRESH = 0.12  # seconds: a picture just taken is used again instead of taking another
 SNAP = 0.12  # how far, as part of the screen, a click moves onto the text it names
 # After one of these the model is shown the screen again.
 SEEING = frozenset(
@@ -85,16 +88,44 @@ def pixel(x: int, y: int, monitor: dict[str, int]) -> tuple[int, int]:
     )
 
 
-def capture_url() -> str:
-    """The screen now, shrunk, as a data URL."""
+_grabbers = threading.local()  # one screen reader per thread, opened once
+_last: tuple = (0.0, None, None)  # when, which area, and the picture
+
+
+def grab(fresh: bool = True):
+    """The chosen monitor as a PIL image; with fresh=False, one just taken will do."""
+    global _last
     import mss
     from PIL import Image
 
     area = current_monitor()
-    with mss.MSS() as screen:
+    taken, where, image = _last
+    if not fresh and where == area and time.monotonic() - taken < FRESH:
+        return image
+    screen = getattr(_grabbers, "screen", None)
+    if screen is None:
+        screen = _grabbers.screen = mss.MSS()
+    try:
         shot = screen.grab(area)
-    image = Image.frombytes("RGB", shot.size, shot.rgb)
-    image.thumbnail((MAX_SIDE, MAX_SIDE))
+    except Exception:  # a changed screen setup: open the reader again next time
+        _grabbers.screen = None
+        screen.close()
+        raise
+    # Read the pixels as they are: converting them first costs more than the grab.
+    image = Image.frombuffer("RGB", shot.size, bytes(shot.bgra), "raw", "BGRX", 0, 1)
+    _last = (time.monotonic(), area, image)
+    return image
+
+
+def capture_url() -> str:
+    """The screen now, shrunk, as a data URL."""
+    from PIL import Image
+
+    image = grab(fresh=False)
+    if max(image.size) > MAX_SIDE:
+        ratio = MAX_SIDE / max(image.size)
+        size = (round(image.width * ratio), round(image.height * ratio))
+        image = image.resize(size, Image.Resampling.BILINEAR, reducing_gap=2)
     data = io.BytesIO()
     image.save(data, "JPEG", quality=80)
     return "data:image/jpeg;base64," + base64.b64encode(data.getvalue()).decode()

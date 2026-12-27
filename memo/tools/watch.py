@@ -15,6 +15,9 @@ NOISE = 24  # grey levels; smaller differences are compression and antialiasing
 # The share of changed pixels that counts: a blinking cursor or a clock stays below it.
 CHANGED = 0.004
 SETTLE_INTERVAL = 0.2
+FIRST_LOOK = 0.1  # after an action, before the first sample
+QUICK_INTERVAL = 0.06
+STILL = 2  # samples in a row without a change that count as settled
 SLOWEST_INTERVAL = 1.0
 
 Sample = Callable[[], bytes]
@@ -22,13 +25,9 @@ Sample = Callable[[], bytes]
 
 def grab() -> bytes:
     """The chosen monitor as a tiny grey picture."""
-    import mss
     from PIL import Image
 
-    area = control.current_monitor()
-    with mss.MSS() as screen:
-        shot = screen.grab(area)
-    image = Image.frombytes("RGB", shot.size, shot.rgb)
+    image = control.grab()  # kept, so the picture for the model need not be taken again
     return image.resize(SIZE, Image.Resampling.BILINEAR, reducing_gap=2).convert("L").tobytes()
 
 
@@ -39,17 +38,17 @@ def changed(before: bytes, after: bytes) -> bool:
     return different > len(before) * CHANGED
 
 
-async def settled(sample: Sample = grab, limit: float = 4, interval: float = SETTLE_INTERVAL):
+async def settled(sample: Sample = grab, limit: float = 4, interval: float = QUICK_INTERVAL):
     """Wait until the screen stops moving (or the limit passes) and return how it looks."""
     loop = asyncio.get_running_loop()
     end = loop.time() + limit
-    await asyncio.sleep(interval)  # give the last action a moment to show
+    await asyncio.sleep(min(FIRST_LOOK, limit))  # give the last action a moment to show
     last = await asyncio.to_thread(sample)
-    while loop.time() < end:
+    still = 0
+    while still < STILL and loop.time() < end:
         await asyncio.sleep(interval)
         now = await asyncio.to_thread(sample)
-        if not changed(last, now):
-            return now
+        still = 0 if changed(last, now) else still + 1
         last = now
     return last
 
