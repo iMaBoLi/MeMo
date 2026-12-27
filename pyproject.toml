@@ -1,6 +1,6 @@
 [project]
 name = "memo"
-version = "1.0.1"
+version = "1.1.0"
 description = "Control your computer by talking to it"
 requires-python = ">=3.12"
 dependencies = [

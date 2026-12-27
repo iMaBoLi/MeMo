@@ -77,12 +77,6 @@ def run(argv: list[str], seconds: float = 120, cwd: Path | None = None,
     return done.returncode, (done.stdout + done.stderr).strip()
 
 
-def checked(argv: list[str], seconds: float = 120, cwd: Path | None = None) -> str:
-    code, output = run(argv, seconds, cwd)
-    if code:
-        raise FeatureError(output[-600:] or "It failed.")
-    return output
-
 
 def size(count: float) -> str:
     for unit in ("B", "KB", "MB", "GB"):

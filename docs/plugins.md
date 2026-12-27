@@ -26,6 +26,28 @@ Started once per call with one JSON object on standard input:
 Print one JSON object: `{"result": ..., "notify": "optional message"}`.
 `notify` is shown only with the `notify` permission.
 
+## Writing and trying one
+
+Copy `examples/plugins/dice`, change the `id`, then on **Toolbox**, **Plugins** choose the
+folder, press **Test** (runs a copy without the network) and **Turn on**. To publish, zip the
+folder. The user can revoke each permission separately.
+
+```python
+import json
+import sys
+
+request = json.load(sys.stdin)
+if request.get("test"):
+    print(json.dumps({"result": "ok"}))
+else:
+    print(json.dumps({"result": f"You said {request['args'].get('text', '')}"}))
+```
+
+## Compatibility
+
+A plugin whose `api` differs, or whose `memo` is newer than this MeMo, is listed as
+incompatible with the reason and cannot be used.
+
 ## Limits and safety
 
 - A call ends after 30 seconds; on Linux also 20 CPU seconds and 1 GB of memory.

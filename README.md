@@ -2,7 +2,7 @@
 
 <p align="center">
   <img src="memo/ui/icon.svg" alt="MeMo icon" width="72"><br>
-  <b>Version 1.0.1</b> · Windows 10/11 and Ubuntu 22.04+ · runs on your computer
+  <b>Version 1.1.0</b> · Windows 10/11 and Ubuntu 22.04+ · runs on your computer
 </p>
 
 A personal AI assistant for your computer: call its name, speak Persian, English or another language, and it does the job, using the mouse and keyboard when it has to. Both AI models run on the computer: no account, no usage limits.
@@ -15,6 +15,40 @@ A personal AI assistant for your computer: call its name, speak Persian, English
 <p align="center"><img src="docs/how.svg" alt="A request goes through the speech model, the command model and a safety check" width="880"></p>
 
 Typed commands skip the speech model.
+
+## Toolbox
+
+The **Toolbox** page holds the other tools: documents, data and spreadsheets, slides, pictures, audio and video, coding and Git, databases and web requests, meetings, translation, automation, backups, plugins and an agents team. Each page has a short "How to use this". **Control centre** lists models, agents and tools, and switches single tools off.
+
+- **Live voice conversation**: talk back and forth and cut in while MeMo speaks.
+- **Phone companion** (off until turned on): send commands and text from a phone on the same network. See [docs/SECURITY.md](docs/SECURITY.md).
+
+## Run from the source
+
+With [uv](https://docs.astral.sh/uv/) installed:
+
+```bash
+git clone https://github.com/iMaBoLi/MeMo.git
+cd MeMo
+uv sync
+uv run memo
+```
+
+On Linux the desktop needs `xdotool` and `xclip`; `./build-linux.sh` lists and installs the rest. From the source, settings and data are kept in `portable/` (or the folder in `MEMO_DATA_DIR`).
+
+## If something does not work
+
+| Problem | What to do |
+|---|---|
+| "The model could not start" | Too little memory: choose a smaller model on **Models**; details are in `logs/engine.log` |
+| A download fails | Check the connection and free disk space, then try again; it continues where it stopped |
+| It does not hear you | Choose the microphone and sensitivity in **Settings** |
+| A tool says it is switched off | **Access**, or **Toolbox**, **Control centre** |
+| The phone cannot connect | Same network, the computer's firewall must allow port 8738, accept the certificate |
+| Settings or data are damaged | **Toolbox**, **Diagnostics and recovery**: repair, restore or reset |
+| Anything else | **Diagnostics and recovery**, **Report**: versions, health and the end of the log, without keys |
+
+More: [plugins](docs/plugins.md), [security and privacy](docs/SECURITY.md), [state of the features](docs/STATUS.md), [licences](docs/LICENSES.md), [changes](CHANGELOG.md), [developing](docs/DEVELOPING.md).
 
 ## Screen control
 

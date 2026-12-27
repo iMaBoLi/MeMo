@@ -1,0 +1,30 @@
+# Changelog
+
+Versions follow [semantic versioning](https://semver.org): a new major number when settings,
+data or the plugin API stop being compatible, a new minor number for new features, a new patch
+number for fixes. The number lives in `memo/__init__.py` and `pyproject.toml`; a change of the
+data format also adds a step in `memo/settings/migration.py`.
+
+## 1.1.0 — 2026-12-27
+
+Not tested on Windows, and the newest features were not run end to end (see `docs/STATUS.md`).
+
+### Added
+- A redesigned window: dashboard, sidebar, animations, themes, Persian and right-to-left.
+- The Toolbox: documents, data, spreadsheets, slides, pictures, audio and video, coding, Git,
+  databases, web requests, sandbox, backups, plugins, agents team and more.
+- Live voice conversation, speaker separation in meetings, notification replies with permission.
+- Phone companion over HTTPS on the local network.
+- Control centre: models, agents, and switching off single tools.
+- Revoking a single plugin permission; a how-to on every Toolbox page.
+- Data migration, settings reset, module health check.
+
+### Changed
+- Unencrypted backups no longer contain API keys; the settings file is readable by its owner only.
+- Data files are written atomically; logs are limited in size.
+- The local model is started again if it stops; a download checks free disk space first.
+- A local MeMo no longer looks for the internet by itself.
+
+### Fixed
+- Speech recognition with PyAV 19 (`av` is limited to versions below 19).
+- Mouse and screen control with older `xdotool` versions.

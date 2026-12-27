@@ -30,7 +30,6 @@ from memo.tools.base import ToolError
 from memo.tools.notes import note_tools
 from memo.tools.reminders import Reminders
 
-STATES = ("idle", "listening", "thinking", "working", "waiting", "success", "error")
 # How the assistant on the desktop looks: a glowing orb, or a character with a face.
 LOOKS = ("orb", "robot", "cat", "ghost")
 # What the character says, per personality; the replies themselves are not changed.
