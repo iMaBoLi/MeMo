@@ -57,6 +57,7 @@ from memo.features import (
     textactions,
     timeline,
     translate,
+    voicechat,
     websearch,
     workspaces,
 )
@@ -67,7 +68,7 @@ FEATURES = (clipboard.Clipboard, textactions.TextActions, knowledge.Knowledge, s
             focus.Focus, workspaces.Workspaces, sessions.Sessions,
             browser.Browser, websearch.WebSearch, agents.Agents, projects.Projects,
             appsense.AppSense, smartfiles.SmartFiles, meeting.Meetings, translate.Translate,
-            notices.Notices,
+            notices.Notices, voicechat.VoiceChat,
             plugins.Plugins, performance.Performance, diagnostics.Diagnostics, doctor.Doctor,
             appearance.Appearance, reports.Reports,
             documents.Documents, presentations.Presentations,

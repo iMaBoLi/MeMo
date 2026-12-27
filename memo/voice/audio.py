@@ -24,6 +24,7 @@ class Segmenter:
     def __init__(self, min_level: float = MIN_LEVEL, silence: float = SILENCE_SECONDS) -> None:
         self.min_level = min_level  # quieter sound is never speech
         self.silence = silence  # this long a pause ends a sentence
+        self.boost = 1.0  # raised while MeMo itself is talking
         self.level = 0.0
         self._noise = 0.004
         self.reset()
@@ -33,6 +34,11 @@ class Segmenter:
         self._speech = 0.0
         self._silence = 0.0
         self._shown = 0.0
+
+    @property
+    def speech(self) -> float:
+        """Seconds of speech in the sentence being heard."""
+        return self._speech
 
     def live(self) -> np.ndarray | None:
         """The sentence so far, each time enough new speech has arrived."""
@@ -46,7 +52,7 @@ class Segmenter:
         seconds = len(block) / RATE
         self.level = float(np.sqrt(np.mean(np.square(block))))
         self._blocks.append(block)
-        if self.level > max(self.min_level, self._noise * 3):
+        if self.level > max(self.min_level, self._noise * 3) * self.boost:
             self._speech += seconds
             self._silence = 0.0
         elif self._speech:
@@ -109,6 +115,7 @@ class Microphone:
         self.live = True  # report a sentence while it is still being spoken
         self.segmenter = self._segmenter = segmenter
         self.device = ""  # part of a device name; empty means the system default
+        self.on_block: Callable[[Segmenter], None] | None = None
         self._stream = None
 
     @property
@@ -121,7 +128,10 @@ class Microphone:
         import sounddevice  # loads PortAudio, so only when the microphone is used
 
         def callback(data: np.ndarray, *_: object) -> None:
-            if (sentence := self._segmenter.add(data[:, 0].copy())) is not None:
+            sentence = self._segmenter.add(data[:, 0].copy())
+            if self.on_block:
+                self.on_block(self._segmenter)
+            if sentence is not None:
                 self._on_sentence(to_wav(sentence))
             elif self.live and self._on_partial:
                 if (so_far := self._segmenter.live()) is not None:

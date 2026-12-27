@@ -10,6 +10,7 @@ dependencies = [
     "mss>=10.2.0",
     "pynput>=1.8.2",
     "faster-whisper>=1.2.1",
+    "av>=11,<19",  # 19 dropped an argument faster-whisper still passes
     "sounddevice>=0.5",
     "numpy>=2",
     "pywebview>=5 ; sys_platform != 'linux'",

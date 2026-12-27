@@ -85,7 +85,8 @@ class Speaker:
         self.playing = False
         self._stop = False
 
-    def say(self, text: str, voice: str = "", speed: int = 0) -> None:
+    def say(self, text: str, voice: str = "", speed: int = 0, cancelled=None) -> None:
+        self._stop = False  # a stop() while the speech is being made still counts
         import wave
 
         import numpy as np
@@ -96,7 +97,9 @@ class Speaker:
             with wave.open(str(path), "rb") as file:
                 rate, channels = file.getframerate(), file.getnchannels()
                 data = np.frombuffer(file.readframes(file.getnframes()), dtype=np.int16)
-        self._stop, self.playing = False, True
+        if cancelled and cancelled():
+            return
+        self.playing = True
         try:
             with sounddevice.OutputStream(samplerate=rate, channels=channels,
                                           dtype="int16") as stream:

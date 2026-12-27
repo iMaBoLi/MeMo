@@ -1,6 +1,7 @@
 """Client for any OpenAI-compatible chat completions API, local or remote."""
 
 import asyncio
+import json
 import time
 from typing import Any
 
@@ -37,6 +38,24 @@ def _key_failed(response: httpx.Response) -> bool:
         return True
     # Gemini answers an invalid key with 400 rather than 401.
     return response.status_code == 400 and "API key" in response.text
+
+
+def _merge_call(calls: list[dict[str, Any]], part: dict[str, Any]) -> None:
+    """Put together a tool call that arrives in pieces; unknown fields are kept."""
+    index = part.get("index")
+    if index is None:  # some providers send whole calls, without numbers
+        index = len(calls) if part.get("id") or not calls else len(calls) - 1
+    while len(calls) <= index:
+        calls.append({"type": "function", "function": {"name": "", "arguments": ""}})
+    call = calls[index]
+    for key, value in part.items():
+        if key != "function" and value is not None:
+            call[key] = value
+    for key, value in (part.get("function") or {}).items():
+        if key == "arguments":
+            call["function"][key] += value or ""
+        elif value:
+            call["function"][key] = value
 
 
 class LLMClient:
@@ -77,6 +96,7 @@ class LLMClient:
         tools: list[dict[str, Any]],
         model: str | None = None,
         max_tokens: int = 0,
+        on_text=None,
     ) -> Message:
         """Return the assistant message for the conversation."""
         chosen = model or self.override or self._model
@@ -90,6 +110,8 @@ class LLMClient:
             body["reasoning_effort"] = self._thinking
         started = time.monotonic()
         try:
+            if on_text:
+                return await self._stream(body, on_text, started)
             response = await self._post(body)
             response.raise_for_status()
             found = response.json()
@@ -105,6 +127,46 @@ class LLMClient:
             raise LLMError("Could not reach the AI provider.") from error
         except (ValueError, KeyError, IndexError, TypeError) as error:
             raise LLMError("The AI provider sent an unexpected reply.") from error
+
+    async def _stream(self, body: dict[str, Any], on_text, started: float) -> Message:
+        """The same message as without streaming, with its text passed on as it arrives.
+
+        A provider that refuses to stream is asked again the ordinary way.
+        """
+        headers = {"Authorization": f"Bearer {self._keys[self._key]}"} \
+            if self._keys[self._key] else {}
+        content, calls, usage = [], [], {}
+        async with self._http.stream("POST", "chat/completions", headers=headers,
+                                     json={**body, "stream": True,
+                                           "stream_options": {"include_usage": True}}) as response:
+            if response.status_code == 200:
+                async for line in response.aiter_lines():
+                    if not line.startswith("data:") or line[5:].strip() == "[DONE]":
+                        continue
+                    chunk = json.loads(line[5:])
+                    usage = chunk.get("usage") or usage
+                    for choice in chunk.get("choices") or []:
+                        delta = choice.get("delta") or {}
+                        if piece := delta.get("content"):
+                            content.append(piece)
+                            on_text(piece)
+                        for part in delta.get("tool_calls") or []:
+                            _merge_call(calls, part)
+                for call in calls:
+                    call.pop("index", None)
+                self._count({"usage": usage}, started)
+                message: Message = {"role": "assistant", "content": "".join(content)}
+                if calls:
+                    message["tool_calls"] = calls
+                elif not content:
+                    raise ValueError("an empty stream")
+                return message
+        # Busy, a failed key, or no streaming: the ordinary path handles all of these.
+        response = await self._post(body)
+        response.raise_for_status()
+        found = response.json()
+        self._count(found, started)
+        return found["choices"][0]["message"]
 
     def _count(self, found: dict[str, Any], started: float) -> None:
         used = found.get("usage") or {}

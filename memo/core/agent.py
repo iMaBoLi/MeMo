@@ -91,6 +91,7 @@ class Agent:
         context: Callable[[], str] = lambda: "",
     ) -> None:
         self._observe = observe
+        self.on_text: Callable[[str], None] | None = None  # hears the answer as it is written
         self._context = context
         self._reason = ""  # what the model said before the calls it is making
         self._capture = capture
@@ -166,7 +167,8 @@ class Agent:
         schemas = self._schemas()
 
         for _ in range(MAX_STEPS):
-            reply = await self._llm.complete([system, *history, *turn], schemas)
+            streaming = {"on_text": self.on_text} if self.on_text else {}
+            reply = await self._llm.complete([system, *history, *turn], schemas, **streaming)
             calls = reply.get("tool_calls") or []
             message: Message = {"role": "assistant", "content": reply.get("content") or ""}
             if calls:

@@ -25,6 +25,7 @@ from memo.core.schedules import ScheduleProblem, Schedules
 from memo.core.undo import UndoProblem
 from memo.features import localization
 from memo.features.hub import Hub
+from memo.features.voicechat import ECHO_BOOST, PAUSE
 from memo.settings import config, permissions, preferences, settings_file
 from memo.settings.config import Settings, load_settings
 from memo.system import autostart, resources
@@ -103,6 +104,7 @@ class Controller:
         self._hub = Hub(self)
         self._engine: engine.Engine | None = None
         self._microphone: Microphone | None = None
+        self._voice = None  # the voice conversation, while it runs
         self._listening = True
         self._timers = threading.Event()  # set to end the reminder thread
         self.visible = True  # whether the window is on screen; it updates less when not
@@ -598,6 +600,7 @@ class Controller:
         if self._microphone:
             self._microphone.stop()
             self._microphone = None
+        self._voice = None
         if self._assistant:
             self._assistant.close()
             self._assistant = None
@@ -746,6 +749,28 @@ class Controller:
             segmenter = self._microphone.segmenter
             segmenter.min_level = preferences.SENSITIVITY[prefs["MIC_SENSITIVITY"]]
             segmenter.silence = preferences.PAUSE_SECONDS[prefs["PAUSE"]]
+        if self._voice:  # in a conversation every sentence counts, and turns are quick
+            if self._assistant:
+                self._assistant.set_names([])
+            if self._microphone:
+                self._microphone.segmenter.silence = min(
+                    PAUSE, preferences.PAUSE_SECONDS[prefs["PAUSE"]])
+
+    def voice_mode(self, conversation) -> None:
+        """Start (or with None end) talking back and forth without the name."""
+        self._voice = conversation
+        if self._assistant:
+            self._assistant.voice_filter = conversation.accept if conversation else None
+            self._assistant.stream_to(conversation.heard_text if conversation else None)
+        if self._microphone:
+            self._microphone.on_block = self._heard_block if conversation else None
+            self._microphone.segmenter.boost = 1.0
+        self._apply_preferences()
+
+    def _heard_block(self, segmenter: Segmenter) -> None:
+        if voice := self._voice:
+            segmenter.boost = ECHO_BOOST if voice.speaker.playing else 1.0
+            voice.voice_heard(segmenter.speech)
 
     def _allowed(self, tools: dict) -> dict:
         return permissions.apply(

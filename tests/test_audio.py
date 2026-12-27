@@ -38,3 +38,16 @@ def test_the_sentence_is_offered_while_it_is_spoken():
         if (so_far := segmenter.live()) is not None:
             offered.append(len(so_far))
     assert len(offered) == 2 and offered[1] > offered[0]
+
+
+def test_the_speech_library_can_read_a_recording():
+    import base64
+    import io
+
+    import numpy as np
+    from faster_whisper.audio import decode_audio
+
+    from memo.voice.audio import to_wav
+
+    recording = io.BytesIO(base64.b64decode(to_wav(np.zeros(1600, np.float32))))
+    assert len(decode_audio(recording)) == 1600

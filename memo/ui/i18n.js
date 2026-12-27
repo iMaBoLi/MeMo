@@ -1595,7 +1595,16 @@ const PERSIAN = {
   "Typing is switched off in Access.": "تایپ در بخش دسترسی خاموش است.",
   "That program has no open window. The reply is on the clipboard.": "آن برنامه پنجره بازی ندارد. پاسخ در کلیپ‌بورد است.",
   "Could not bring that program to the front, so nothing was typed.": "آن برنامه جلو نیامد، پس چیزی تایپ نشد.",
-  "Typed. Press Enter there to send it.": "تایپ شد. برای ارسال همان‌جا Enter بزنید."
+  "Typed. Press Enter there to send it.": "تایپ شد. برای ارسال همان‌جا Enter بزنید.",
+  "voice conversation": "گفت‌وگوی صوتی",
+  "Live voice conversation": "مکالمه صوتی زنده",
+  "Talk back and forth, and cut in whenever you like": "رفت‌وبرگشتی حرف بزنید و هر وقت خواستید وسط حرفش بپرید",
+  "No name is needed while this is on. Say «stop conversation» to end it. Headphones give the best results.": "تا وقتی روشن است گفتن اسم لازم نیست. برای پایان بگویید «پایان گفتگو». با هدفون بهترین نتیجه را می‌گیرید.",
+  "Start conversation": "شروع گفت‌وگو",
+  "End conversation": "پایان گفت‌وگو",
+  "Speaking speed (-5 to 5)": "سرعت گفتار (۵- تا ۵)",
+  "Try the voice": "امتحان صدا",
+  "No system voice was found. On Linux, install espeak-ng.": "صدای سیستمی پیدا نشد. در لینوکس espeak-ng را نصب کنید."
 };
 
 let uiLanguage = "en";

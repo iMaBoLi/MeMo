@@ -101,6 +101,8 @@ class Assistant:
     ) -> None:
         self.language = language
         self._names = names or []  # empty: every sentence is a command
+        # Set while a voice conversation runs: it filters what was heard and hears the answer.
+        self.voice_filter: Callable[[str], str] | None = None
         self._awake_until = 0.0
         self.follow_up = FOLLOW_UP_SECONDS
         self.confirm_seconds = CONFIRM_SECONDS
@@ -164,6 +166,10 @@ class Assistant:
 
     def close(self) -> None:
         self._call(self._shut_down)
+
+    def stream_to(self, hear: Callable[[str], None] | None) -> None:
+        """Pass the answer on piece by piece while the model writes it."""
+        self._agent.on_text = hear
 
     def set_names(self, names: list[str]) -> None:
         self._names = names
@@ -321,6 +327,8 @@ class Assistant:
                 text = await self._addressed(
                     (await self._llm.transcribe(text, self.language))[:MAX_TEXT]
                 )
+                if text and self.voice_filter:
+                    text = self.voice_filter(text)
                 if not text:
                     self._emit("idle")
                     return
