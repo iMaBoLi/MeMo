@@ -32,6 +32,9 @@ let confirmId = null;
 let working = false; // a command is being carried out
 let view = "home";
 let shownNeeds = "";
+let setupStep = 1; // of the first run: language, models, microphone
+let testing = false; // the microphone is being tried after the first download
+let heard = false;
 
 function item(list, text, kind = "") {
   const element = document.createElement("li");
@@ -290,8 +293,44 @@ function renderPicks(busy) {
   const wanted = [state.phase, model, speech, language].join();
   if ($("picks").hidden || wanted === picksFor) return;
   picksFor = wanted;
-  languageOptions($("pick-language"));
+  languageOptions($("pick-language"), state.settings.all_languages);
   showPicks();
+}
+
+async function fillMicrophones(about) {
+  const names = (about || (await api.environment()))?.microphones || [];
+  for (const select of [$("microphones"), $("test-microphones")]) {
+    select.replaceChildren(new Option(t("System default"), ""),
+      ...names.map((name) => new Option(name, name)));
+    select.value = state.prefs.MIC_DEVICE;
+  }
+}
+
+// The first run: language, then the models, then a try of the microphone.
+function renderSetup() {
+  const { phase } = state;
+  const ready = phase === "ready";
+  $("setup").hidden = ready && !testing;
+  $("home").hidden = !ready || testing;
+  if ($("setup").hidden) return;
+  const step = ready ? 3 : phase === "setup" ? setupStep : 2;
+  if ($("setup").dataset.step !== String(step)) {
+    $("setup").dataset.step = step;
+    for (const part of $("setup").querySelectorAll(".step")) part.hidden = part.dataset.step !== String(step);
+    [...$("steps").children].forEach((li, index) => li.classList.toggle("active", index + 1 === step));
+    showPreferences();
+    if (step === 3) {
+      heard = false;
+      fillMicrophones();
+    }
+  }
+  $("setup-back").hidden = phase !== "setup";
+  if (step !== 3) return;
+  const level = state.listening ? Math.min(1, state.level * 12) : 0;
+  heard ||= level > 0.15;
+  $("test-level").style.transform = `scaleX(${level.toFixed(2)})`;
+  setText($("test-result"), t(!state.listening ? "The microphone is not available. Check that it is connected."
+    : heard ? "The microphone works." : "Waiting to hear you…"));
 }
 
 function renderFetch() {
@@ -313,14 +352,13 @@ function render() {
   applyLanguage();
   setText($("status"), t(STATUS[phase]));
   $("open-palette").hidden = phase !== "ready";
-  $("setup").hidden = phase === "ready";
-  $("home").hidden = phase !== "ready";
   setText($("error"), t(state.error));
   const busy = phase === "downloading" || phase === "loading";
   $("install").hidden = busy;
   setText($("install"), t(state.needs.length ? "Download and start" : "Start"));
   $("choose").hidden = busy || state.settings.ai !== "local";
   renderPicks(busy || phase === "ready");
+  renderSetup();
   // Rebuilt only on a change, so the list animates in once, not on every update.
   const needs = JSON.stringify(state.needs);
   if (needs !== shownNeeds) {
@@ -337,7 +375,7 @@ function render() {
     $("progress").removeAttribute("value");
     setText($("progress-text"), phase === "loading" ? t("This can take a minute.") : "");
   }
-  state.events.forEach(handle);
+  state.events.splice(0).forEach(handle);
   $("resume").hidden = !state.resumable || working;
   renderImport();
   renderFetch();
@@ -380,8 +418,8 @@ async function applyLanguage() {
   }));
 }
 
-function languageOptions(select) {
-  const { language, languages } = state.settings;
+function languageOptions(select, languages = state.settings.languages) {
+  const { language } = state.settings;
   const names = languages.includes(language) ? languages : [language, ...languages];
   select.replaceChildren(...names.map((name) => new Option(name, name, false, name === language)));
 }
@@ -424,8 +462,7 @@ async function setPreference(name, value) {
 async function fillSettings() {
   const about = await api.environment();
   if (about) {
-    $("microphones").replaceChildren(new Option("System default", ""),
-      ...about.microphones.map((name) => new Option(name, name)));
+    await fillMicrophones(about);
     if (about.monitors.length) {
       $("monitors").replaceChildren(...about.monitors.map((size, index) =>
         new Option(`Monitor ${index + 1} (${size})`, String(index + 1))));
@@ -1174,11 +1211,23 @@ $("use-best").onclick = async () => {
   show("home");
 };
 $("choose").onclick = () => show("models");
+$("setup-next").onclick = () => {
+  setupStep = 2;
+  render();
+};
+$("setup-back").onclick = () => {
+  setupStep = 1;
+  render();
+};
+$("setup-done").onclick = () => {
+  testing = false;
+  render();
+};
 for (const list of [$("pick-llm"), $("pick-stt")]) {
   list.onchange = () => api.choose($("pick-llm").value, $("pick-stt").value);
 }
-$("pick-language").onchange = () =>
-  api.choose($("pick-llm").value, $("pick-stt").value, $("pick-language").value);
+// Only the language: the recommended models follow it.
+$("pick-language").onchange = () => api.choose("", "", $("pick-language").value);
 $("fetch-cancel").onclick = () => api.cancel_fetch();
 $("add-model").onsubmit = async (event) => {
   event.preventDefault();
@@ -1190,7 +1239,10 @@ $("add-model").onsubmit = async (event) => {
   picksFor = "";
   showModels();
 };
-$("install").onclick = () => api.install();
+$("install").onclick = () => {
+  testing = true;
+  api.install();
+};
 $("approve").onclick = () => answer(true);
 $("deny").onclick = () => answer(false);
 $("confirm").oncancel = () => api.answer(confirmId, false);

@@ -555,3 +555,10 @@ button.busy::after { content: ""; display: inline-block; width: 12px; height: 12
 .range-pick input[type="range"] { flex: 1; min-width: 0; padding: 0; border: 0; background: none; box-shadow: none;
   accent-color: var(--accent); width: auto; }
 .range-pick output { min-width: 34px; text-align: end; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+/* The first run */
+.step { display: flex; flex-direction: column; gap: 12px; }
+.step[hidden] { display: none; }
+.steps { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.steps li { flex: 1; border-block-start: 3px solid var(--line); padding-top: 4px; color: var(--muted); }
+.steps li.active { border-color: var(--accent); color: var(--text); }

@@ -65,18 +65,36 @@
       <div id="setup" class="setup" hidden>
         <div class="card">
           <h2>Welcome to MeMo</h2>
-          <p class="muted">A few things are downloaded once. After that everything runs on this computer.</p>
-          <div id="picks">
-            <label>Command model<select id="pick-llm"></select></label>
-            <label>Speech model<select id="pick-stt"></select></label>
+          <ol id="steps" class="steps"><li>Language</li><li>Models</li><li>Microphone</li></ol>
+
+          <div class="step" data-step="1">
+            <label>Window language<select data-pref="UI_LANGUAGE"><option value="fa">فارسی</option><option value="en">English</option></select></label>
             <label>Language you speak<select id="pick-language"></select></label>
+            <button id="setup-next" class="primary wide">Continue</button>
           </div>
-          <ul id="needs"></ul>
-          <p id="error" class="error"></p>
-          <progress id="progress" max="1" value="0" hidden></progress>
-          <p id="progress-text" class="muted"></p>
-          <button id="install" class="primary wide">Download and start</button>
-          <button id="choose" class="wide">Browse all models</button>
+
+          <div class="step" data-step="2">
+            <p class="muted">The recommended models are chosen. They are downloaded once; after that everything runs on this computer.</p>
+            <div id="picks">
+              <label>Command model<select id="pick-llm"></select></label>
+              <label>Speech model<select id="pick-stt"></select></label>
+            </div>
+            <ul id="needs"></ul>
+            <p id="error" class="error"></p>
+            <progress id="progress" max="1" value="0" hidden></progress>
+            <p id="progress-text" class="muted"></p>
+            <button id="install" class="primary wide">Download and start</button>
+            <button id="choose" class="wide">Browse all models</button>
+            <button id="setup-back" class="wide">Back</button>
+          </div>
+
+          <div class="step" data-step="3">
+            <p class="muted">Say something. The bar should move.</p>
+            <label>Microphone<select data-pref="MIC_DEVICE" id="test-microphones"><option value="">System default</option></select></label>
+            <span class="meter"><i id="test-level"></i></span>
+            <p id="test-result" role="status"></p>
+            <button id="setup-done" class="primary wide">Start using MeMo</button>
+          </div>
         </div>
       </div>
 

@@ -2058,7 +2058,13 @@ const PERSIAN = {
   "The model is not ready yet. Wait a moment.": "مدل هنوز آماده نیست. کمی صبر کنید.",
   "The question timed out, so nothing was done. Ask again.": "زمان تأیید تمام شد و کاری انجام نشد. دوباره بخواهید.",
   "The AI provider returned HTTP {0}.": "مدل آنلاین خطای {0} داد. کلید API را در تنظیمات بررسی کنید.",
-  "The AI provider returned HTTP {0}. Every API key has reached its rate limit.": "سقف استفادهٔ همهٔ کلیدهای API پر شده (خطای {0}). کمی صبر کنید یا کلید دیگری اضافه کنید."
+  "The AI provider returned HTTP {0}. Every API key has reached its rate limit.": "سقف استفادهٔ همهٔ کلیدهای API پر شده (خطای {0}). کمی صبر کنید یا کلید دیگری اضافه کنید.",
+  "The recommended models are chosen. They are downloaded once; after that everything runs on this computer.": "مدل‌های پیشنهادی انتخاب شده‌اند. فقط یک بار دانلود می‌شوند و بعد همه چیز روی همین کامپیوتر اجرا می‌شود.",
+  "Say something. The bar should move.": "چیزی بگویید. نوار باید تکان بخورد.",
+  "Start using MeMo": "شروع کار با MeMo",
+  "The microphone is not available. Check that it is connected.": "میکروفون در دسترس نیست. وصل بودنش را بررسی کنید.",
+  "The microphone works.": "میکروفون کار می‌کند.",
+  "Waiting to hear you…": "منتظر شنیدن صدای شما…"
 };
 
 let uiLanguage = "en";

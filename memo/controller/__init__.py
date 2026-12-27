@@ -31,7 +31,7 @@ from memo.tools.memory import Memory
 from memo.tools.notes import note_tools
 from memo.tools.reminders import Reminders
 from memo.tools.screen import screenshot_tool
-from memo.voice import tts
+from memo.voice import languages, tts
 from memo.voice.audio import Microphone, Segmenter, chime, input_devices
 from memo.voice.speech import LocalTranscriber
 from memo.voice.wake import might_call, split_names
@@ -113,6 +113,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
                 "gpu": settings.local_gpu,
                 "language": settings.language,
                 "languages": spoken(settings),
+                "all_languages": [*languages.CODES, languages.AUTOMATIC],
                 "keys": 0 if settings.local else len(split_keys(settings.llm_api_key)),
             },
             "prefs": self._prefs,
