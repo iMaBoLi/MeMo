@@ -18,6 +18,7 @@ data format also adds a step in `memo/settings/migration.py`.
 - A fresh installation logged a failed data migration at its first start.
 - On Linux the log no longer starts with an error about GTK.
 - Two download tests failed since the free disk space check was added.
+- A program stopped on timeout or cancellation is now waited for, so nothing of it is left over.
 - Removed two unused attributes.
 
 ## 1.1.0 — 2026-12-27

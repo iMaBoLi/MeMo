@@ -1,6 +1,7 @@
 """Operating system detection and safe process execution."""
 
 import asyncio
+import contextlib
 import subprocess
 import sys
 
@@ -34,6 +35,9 @@ async def run_process(argv: list[str], seconds: float = 30) -> str:
     finally:
         if process.returncode is None:
             process.kill()
+            # Reap it now, so nothing of it is left over once the loop is gone.
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(process.wait(), 5)
     text = output.decode(errors="replace").strip()[:OUTPUT_LIMIT]
     if process.returncode != 0:
         raise ToolError(f"'{argv[0]}' failed with code {process.returncode}: {text}")
