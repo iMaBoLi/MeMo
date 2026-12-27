@@ -72,9 +72,32 @@ def _uncensored(size: str, revision: str, weights: int, vision: int, ram_gb: int
     )
 
 
+def _holo(size: str, revision: str, weights: int, vision: int, ram_gb: int, note: str) -> Model:
+    """Holo 3.1 by H Company: a Qwen trained to operate a computer from its screen."""
+    name = f"Holo-3.1-{size}"
+    return Model(
+        f"holo-3.1-{size.split('-')[0].lower()}",
+        "llm",
+        f"Holo 3.1 {size.split('-')[0]}",
+        f"mradermacher/{name}-GGUF",
+        revision,
+        ((f"{name}.Q4_K_M.gguf", weights), (f"{name}.mmproj-Q8_0.gguf", vision)),
+        ram_gb,
+        note,
+    )
+
+
 CATALOG = {
     model.id: model
     for model in (
+        _holo("0.8B", "a78bdf3064781ab564fcc7e189bd49765809820b", 672330784, 115924352, 4,
+              "Made for operating a computer; tiny and fastest"),
+        _holo("4B", "72283b3ae666b79a6408dfa69d8b38643dac7fa8", 3066386464, 366895424, 8,
+              "Made for operating a computer; fast and accurate"),
+        _holo("9B", "ce69b76eaf72ddb71d270ee708d1c094b3dac346", 5629110176, 624230368, 16,
+              "Made for operating a computer; most accurate on a graphics card"),
+        _holo("35B-A3B", "987c5cc1ebc6c68b5240e19ee7d4d44cd2c3592c", 21166759296, 614195296, 32,
+              "Made for operating a computer; for powerful computers"),
         _llm("qwen3.5-0.8b", "0.8B", "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
              532517120, 204987232, 4, "Smallest and fastest; often picks the wrong action"),
         _llm("qwen3.5-2b", "2B", "f6d5376be1edb4d416d56da11e5397a961aca8ae",

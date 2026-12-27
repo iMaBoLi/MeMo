@@ -116,14 +116,14 @@ def recommend(hardware: Hardware, language: str = "Persian", disk_gb: float = 10
 
     big_card = hardware.vram_gb >= (15 if apple else 7.5)
     if fits(hardware, 16) and big_card and disk_gb >= 9:
-        llm, why = "qwen3.5-9b", "a large graphics memory runs the most accurate model quickly"
+        llm, why = "holo-3.1-9b", "a large graphics memory runs the most accurate model quickly"
     elif fits(hardware, 8) and (hardware.vram_gb >= 3.5 or hardware.cores >= 8) and disk_gb >= 5:
         processor = "graphics card" if hardware.gpu else "processor"
-        llm, why = "qwen3.5-4b", f"your {processor} can run the balanced model quickly"
-    elif fits(hardware, 6) and disk_gb >= 3:
-        llm, why = "qwen3.5-2b", "a lighter model keeps replies quick on this computer"
+        llm, why = "holo-3.1-4b", f"your {processor} can run the balanced model quickly"
+    elif fits(hardware, 6) and disk_gb >= 5:
+        llm, why = "holo-3.1-4b", "it is the lightest accurate model made for this work"
     else:
-        llm, why = "qwen3.5-0.8b", "memory or disk space is limited, so the smallest model fits"
+        llm, why = "holo-3.1-0.8b", "memory or disk space is limited, so the smallest model fits"
     facts = f"{hardware.ram_gb:g} GB memory, {hardware.cores} cores"
     if hardware.gpu:
         facts += f", {hardware.gpu}"

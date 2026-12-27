@@ -8,6 +8,8 @@ data format also adds a step in `memo/settings/migration.py`.
 ## Unreleased
 
 ### Added
+- Holo 3.1 (0.8B, 4B, 9B, 35B) by H Company: command models trained to operate a computer.
+  They are now the recommended ones.
 - Clicking on written text is exact: MeMo finds the label through Windows UI Automation or
   text recognition and clicks its middle, and a plain click moves onto the element it names.
 - The command model first analyzes a request and rewrites it as steps, then carries them out.
