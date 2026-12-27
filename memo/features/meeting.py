@@ -11,6 +11,9 @@ import wave
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
+
+from memo.ai.download import DownloadError, download
 from memo.features.base import (
     Feature,
     FeatureError,
@@ -23,6 +26,8 @@ from memo.features.base import (
     note,
 )
 from memo.tools.base import ToolError
+from memo.voice import speakers
+from memo.voice.audio import BLOCK, Segmenter, to_wav
 
 RATE = 16000
 CHUNK_SECONDS = 30
@@ -55,6 +60,32 @@ def chunks(path: Path):
                 piece.setframerate(rate)
                 piece.writeframes(frames)
             yield base64.b64encode(buffer.getvalue()).decode()
+
+
+def sentences(path: Path):
+    """(second it starts, samples) for each sentence of a recording, cut at pauses."""
+    with wave.open(str(path), "rb") as source:
+        rate, width, channels = source.getframerate(), source.getsampwidth(), source.getnchannels()
+        if width != 2:
+            raise FeatureError("Telling speakers apart needs a 16-bit WAV recording.")
+        cutter, done = Segmenter(), 0
+        step = max(1, round(BLOCK * rate / RATE))
+        while frames := source.readframes(step):
+            block = np.frombuffer(frames, dtype="<i2").reshape(-1, channels).mean(axis=1) / 32768
+            if rate != RATE:
+                wanted = max(1, round(len(block) * RATE / rate))
+                block = np.interp(np.linspace(0, len(block) - 1, wanted),
+                                  np.arange(len(block)), block)
+            done += len(block)
+            if (found := cutter.add(block.astype(np.float32))) is not None:
+                yield max(0, done - len(found)) / RATE, found
+        # The last sentence may end without a pause.
+        if (found := cutter.add(np.zeros(int(RATE * 2), np.float32))) is not None:
+            yield max(0, done + RATE * 2 - len(found)) / RATE, found
+
+
+def stamp(seconds: float) -> str:
+    return f"{int(seconds) // 60:02}:{int(seconds) % 60:02}"
 
 
 class Recorder:
@@ -96,6 +127,7 @@ class Meetings(Feature):
         super().__init__(hub)
         self.recorder: Recorder | None = None
         self.working = ""  # the meeting being transcribed
+        self.fetching = False  # the speaker model is being downloaded
 
     def data(self):
         return self.store([], "meetings")
@@ -127,13 +159,15 @@ class Meetings(Feature):
         meeting = self._change(meeting_id)
         self.working = meeting_id
         try:
-            parts = []
-            for number, piece in enumerate(chunks(Path(meeting["path"]))):
-                said = await transcribe(piece, language)
-                if said:
-                    at = number * CHUNK_SECONDS
-                    parts.append(f"[{at // 60:02}:{at % 60:02}] {said}")
-                self._change(meeting_id, transcript="\n".join(parts))
+            if embed := self.embedder():
+                parts = await self._by_speaker(meeting, embed, transcribe, language)
+            else:
+                parts = []
+                for number, piece in enumerate(chunks(Path(meeting["path"]))):
+                    said = await transcribe(piece, language)
+                    if said:
+                        parts.append(f"[{stamp(number * CHUNK_SECONDS)}] {said}")
+                    self._change(meeting_id, transcript="\n".join(parts))
             if not parts:
                 self._change(meeting_id, summary="No speech was recognized.")
                 return
@@ -143,6 +177,34 @@ class Meetings(Feature):
             self._change(meeting_id, summary=str(error))
         finally:
             self.working = ""
+
+    def embedder(self):
+        """The speaker model, when the user has downloaded it."""
+        path = speakers.model_path(self.hub.data_dir)
+        return speakers.Embedder(path) if path.is_file() else None
+
+    async def _by_speaker(self, meeting, embed, transcribe, language) -> list[str]:
+        said, prints = [], []
+        for at, samples in sentences(Path(meeting["path"])):
+            if not (words := await transcribe(to_wav(samples), language)):
+                continue
+            said.append((at, words))
+            prints.append(await asyncio.to_thread(embed, samples))
+            self._change(meeting["id"],
+                         transcript="\n".join(f"[{stamp(a)}] {w}" for a, w in said))
+        parts = [f"[{stamp(at)}] Speaker {who}: {words}"
+                 for (at, words), who in zip(said, speakers.cluster(prints), strict=True)]
+        self._change(meeting["id"], transcript="\n".join(parts))
+        return parts
+
+    def _fetch_model(self) -> None:
+        try:
+            download(speakers.MODEL_URL, speakers.model_path(self.hub.data_dir),
+                     lambda count: None, speakers.MODEL_SHA256)
+        except DownloadError as error:
+            self.hub.controller._emit("error", text=str(error))
+        finally:
+            self.fetching = False
 
     def close(self) -> None:
         if self.recorder:
@@ -160,6 +222,17 @@ class Meetings(Feature):
             blocks.append(form("record", "Start recording", field("name", "Name"),
                                field("agreed", "Everyone agreed to be recorded", "check")))
             blocks.append(form("load", "Add", field("path", "Or a WAV recording", "file")))
+        if speakers.model_path(self.hub.data_dir).is_file():
+            blocks.append(note("Speakers are told apart in new transcripts."))
+            blocks.append(form("rename", "Rename speaker",
+                               field("id", "Meeting", "select", "",
+                                     [(m["id"], m["name"]) for m in self.data().load()]),
+                               field("number", "Speaker number"), field("name", "Name")))
+        elif self.fetching:
+            blocks.append(note("Downloading the speaker model…"))
+        else:
+            blocks.append(note("To tell speakers apart, download a small model (26 MB) once."))
+            blocks.append(buttons(button("Download the speaker model", "speakers")))
         rows = []
         for meeting in self.data().load():
             key = meeting["id"]
@@ -206,6 +279,22 @@ class Meetings(Feature):
             self.process(str(args.get("id")), controller._llm.transcribe, self.hub.complete,
                          language), controller._assistant.loop)
         return "Started."
+
+    def act_speakers(self, args):
+        if not self.fetching:
+            self.fetching = True
+            threading.Thread(target=self._fetch_model, daemon=True).start()
+        return "Started."
+
+    def act_rename(self, args):
+        number = str(args.get("number", "")).strip()
+        name = " ".join(str(args.get("name", "")).replace(":", " ").split())[:40]
+        meeting = self._change(str(args.get("id")))
+        old = f"] Speaker {number}: "
+        if not name or old not in meeting["transcript"]:
+            raise FeatureError("There is no such speaker in this meeting.")
+        self._change(meeting["id"], transcript=meeting["transcript"].replace(old, f"] {name}: "))
+        return "Saved."
 
     def act_show(self, args):
         return {"output": self._change(str(args.get("id")))["transcript"]}

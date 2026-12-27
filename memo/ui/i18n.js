@@ -1576,6 +1576,15 @@ const PERSIAN = {
   "Drag over the part you mean. Esc cancels.": "روی بخش موردنظر بکشید. Esc لغو می‌کند.",
   "Ask about this part": "دربارهٔ این بخش بپرسید",
   "Name this area to save it": "برای ذخیره، نامی برای ناحیه بنویسید",
+  "Speakers are told apart in new transcripts.": "در متن‌های جدید گویندگان از هم جدا می‌شوند.",
+  "Rename speaker": "تغییر نام گوینده",
+  "Meeting": "جلسه",
+  "Speaker number": "شماره گوینده",
+  "Downloading the speaker model…": "در حال دانلود مدل تشخیص گوینده…",
+  "To tell speakers apart, download a small model (26 MB) once.": "برای جداکردن گویندگان، یک بار مدل کوچکی (۲۶ مگابایت) دانلود کنید.",
+  "Download the speaker model": "دانلود مدل تشخیص گوینده",
+  "There is no such speaker in this meeting.": "چنین گوینده‌ای در این جلسه نیست.",
+  "Telling speakers apart needs a 16-bit WAV recording.": "برای جداکردن گویندگان فایل WAV شانزده‌بیتی لازم است."
 };
 
 let uiLanguage = "en";
