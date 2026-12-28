@@ -68,6 +68,7 @@ class Assistant:
         self.follow_up = FOLLOW_UP_SECONDS
         self.confirm_seconds = CONFIRM_SECONDS
         self.plan_first = False  # analyze and rewrite a request before acting on it
+        self.min_words = 1  # without the name, shorter speech is taken for noise
         self._llm = llm
         self._tools = tools
         self._audit = audit
@@ -126,6 +127,10 @@ class Assistant:
     def set_limits(self, steps: int, replay_speed: float) -> None:
         """How many actions one task may take, and how fast a recording is played."""
         self._agent.max_steps, self._agent.replay_speed = steps, replay_speed
+
+    def set_planning(self, brief: bool, words: int) -> None:
+        """How requests are rewritten: briefly or in full, and from how many words."""
+        self._agent.plan_brief, self._agent.plan_words = brief, words
 
     def stop(self) -> None:
         self._call(self._stop)
@@ -339,6 +344,8 @@ class Assistant:
                 text = (await self._llm.transcribe(text))[:MAX_TEXT]
                 if not direct:
                     text = await self._addressed(text)
+                    if not self._names and len(text.split()) < self.min_words:
+                        text = ""  # always answering: a lone sound is not a request
                 if text and self.voice_filter:
                     text = self.voice_filter(text)
                 if not text:

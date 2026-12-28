@@ -144,6 +144,11 @@
             <p class="muted">Say my name and ask, or try one of these.</p>
             <div class="suggestions"></div>
           </div>
+          <div id="rewrite-row" class="prompting">
+            <label class="chip-switch" title="The local model writes your request out step by step before acting. More complete, a little slower.">
+              <input id="rewrite" type="checkbox" data-pref="PLAN_FIRST"><i></i><span>Detailed prompts</span></label>
+            <div class="pills" data-choice="PLAN_LEVEL" role="group" aria-label="How detailed"><button type="button" data-value="brief">Quick</button><button type="button" data-value="full">Full</button></div>
+          </div>
           <form id="compose">
             <textarea id="text" dir="auto" rows="1" placeholder="Type a command, or / to browse" autocomplete="off"></textarea>
             <button class="primary icon" title="Send"><svg><use href="#i-send"/></svg></button>
@@ -159,19 +164,14 @@
             </button>
             <h2 id="orb-title" class="orb-title" role="status">Listening</h2>
             <p id="orb-hint" class="muted" dir="auto"></p>
+            <label class="always" title="No need to say the name first">
+              <span><strong>Always answer</strong><small id="always-about">Say the name first</small></span>
+              <input id="always" type="checkbox" class="switch"></label>
             <p id="caption" class="caption" dir="auto" aria-live="polite"></p>
             <div id="task" class="task" role="status" hidden>
               <ol id="task-steps" class="stages"></ol>
             </div>
             <button id="resume" class="small" hidden><svg><use href="#i-play"/></svg><span>Continue the stopped task</span></button>
-          </div>
-
-          <div class="controls card">
-            <label class="always"><span><strong>Always answer</strong><small>No need to say the name first</small></span>
-              <input id="always" type="checkbox" class="switch"></label>
-            <label id="rewrite-row" class="always" title="The local model writes your request out step by step before acting. More complete, a little slower.">
-              <span><strong>Detailed prompts</strong><small>The local model rewrites them first</small></span>
-              <input id="rewrite" type="checkbox" class="switch" data-pref="PLAN_FIRST"></label>
           </div>
 
           <div id="usage" class="usage">
@@ -344,6 +344,7 @@
             <div class="row"><span>Speech to text<small>Fast answers soonest; Accurate takes more time over each sentence</small></span><div class="pills" data-choice="STT_MODE" role="group" aria-label="Speech to text"><button type="button" data-value="fast">Fast</button><button type="button" data-value="balanced">Balanced</button><button type="button" data-value="accurate">Accurate</button></div></div>
             <div class="row"><span>End of sentence<small>How long a pause means you have finished</small></span><div class="pills" data-choice="SPEECH_PAUSE" role="group" aria-label="End of sentence"><button type="button" data-value="0.3">0.3 s</button><button type="button" data-value="0.5">0.5 s</button><button type="button" data-value="0.65">0.65 s</button><button type="button" data-value="1">1 s</button></div></div>
             <label class="row"><span>Words to expect<small>Program names and people, separated by commas</small></span><input data-pref="STT_WORDS" dir="auto" maxlength="200" autocomplete="off" placeholder="Telegram, Photoshop"></label>
+            <div class="row"><span>When always answering, ignore<small>Coughs and single words are not requests</small></span><div class="pills" data-choice="ALWAYS_WORDS" role="group" aria-label="Ignore short speech"><button type="button" data-value="1">Nothing</button><button type="button" data-value="2">1 word</button><button type="button" data-value="3">Under 3 words</button></div></div>
             <label class="row"><span>Read replies aloud<small>With a voice downloaded on first use</small></span><input type="checkbox" class="switch" data-pref="SPEAK"></label>
             <label class="row"><span>Wake sound<small>A short chime when the name is heard</small></span><input type="checkbox" class="switch" data-pref="WAKE_SOUND"></label>
           </div>
@@ -371,6 +372,12 @@
             <label class="row"><span>Free memory when idle<small>The next command then waits for the model. Applies after a restart.</small></span><select data-pref="IDLE_UNLOAD"><option value="0">Never (fastest)</option><option value="5">After 5 minutes</option><option value="15">After 15 minutes</option><option value="60">After 1 hour</option></select></label>
             <button class="primary">Save and restart</button>
           </form>
+          <div class="card group" data-category="ai">
+            <h2><svg><use href="#i-edit"/></svg>Detailed prompts</h2>
+            <label class="row"><span>Rewrite requests first<small>With the local model, before acting</small></span><input type="checkbox" class="switch" data-pref="PLAN_FIRST"></label>
+            <div class="row"><span>How detailed<small>Quick starts the work much sooner</small></span><div class="pills" data-choice="PLAN_LEVEL" role="group" aria-label="How detailed"><button type="button" data-value="brief">Quick</button><button type="button" data-value="full">Full</button></div></div>
+            <div class="row"><span>Rewrite requests of<small>Shorter ones are done at once</small></span><div class="pills" data-choice="PLAN_WORDS" role="group" aria-label="Rewrite from"><button type="button" data-value="2">2 words or more</button><button type="button" data-value="6">6 or more</button><button type="button" data-value="12">12 or more</button></div></div>
+          </div>
           <div class="card group" data-category="ai">
             <h2><svg><use href="#i-tasks"/></svg>Tasks</h2>
             <div class="row"><span>Steps for one task<small>MeMo pauses after this many and waits for «continue»</small></span><div class="pills" data-choice="MAX_STEPS" role="group" aria-label="Steps"><button type="button" data-value="20">20</button><button type="button" data-value="40">40</button><button type="button" data-value="80">80</button><button type="button" data-value="150">150</button></div></div>

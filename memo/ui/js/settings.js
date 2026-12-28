@@ -11,6 +11,7 @@ function applyLook() {
   if (look === shownLook) return;
   shownLook = look;
   applyAppearance(state.prefs);
+  showPreferences(); // the switches on the main page show the saved choices too
   // Only the main window: the panel at the top of the screen has a fixed size.
   document.body.style.setProperty("--zoom", String(Number(state.prefs.UI_SCALE || 100) / 100));
   $("theme-toggle").querySelector("use")

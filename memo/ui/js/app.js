@@ -196,6 +196,7 @@ function renderOrb() {
   orb.set(mode, state.listening ? state.level : 0);
   $("always").checked = !wake;
   $("rewrite").checked = state.prefs.PLAN_FIRST === "on";
+  setText($("always-about"), wake ? "Say the name first" : "Every sentence is taken as a request");
   $("rewrite-row").hidden = state.settings.ai !== "local";
   $("home").dataset.activity = mode;
   setText($("orb-title"), title);

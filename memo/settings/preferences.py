@@ -39,6 +39,9 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "APPROVAL_SECONDS": ("60", ("30", "60", "120", "300")),  # to answer a question
     "IDLE_UNLOAD": ("0", ("0", "5", "15", "60")),  # minutes; used when the model starts
     "PLAN_FIRST": ("on", ON_OFF),  # the model analyzes a request before acting on it
+    "PLAN_LEVEL": ("full", ("brief", "full")),  # how much the rewrite spells out
+    "PLAN_WORDS": ("2", ("2", "6", "12")),  # shorter requests are not rewritten
+    "ALWAYS_WORDS": ("1", ("1", "2", "3")),  # without the name, shorter speech is ignored
     # every risky step, only the critical steps on screen, or only critical actions
     "ASK": ("screen", ("every", "screen", "critical")),
     "CRITICAL_CONFIRM": ("voice", ("voice", "click")),

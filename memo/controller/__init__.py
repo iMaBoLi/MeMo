@@ -347,6 +347,8 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             # Only a local model rewrites requests; an online one would cost a second call.
             local = load_settings().local
             self._assistant.plan_first = local and prefs["PLAN_FIRST"] == "on"
+            self._assistant.set_planning(prefs["PLAN_LEVEL"] == "brief", int(prefs["PLAN_WORDS"]))
+            self._assistant.min_words = int(prefs["ALWAYS_WORDS"])
             self._assistant.voice_approves_critical = prefs["CRITICAL_CONFIRM"] == "voice"
             self._assistant.confirm_seconds = int(prefs["APPROVAL_SECONDS"])
             self._assistant.set_limits(int(prefs["MAX_STEPS"]), float(prefs["REPLAY_SPEED"]))

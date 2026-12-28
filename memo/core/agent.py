@@ -60,6 +60,10 @@ PLAN_PROMPT = (
 )
 PLAN_MIN_WORDS = 2  # a single word such as "mute" is clear as it is
 PLAN_TOKENS = 900
+BRIEF_PROMPT = (  # added for the quick rewrite
+    " Be brief: at most five short steps, one line each, without explaining how to check them."
+)
+BRIEF_TOKENS = 250
 
 # Said (or sent by the Continue button) to take up a task that was interrupted.
 RESUME = {"continue", "resume", "carry on", "go on"}
@@ -147,6 +151,8 @@ class Agent:
     ) -> None:
         self.max_steps = MAX_STEPS
         self.replay_speed = 1.0
+        self.plan_brief = False  # a short rewrite: the answer starts sooner
+        self.plan_words = PLAN_MIN_WORDS
         self._record = record  # hears each finished task, step by step
         self._tape: list[dict[str, Any]] | None = None  # the steps of the task in progress
         self._tape_title = ""
@@ -309,15 +315,18 @@ class Agent:
 
     async def _prepare(self, text: str) -> str:
         """The request with the model's detailed rewrite of it as steps to follow."""
-        if not self._plan() or len(text.split()) < PLAN_MIN_WORDS:
+        if not self._plan() or len(text.split()) < self.plan_words:
             return text
         names = ", ".join(self._allowed(self._tools))
+        prompt = PLAN_PROMPT.format(os=current_os(), tools=names)
+        if self.plan_brief:
+            prompt += BRIEF_PROMPT
         messages = [
-            {"role": "system", "content": PLAN_PROMPT.format(os=current_os(), tools=names)},
+            {"role": "system", "content": prompt},
             {"role": "user", "content": text},
         ]
         try:
-            reply = await self._llm.complete(messages, [], max_tokens=PLAN_TOKENS)
+            reply = await self._llm.complete(messages, [], max_tokens=BRIEF_TOKENS if self.plan_brief else PLAN_TOKENS)
         except LLMError:
             log.warning("Could not analyze the request", exc_info=True)
             return text

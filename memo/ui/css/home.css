@@ -59,14 +59,31 @@
 .orb svg { position: absolute; inset: 0; margin: auto; width: 30px; height: 30px;
   filter: drop-shadow(0 2px 6px #0007); }
 .orb-title { font-size: 18px; font-weight: 700; }
-.controls { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s2); }
 .always { flex: none; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--s3);
   padding: var(--s2) var(--s3); border: 1px solid transparent; border-radius: var(--radius-s);
   background: var(--raised); color: var(--text); text-align: left; cursor: pointer; transition: border-color .25s; }
 .always[hidden] { display: none; }
 .always strong, .always small { display: block; }
 .always small { color: var(--muted); font-size: var(--small); }
-.always:has(:checked) { border-color: var(--accent); }
+.always:has(:checked) { border-color: var(--accent); animation: glow-once .7s var(--ease); }
+.stage .always { align-self: stretch; margin-top: var(--s2); }
+/* The rewrite switch sits with the box the request is written in. */
+.prompting { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); margin-bottom: calc(-1 * var(--s1)); }
+.prompting[hidden] { display: none; }
+.prompting .pills { animation: drawer-in .3s var(--ease); font-size: var(--small); }
+.prompting:has(#rewrite:not(:checked)) .pills { display: none; }
+.chip-switch { display: flex; flex-direction: row; align-items: center; gap: var(--s2); padding: var(--s1) var(--s3);
+  border: 1px solid var(--line); border-radius: 99px; background: var(--raised); color: var(--muted);
+  font-size: var(--small); cursor: pointer; transition: color .25s, border-color .25s, box-shadow .25s; }
+.chip-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chip-switch i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted);
+  transition: background .25s, transform .35s var(--spring); }
+.chip-switch:has(:checked) { border-color: var(--accent); color: var(--text);
+  box-shadow: 0 0 18px -6px var(--accent); }
+.chip-switch:has(:checked) i { background: var(--accent); transform: scale(1.5); }
+.chip-switch:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes glow-once { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+  to { box-shadow: 0 0 0 10px transparent; } }
 .caption { max-width: 100%; min-height: 1.4em; color: var(--accent); overflow-wrap: anywhere; }
 .record { gap: var(--s2); border-color: #ef444466; font-weight: 600; }
 .record[hidden] { display: none; }
