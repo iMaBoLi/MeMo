@@ -140,7 +140,8 @@ function setComposer(text) {
 function grow() {
   const box = $("text");
   box.style.height = "auto";
-  box.style.height = `${Math.min(box.scrollHeight, 160)}px`;
+  // On another page the box has no height to measure; leave it to the browser.
+  if (box.scrollHeight) box.style.height = `${Math.min(box.scrollHeight, 160)}px`;
 }
 
 // A new window size: keep the end of the conversation in sight and refit the box.

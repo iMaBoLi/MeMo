@@ -8,5 +8,6 @@ function applyAppearance(prefs) {
   body.dataset.theme = prefs.THEME === "system" ? (darkSystem.matches ? "dark" : "light")
     : prefs.THEME === "light" ? "light" : "dark";
   body.dataset.accent = prefs.ACCENT || "violet";
+  body.dataset.nav = prefs.SIDE_MENU === "off" ? "off" : "on";
   body.dataset.motion = prefs.ANIMATIONS === "off" ? "off" : "on";
 }

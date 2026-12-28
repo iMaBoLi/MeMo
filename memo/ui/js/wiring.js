@@ -8,6 +8,10 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     $("palette").open ? $("palette").close() : openPalette();
   }
+  if ((event.ctrlKey || event.metaKey) && event.code === "KeyB") {
+    event.preventDefault();
+    toggleMenu();
+  }
 });
 
 
@@ -15,6 +19,7 @@ for (const button of document.querySelectorAll("nav button[data-view]")) {
   button.onclick = () => show(button.dataset.view);
 }
 
+$("nav-toggle").onclick = toggleMenu;
 $("theme-toggle").onclick = () =>
   setPreference("THEME", document.body.dataset.theme === "dark" ? "light" : "dark");
 $("ask-yes").onclick = () => $("ask").close("yes");

@@ -10,6 +10,7 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "ACCENT": ("violet", ("violet", "blue", "green", "rose", "amber", "cyan")),
     "UI_SCALE": ("100", ("90", "100", "110", "125")),  # percent
     "ANIMATIONS": ("on", ON_OFF),
+    "SIDE_MENU": ("on", ON_OFF),  # the left panel: open, or put away
     # Voice
     "MIC_DEVICE": ("", None),  # empty: the system's default microphone
     "MIC_SENSITIVITY": ("normal", ("low", "normal", "high")),

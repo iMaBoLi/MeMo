@@ -15,6 +15,7 @@ function applyLook() {
   document.body.style.setProperty("--zoom", String(Number(state.prefs.UI_SCALE || 100) / 100));
   $("theme-toggle").querySelector("use")
     .setAttribute("href", document.body.dataset.theme === "dark" ? "#i-sun" : "#i-moon");
+  $("nav-toggle").setAttribute("aria-expanded", String(document.body.dataset.nav !== "off"));
 }
 
 function showPreferences() {
@@ -35,6 +36,11 @@ async function setPreference(name, value) {
   applyLook();
   showPreferences();
   await api.set_preference(name, value);
+}
+
+// The left panel, put away to give the page the whole window.
+function toggleMenu() {
+  if (state) setPreference("SIDE_MENU", document.body.dataset.nav === "off" ? "on" : "off");
 }
 
 async function fillSettings() {

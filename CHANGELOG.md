@@ -4,6 +4,7 @@ The version number lives in `memo/__init__.py` and `pyproject.toml`.
 
 ## Unreleased
 
+- The left panel folds away and back with an animation (menu button or Ctrl B), and stays that way.
 - More settings: size of the window, animations, wake sound, stop key, countdown, replay speed,
   recordings kept, steps for one task, time to answer a question, and reset all settings.
 
