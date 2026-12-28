@@ -9,10 +9,9 @@ let recordingKind = "mine"; // "mine": shown or named by the user; "all": every 
 function waits(steps) {
   let last = 0;
   return steps.map((step) => {
-    if (step.at === undefined) return step.pause || 0;
-    const wait = Math.max(0, step.at - last);
-    last = step.at;
-    return wait;
+    const since = step.at === undefined ? 0 : Math.max(0, step.at - last);
+    last = step.at ?? last;
+    return step.pause ?? since;
   });
 }
 
@@ -21,14 +20,34 @@ function length(seconds) {
   return whole < 60 ? `${whole} s` : `${Math.floor(whole / 60)} min ${whole % 60} s`;
 }
 
-function stepList(steps) {
+const openSteps = new Set(); // recordings whose steps stay open after an edit
+
+async function editStep(id, index, pause) {
+  await api.edit_recording_step(id, index, pause);
+  showRecordings();
+}
+
+function stepList(entry) {
   const list = element("ol", "", "recording-steps");
-  const before = waits(steps);
-  list.append(...steps.map((step, index) => {
+  const before = waits(entry.steps);
+  list.append(...entry.steps.map((step, index) => {
     const row = element("li");
     const said = words("bdi", `${readable(step.tool)} ${Object.values(step.args).flat().join(" ")}`);
+    const line = element("div", "", "step-edit");
+    const wait = element("input");
+    wait.type = "number";
+    wait.min = "0";
+    wait.step = "0.1";
+    wait.value = before[index].toFixed(1);
+    wait.setAttribute("aria-label", "Seconds to wait before this step");
+    wait.onchange = () => {
+      if (wait.value !== "") editStep(entry.id, index, Number(wait.value));
+    };
     const held = step.held ? ` · held ${step.held.toFixed(1)} s` : "";
-    row.append(said, element("small", `after ${before[index].toFixed(1)} s${held}`));
+    const drop = tool("trash", "Remove this step", () => editStep(entry.id, index, null));
+    drop.disabled = entry.steps.length < 2;
+    line.append(element("small", "wait"), wait, element("small", `s${held}`), drop);
+    row.append(said, line);
     return row;
   }));
   return list;
@@ -53,7 +72,10 @@ function renameRecording(entry, title) {
 function recordingCard(entry) {
   const card = element("li", "", "recording card");
   const head = element("div", "", "recording-head");
-  const play = tool("play", "Play", () => replay(entry.id));
+  const times = element("select", "", "recording-times");
+  times.title = "How many times to play it";
+  times.append(...[1, 2, 3, 5, 10, 25].map((count) => new Option(`×${count}`, count)));
+  const play = tool("play", "Play", () => replay(entry.id, Number(times.value)));
   play.className = "recording-play primary";
   play.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
   play.disabled = state?.phase !== "ready";
@@ -69,9 +91,11 @@ function recordingCard(entry) {
     showRecordings();
   });
   remove.classList.add("danger");
-  head.append(play, what, rename, remove);
+  head.append(play, what, times, rename, remove);
   const details = element("details");
-  details.append(element("summary", "Steps and timing"), stepList(entry.steps));
+  details.open = openSteps.has(entry.id);
+  details.ontoggle = () => openSteps[details.open ? "add" : "delete"](entry.id);
+  details.append(element("summary", "Steps and timing"), stepList(entry));
   card.append(head, details);
   return card;
 }
@@ -93,9 +117,9 @@ async function showRecordings() {
 }
 
 // MeMo gets out of sight, counts 3, 2, 1 and plays it.
-async function replay(id) {
+async function replay(id, times = 1) {
   show("home");
-  const problem = await api.replay_recording(id);
+  const problem = await api.replay_recording(id, times);
   if (problem) toast(problem, "error");
 }
 

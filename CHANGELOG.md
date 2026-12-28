@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Replays wait exactly as long as you did after each action ends.
+- Before a recorded click, MeMo waits for the screen to look as it did.
+- Play a recording several times; change the wait before a step or remove a step.
+
 ## 1.0.0
 
 The first release under this number.

@@ -51,9 +51,33 @@ class Recordings:
                 one["title"], one["named"] = title.strip()[:200], True
         self._write(entries)
 
+    def edit_step(self, key: str, number: int, pause: float | None) -> None:
+        """Change the wait before a step; pause None takes the step out (never the last one)."""
+        entries = self.all()
+        for one in entries:
+            steps = one["steps"]
+            if one.get("id") != key or not 0 <= number < len(steps):
+                continue
+            _as_pauses(steps)
+            if pause is not None:
+                steps[number]["pause"] = round(min(max(pause, 0.0), 3600.0), 3)
+            elif len(steps) > 1:
+                del steps[number]
+        self._write(entries)
+
     def delete(self, key: str) -> None:
         self._write([one for one in self.all() if one.get("id") != key])
 
     def _write(self, entries: list[dict[str, Any]]) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         atomic.write_text(self._path, json.dumps(entries, ensure_ascii=False))
+
+
+def _as_pauses(steps: list[dict[str, Any]]) -> None:
+    """Older recordings keep only the time of each step: an edit needs the waits."""
+    last = 0.0
+    for step in steps:
+        at = step.pop("at", None)
+        if at is not None:
+            step.setdefault("pause", round(max(0.0, at - last), 3))
+            last = at

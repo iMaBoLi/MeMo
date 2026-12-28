@@ -373,6 +373,13 @@ def _wheel(point: tuple[int, int], notches: int) -> None:
     mouse.scroll(0, -notches)
 
 
+def hover(x: int, y: int) -> None:
+    """Put the pointer on a grid point without pressing anything."""
+    from pynput.mouse import Controller
+
+    Controller().position = pixel(x, y, current_monitor())
+
+
 async def _act(function, *args) -> None:
     try:
         await asyncio.to_thread(function, *args)

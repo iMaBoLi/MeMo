@@ -128,6 +128,10 @@ class Assistant:
         """How many actions one task may take, and how fast a recording is played."""
         self._agent.max_steps, self._agent.replay_speed = steps, replay_speed
 
+    def set_replay_check(self, check: str, patience: float) -> None:
+        """What a replay does when the screen looks different from the recording."""
+        self._agent.replay_check, self._agent.replay_patience = check, patience
+
     def set_planning(self, brief: bool, words: int) -> None:
         """How requests are rewritten: briefly or in full, and from how many words."""
         self._agent.plan_brief, self._agent.plan_words = brief, words

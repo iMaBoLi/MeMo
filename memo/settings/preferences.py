@@ -33,6 +33,8 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "RECORD_KEY": ("f9", ("f8", "f9", "f10")),  # ends a recording
     "COUNTDOWN": ("3", ("0", "3", "5", "10")),  # seconds before it starts
     "REPLAY_SPEED": ("1", ("1", "1.5", "2", "4")),
+    "REPLAY_CHECK": ("continue", ("off", "continue", "stop")),  # a screen that looks different
+    "REPLAY_PATIENCE": ("15", ("5", "15", "60")),  # seconds to wait for it to look as recorded
     "KEEP_RECORDINGS": ("200", ("50", "200", "500", "1000")),  # unnamed ones
     # Models and asking
     "MAX_STEPS": ("40", ("20", "40", "80", "150")),  # actions for one task

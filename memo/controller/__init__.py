@@ -352,6 +352,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             self._assistant.voice_approves_critical = prefs["CRITICAL_CONFIRM"] == "voice"
             self._assistant.confirm_seconds = int(prefs["APPROVAL_SECONDS"])
             self._assistant.set_limits(int(prefs["MAX_STEPS"]), float(prefs["REPLAY_SPEED"]))
+            self._assistant.set_replay_check(prefs["REPLAY_CHECK"], float(prefs["REPLAY_PATIENCE"]))
         if self._transcriber:
             expected = [prefs["WAKE_NAME"] if names else "", prefs["STT_WORDS"].strip()]
             self._transcriber.hotwords = ", ".join(word for word in expected if word) or None

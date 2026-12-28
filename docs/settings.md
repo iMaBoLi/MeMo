@@ -51,6 +51,8 @@ Defaults are in **bold**.
 | Stop key | F8, **F9**, F10 |
 | Countdown | 0, **3**, 5, 10 seconds |
 | Replay speed | **1×**, 1.5×, 2×, 4× |
+| Screen looks different | do not check, **wait then click**, wait then stop |
+| Longest wait for the screen | 5, **15**, 60 seconds |
 | Recordings kept | 50, **200**, 500, 1000 |
 
 ## Keys and system

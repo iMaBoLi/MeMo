@@ -83,14 +83,15 @@ class DataMixin:
         """Finished tasks that can be played again, newest first."""
         return self._recordings().all()
 
-    def replay_recording(self, key: str) -> str:
+    def replay_recording(self, key: str, times: int = 1) -> str:
         """Hide MeMo, count down and play it; return "" or why it cannot."""
         found = self._recordings().get(str(key))
         if not found:
             return "That recording is gone."
         if problem := self._not_now():
             return problem
-        title, steps = str(found["title"]), found["steps"]
+        title = str(found["title"])
+        steps = found["steps"] * min(max(int(times), 1), 100)
         self._behind("replay", lambda: self._assistant.replay(title, steps))
         return ""
 
@@ -126,6 +127,11 @@ class DataMixin:
 
     def rename_recording(self, key: str, title: str) -> None:
         self._recordings().rename(str(key), str(title))
+
+    def edit_recording_step(self, key: str, number: int, pause: float | None = None) -> None:
+        """Change the wait before a step, or take the step out (no pause given)."""
+        self._recordings().edit_step(
+            str(key), int(number), None if pause is None else float(pause))
 
     def delete_recording(self, key: str) -> None:
         self._recordings().delete(str(key))

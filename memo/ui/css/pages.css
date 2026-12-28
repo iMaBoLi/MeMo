@@ -137,4 +137,8 @@
 .recording summary { cursor: pointer; color: var(--muted); font-size: var(--small); }
 .recording-steps { max-height: 40vh; overflow-y: auto; margin: var(--s2) 0 0; }
 .recording-steps li { padding: var(--s1) 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.recording-steps small { display: block; color: var(--muted); }
+.recording-steps small { color: var(--muted); }
+.step-edit { display: flex; align-items: center; gap: var(--s2); }
+.step-edit input { width: 6em; }
+.step-edit button { margin-inline-start: auto; }
+.recording-head .recording-times { flex: none; width: auto; }

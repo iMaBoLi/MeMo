@@ -13,7 +13,15 @@
 
 Only the monitor chosen in Settings is recorded.
 
+Only a tiny grey picture around each click is stored with the recording.
+
 ## Play
+
+- **Exact waits:** each step waits as long after the previous one ended as you did.
+- **Screen check:** before a click, MeMo waits until the place looks as recorded (a slow page,
+  a program still opening). Settings choose how long, and whether to click anyway or stop.
+- **Repeat:** choose ×1 to ×25 beside the play button.
+- **Edit:** under *Steps and timing*, change the wait before a step or remove the step.
 
 - **Exactly:** the same clicks and keys with the same waits, typing rhythm and held buttons.
   The countdown says **Playing the task**. Replay speed is in Settings.

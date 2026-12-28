@@ -12,7 +12,7 @@ from memo.ai.client import LLMClient, LLMError, Message
 from memo.commands import instant
 from memo.core import toolset
 from memo.core.audit import AuditLog, redact
-from memo.tools import control, desktop, watch
+from memo.tools import control, desktop, lookalike, watch
 from memo.tools.base import Args, Risk, Tool, ToolError
 from memo.tools.process import current_os
 
@@ -130,6 +130,15 @@ def _forget_pictures(turn: list[Message]) -> None:
         turn[index] = {**message, "content": f"{kept}(an earlier picture of the screen)"}
 
 
+async def _idle(seconds: float) -> None:
+    """Wait, still noticing the mouse pushed into the corner."""
+    deadline = time.monotonic() + max(0.0, seconds)
+    while (left := deadline - time.monotonic()) > 0:
+        await asyncio.sleep(min(left, 0.2))
+        if left > 0.2:
+            control.check_takeover()
+
+
 class Agent:
     def __init__(
         self,
@@ -151,6 +160,8 @@ class Agent:
     ) -> None:
         self.max_steps = MAX_STEPS
         self.replay_speed = 1.0
+        self.replay_check = "continue"  # off, continue or stop: a screen that looks different
+        self.replay_patience = 15.0  # seconds to wait for it to look as recorded
         self.plan_brief = False  # a short rewrite: the answer starts sooner
         self.plan_words = PLAN_MIN_WORDS
         self._record = record  # hears each finished task, step by step
@@ -242,15 +253,18 @@ class Agent:
         last = None  # when the previous step started, and its time in the recording
         try:
             for number, step in enumerate(steps, 1):
-                at = step.get("at")
-                if at is None:
-                    wait = float(step.get("pause") or 0) / self.replay_speed
-                elif last:  # the same time between two steps as when it was shown
+                at, pause = step.get("at"), step.get("pause")
+                if pause is not None:  # as long after the last action ended as when shown
+                    wait = float(pause) / self.replay_speed
+                elif at is not None and last and at >= last[1]:  # an older recording
                     wait = last[0] + (float(at) - last[1]) / self.replay_speed - time.monotonic()
                 else:
-                    wait = float(at) / self.replay_speed
-                await asyncio.sleep(max(0.0, wait))
+                    wait = float(at or 0) / self.replay_speed
+                await _idle(wait)
                 last = None if at is None else (time.monotonic(), float(at))
+                if not await self._looks_right(step):
+                    return (f"Stopped at step {number} of {len(steps)}: "
+                            "the screen did not look as it did when recorded.")
                 desktop.GAPS.set(tuple(step.get("gaps") or ()))
                 control.HELD.set(float(step.get("held") or 0))
                 control.check_takeover()
@@ -264,6 +278,30 @@ class Agent:
             desktop.GAPS.set(())
             control.HELD.set(0.0)
         return "Replayed."
+
+    async def _looks_right(self, step: dict[str, Any]) -> bool:
+        """Wait for the place to be clicked to look as recorded. False: give up."""
+        look, args = step.get("look"), step.get("args") or {}
+        if not look or self.replay_check == "off" or "x" not in args:
+            return True
+        deadline = time.monotonic() + self.replay_patience
+        moved = False
+        while True:
+            control.check_takeover()
+            try:
+                if not moved:  # as when recorded: the pointer over it
+                    await asyncio.to_thread(control.hover, args["x"], args["y"])
+                    moved = True
+                    await asyncio.sleep(0.05)
+                image = await asyncio.to_thread(control.grab)
+            except Exception:  # capture and pointer errors differ between systems
+                log.warning("Could not check the screen", exc_info=True)
+                return True
+            if lookalike.alike(look, lookalike.take(image, args["x"], args["y"])):
+                return True
+            if time.monotonic() >= deadline:
+                return self.replay_check != "stop"
+            await asyncio.sleep(0.2)
 
     def _keep_step(self, name: str, args: Any, started: float) -> None:
         if self._tape is None or not isinstance(args, dict):

@@ -15,7 +15,7 @@ from collections.abc import Callable
 from typing import Any
 
 from memo.system import winapi
-from memo.tools import control
+from memo.tools import control, lookalike
 from memo.tools.desktop import NAMED_KEYS
 
 log = logging.getLogger(__name__)
@@ -106,7 +106,9 @@ class Recorder:
         if len(self.steps) >= MAX_STEPS:
             return
         now = time.monotonic()
-        self.steps.append({"tool": tool, "args": args,
+        # pause: from the end of the previous action to the start of this one.
+        pause = (at or now) - (self._ended or self._began)
+        self.steps.append({"tool": tool, "args": args, "pause": round(max(0.0, pause), 3),
                            "at": round((at or now) - self._began, 3)})
         self.pictures.append(picture or self._frame)
         self._ended = now
@@ -117,12 +119,13 @@ class Recorder:
             return
         with self._lock:
             if pressed:
-                self._down = (name, int(x), int(y), self._frame, time.monotonic())
+                at = time.monotonic()
+                self._down = (name, int(x), int(y), self._frame, at, self._surroundings(x, y))
                 return
             down, self._down = self._down, None
             if not down or down[0] != name:
                 return
-            _, from_x, from_y, picture, pressed_at = down
+            _, from_x, from_y, picture, pressed_at, look = down
             start, end = self._grid(from_x, from_y), self._grid(int(x), int(y))
             if not start or not end:
                 return
@@ -130,6 +133,7 @@ class Recorder:
                 self._add("drag", {"x": start[0], "y": start[1], "to_x": end[0],
                                    "to_y": end[1], "target": "recorded drag"}, picture, pressed_at)
                 self._hold(time.monotonic() - pressed_at)
+                self._remember(look)
                 return
             last = self.steps[-1] if self.steps else None
             if (last and last["tool"] == "click" and time.monotonic() - self._clicked < DOUBLE
@@ -137,15 +141,32 @@ class Recorder:
                     and abs(last["args"]["x"] - start[0]) <= 5
                     and abs(last["args"]["y"] - start[1]) <= 5):
                 last["args"]["double"] = True
+                self._ended = time.monotonic()
             else:
                 args = {"x": start[0], "y": start[1],
                         "target": control.element_at(*start) or "recorded click"}
                 if name != "left":
                     args["button"] = name
                 self._add("click", args, picture, pressed_at)
+                self._remember(look)
                 if time.monotonic() - pressed_at >= LONG:
                     self._hold(time.monotonic() - pressed_at)
             self._clicked = time.monotonic()
+
+    def _surroundings(self, x, y) -> str:
+        """How the place looks right now, to wait for the same when replaying."""
+        point = self._grid(int(x), int(y))
+        if not point:
+            return ""
+        try:
+            return lookalike.take(control.grab(), *point)
+        except Exception:  # capture raises platform-specific errors
+            log.debug("Could not look at the clicked place", exc_info=True)
+            return ""
+
+    def _remember(self, look: str) -> None:
+        if self.steps and look:
+            self.steps[-1]["look"] = look
 
     def _hold(self, seconds: float) -> None:
         if self.steps:
@@ -228,6 +249,7 @@ class Recorder:
         args = self.steps[-1]["args"]
         args["text"] = args["text"][:-1]
         del self.steps[-1]["gaps"][-1:]
+        self._ended = time.monotonic()
         if not args["text"]:
             self.steps.pop()
             self.pictures.pop()
@@ -264,7 +286,9 @@ def waits(steps: list[dict[str, Any]]) -> list[float]:
     found, last = [], 0.0
     for step in steps:
         at = step.get("at")
-        found.append(max(0.0, at - last) if at is not None else float(step.get("pause") or 0))
+        if (pause := step.get("pause")) is None:
+            pause = max(0.0, at - last) if at is not None else 0.0
+        found.append(float(pause))
         last = at if at is not None else last
     return found
 
