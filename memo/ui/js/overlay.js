@@ -154,7 +154,8 @@ function replay(node, name) {
 
 // 3, 2, 1 before a task is recorded or replayed; 0 ends it.
 let counting = false;
-window.count = (number) => {
+window.count = (number, key) => {
+  if (key) $("count").querySelector("small").textContent = `${key} stops recording`;
   counting = number > 0;
   $("count").hidden = !counting;
   const digit = $("count").querySelector("b");

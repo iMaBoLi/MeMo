@@ -123,6 +123,10 @@ class Assistant:
     def answer(self, request: str, approved: bool) -> None:
         self._call(self._resolve, request, approved)
 
+    def set_limits(self, steps: int, replay_speed: float) -> None:
+        """How many actions one task may take, and how fast a recording is played."""
+        self._agent.max_steps, self._agent.replay_speed = steps, replay_speed
+
     def stop(self) -> None:
         self._call(self._stop)
 

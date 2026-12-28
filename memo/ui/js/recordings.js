@@ -99,7 +99,7 @@ async function replay(id) {
   if (problem) toast(problem, "error");
 }
 
-// Recording a task the user shows. F9, or the same button, ends it.
+// Recording a task the user shows. The stop key, or the same button, ends it.
 let removed = new Set();
 
 function renderDemoButton(steps) {
@@ -107,7 +107,7 @@ function renderDemoButton(steps) {
   $("record").classList.toggle("on", recording);
   $("record-title").textContent = recording ? "Stop recording" : "Record a task";
   $("record").title = recording
-    ? `${steps} steps · F9 stops. Do not type passwords.` : "Show a task once, MeMo repeats it";
+    ? `${steps} steps · ${(state.prefs.RECORD_KEY || "f9").toUpperCase()} stops. Do not type passwords.` : "Show a task once, MeMo repeats it";
 }
 
 function showDemo(steps) {

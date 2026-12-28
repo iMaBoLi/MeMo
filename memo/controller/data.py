@@ -108,7 +108,7 @@ class DataMixin:
         def run() -> None:
             try:
                 self.on_control()
-                self.countdown()
+                self.countdown(int(self._prefs["COUNTDOWN"]), self._prefs["RECORD_KEY"].upper())
                 if self._quiet == purpose:  # not stopped during the countdown
                     then()
             except Exception as error:  # no display, or the desktop does not allow it
@@ -138,7 +138,7 @@ class DataMixin:
         self._shown_demo = None
 
         def begin() -> None:
-            demo = recorder.Recorder(self.stop_demo)
+            demo = recorder.Recorder(self.stop_demo, self._prefs["RECORD_KEY"])
             try:
                 demo.start()
             except Exception:
@@ -303,7 +303,8 @@ class DataMixin:
         return CommandLog(load_settings().data_dir / "logs" / "commands.log")
 
     def _recordings(self) -> Recordings:
-        return Recordings(load_settings().data_dir / "data" / "recordings.json")
+        path = load_settings().data_dir / "data" / "recordings.json"
+        return Recordings(path, int(self._prefs["KEEP_RECORDINGS"]))
 
     def _tasks(self) -> Tasks:
         return Tasks(load_settings().data_dir / "data" / "tasks.json")

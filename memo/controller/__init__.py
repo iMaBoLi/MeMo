@@ -77,7 +77,8 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         self.visible = True  # whether the window is on screen; it updates less when not
         self.on_attention = lambda: None  # set by the window, to come to the front
         self.on_control = lambda: None  # set by the window, to get out of the way
-        self.countdown = lambda: None  # set by the window: hide the panel after 3, 2, 1
+        # Set by the window: hide the panel after counting down (seconds, stop key).
+        self.countdown: Callable[[int, str], None] = lambda seconds, key: None
         self.end_quiet = lambda: None
         self._quiet = ""  # "record" or "replay" while all of MeMo stays out of sight
         self.on_mini = lambda: None  # set by the window, to open or close the small one
@@ -162,6 +163,27 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         if name == "MIC_DEVICE" and self._microphone:
             self._microphone.stop()
             self.listen(self._listening)
+
+    def reset_settings(self) -> str:
+        """Put every preference and permission back; the model and API keys stay."""
+        if self._quiet or self._demo:
+            return "Wait until the recording or replay is finished."
+        dropped = {*preferences.PREFERENCES, "NO_ASK", "AUTOPILOT",
+                   *(permissions.key(group) for group in self._levels)}
+        saved = config.read_saved()
+        config.write({name: value for name, value in saved.items() if name not in dropped})
+        before = self._prefs
+        self._prefs, self._levels = preferences.load(), permissions.load()
+        if before["AUTOSTART"] == "on":
+            try:
+                autostart.set_enabled(False)
+            except OSError:
+                log.warning("Could not change the start-up setting", exc_info=True)
+        self._apply_preferences()
+        if before["MIC_DEVICE"] and self._microphone:
+            self._microphone.stop()
+            self.listen(self._listening)
+        return "Settings are back to their defaults."
 
     def permissions(self) -> list[dict[str, Any]]:
         return [
@@ -327,6 +349,8 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             local = load_settings().local
             self._assistant.plan_first = local and prefs["PLAN_FIRST"] == "on"
             self._assistant.voice_approves_critical = prefs["CRITICAL_CONFIRM"] == "voice"
+            self._assistant.confirm_seconds = int(prefs["APPROVAL_SECONDS"])
+            self._assistant.set_limits(int(prefs["MAX_STEPS"]), float(prefs["REPLAY_SPEED"]))
         if self._transcriber:
             self._transcriber.hotwords = prefs["WAKE_NAME"] if names else None
             self._transcriber.beam_size = BEAM_SIZE
@@ -368,7 +392,7 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
                 self._commands().add(str(data.get("text", "")))
             except OSError:
                 log.warning("Could not save the command", exc_info=True)
-        if kind in ("reminder", "wake"):
+        if kind == "reminder" or (kind == "wake" and self._prefs["WAKE_SOUND"] == "on"):
             try:
                 chime()
             except Exception:  # no speaker is not a reason to fail

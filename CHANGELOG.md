@@ -4,6 +4,9 @@ The version number lives in `memo/__init__.py` and `pyproject.toml`.
 
 ## Unreleased
 
+- More settings: size of the window, animations, wake sound, stop key, countdown, replay speed,
+  recordings kept, steps for one task, time to answer a question, and reset all settings.
+
 - No more white box round the floating panel: its window has no shadow frame and it is always dark.
 - Recorded tasks keep every stop between actions, however long, and how long the mouse was held.
 - The record button is at the top of the main page.

@@ -8,6 +8,8 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     # Look
     "THEME": ("dark", ("dark", "light", "system")),
     "ACCENT": ("violet", ("violet", "blue", "green", "rose", "amber", "cyan")),
+    "UI_SCALE": ("100", ("90", "100", "110", "125")),  # percent
+    "ANIMATIONS": ("on", ON_OFF),
     # Voice
     "MIC_DEVICE": ("", None),  # empty: the system's default microphone
     "MIC_SENSITIVITY": ("normal", ("low", "normal", "high")),
@@ -15,6 +17,7 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "WAKE_NAME": (config.DEFAULT_NAMES, None),
     "FOLLOW_UP": ("15", ("0", "5", "15", "30", "60")),
     "SPEAK": ("off", ON_OFF),  # read replies aloud
+    "WAKE_SOUND": ("on", ON_OFF),  # a chime when the name is heard
     # Desktop
     "FLOATING_PANEL": ("on", ON_OFF),  # the small panel shown while MeMo is not in front
     "MONITOR": ("1", tuple("12345678")),  # which screen MeMo looks at and works on
@@ -22,7 +25,14 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "MINI_KEY": ("ctrl+alt+m", None),  # open or close the floating panel
     "CLOSE_TO_TRAY": ("on", ON_OFF),
     "AUTOSTART": ("off", ON_OFF),
+    # Recording and replaying tasks
+    "RECORD_KEY": ("f9", ("f8", "f9", "f10")),  # ends a recording
+    "COUNTDOWN": ("3", ("0", "3", "5", "10")),  # seconds before it starts
+    "REPLAY_SPEED": ("1", ("1", "1.5", "2", "4")),
+    "KEEP_RECORDINGS": ("200", ("50", "200", "500", "1000")),  # unnamed ones
     # Models and asking
+    "MAX_STEPS": ("40", ("20", "40", "80", "150")),  # actions for one task
+    "APPROVAL_SECONDS": ("60", ("30", "60", "120", "300")),  # to answer a question
     "IDLE_UNLOAD": ("0", ("0", "5", "15", "60")),  # minutes; used when the model starts
     "PLAN_FIRST": ("on", ON_OFF),  # the model analyzes a request before acting on it
     # every risky step, only the critical steps on screen, or only critical actions

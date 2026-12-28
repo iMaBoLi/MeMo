@@ -145,6 +145,8 @@ class Agent:
         planned: Callable[[str], None] = lambda steps: None,  # hears the rewritten request
         record: Callable[[str, list[dict[str, Any]]], None] = lambda title, steps: None,
     ) -> None:
+        self.max_steps = MAX_STEPS
+        self.replay_speed = 1.0
         self._record = record  # hears each finished task, step by step
         self._tape: list[dict[str, Any]] | None = None  # the steps of the task in progress
         self._tape_title = ""
@@ -236,11 +238,11 @@ class Agent:
             for number, step in enumerate(steps, 1):
                 at = step.get("at")
                 if at is None:
-                    wait = float(step.get("pause") or 0)
+                    wait = float(step.get("pause") or 0) / self.replay_speed
                 elif last:  # the same time between two steps as when it was shown
-                    wait = last[0] + float(at) - last[1] - time.monotonic()
+                    wait = last[0] + (float(at) - last[1]) / self.replay_speed - time.monotonic()
                 else:
-                    wait = float(at)
+                    wait = float(at) / self.replay_speed
                 await asyncio.sleep(max(0.0, wait))
                 last = None if at is None else (time.monotonic(), float(at))
                 desktop.GAPS.set(tuple(step.get("gaps") or ()))
@@ -356,7 +358,7 @@ class Agent:
         history = [message for kept in self._turns for message in kept]
         schemas = self._schemas()
 
-        for _ in range(MAX_STEPS):
+        for _ in range(self.max_steps):
             streaming = {"on_text": self.on_text} if self.on_text else {}
             reply = await self._llm.complete([system, *history, *turn], schemas, **streaming)
             calls = reply.get("tool_calls") or []

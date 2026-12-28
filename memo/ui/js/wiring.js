@@ -124,6 +124,11 @@ $("settings-load").onclick = async () => {
   // Give the restart a moment, then show the loaded choices.
   if (result) setTimeout(fillSettings, 600);
 };
+$("settings-reset").onclick = async () => {
+  if (!(await ask(t("Put every setting back to its default?")))) return;
+  $("settings-result").textContent = t(await api.reset_settings());
+  setTimeout(fillSettings, 600);
+};
 $("open-commands").onclick = () => api.open_commands_file();
 $("open-data").onclick = () => api.open_data_folder();
 darkSystem.onchange = () => {

@@ -11,6 +11,8 @@ function applyLook() {
   if (look === shownLook) return;
   shownLook = look;
   applyAppearance(state.prefs);
+  // Only the main window: the panel at the top of the screen has a fixed size.
+  document.body.style.setProperty("--zoom", String(Number(state.prefs.UI_SCALE || 100) / 100));
   $("theme-toggle").querySelector("use")
     .setAttribute("href", document.body.dataset.theme === "dark" ? "#i-sun" : "#i-moon");
 }

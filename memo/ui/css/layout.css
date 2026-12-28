@@ -1,6 +1,6 @@
 /* The frame of the window: side menu, header, pages and the activity dock. */
 
-body { height: 100vh; display: flex; overflow: hidden; background: var(--bg); }
+body { zoom: var(--zoom, 1); height: calc(100vh / var(--zoom, 1)); display: flex; overflow: hidden; background: var(--bg); }
 /* A slow light behind everything. */
 body::before { content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none;
   background:

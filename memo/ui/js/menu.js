@@ -20,8 +20,9 @@ document.addEventListener("contextmenu", (event) => {
   (menuTarget.closest?.("dialog[open]") || document.body).append($("menu"));
   $("menu").hidden = false;
   const box = $("menu").getBoundingClientRect();
-  $("menu").style.left = `${Math.min(event.clientX, innerWidth - box.width - 8)}px`;
-  $("menu").style.top = `${Math.min(event.clientY, innerHeight - box.height - 8)}px`;
+  const zoom = Number(document.body.style.getPropertyValue("--zoom")) || 1;
+  $("menu").style.left = `${Math.min(event.clientX, innerWidth - box.width - 8) / zoom}px`;
+  $("menu").style.top = `${Math.min(event.clientY, innerHeight - box.height - 8) / zoom}px`;
 });
 
 function replaceSelection(text) {

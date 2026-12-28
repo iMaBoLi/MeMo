@@ -70,6 +70,8 @@ dialog[open] { animation: pop .25s var(--ease); }
 @keyframes drift { to { transform: translate(4%, 3%) scale(1.06); } }
 
 body.hidden-window *, body.hidden-window *::before { animation-play-state: paused !important; }
+body[data-motion="off"] *, body[data-motion="off"] *::before, body[data-motion="off"] *::after {
+  animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

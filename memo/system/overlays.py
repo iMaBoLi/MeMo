@@ -205,8 +205,8 @@ class Overlays:
         """Whether the panel takes over when the window is out of sight."""
         return self.box is not None and not self._dismissed and not self._quiet
 
-    def countdown(self) -> None:
-        """Show 3, 2, 1 at the top of the screen, then stay out of sight."""
+    def countdown(self, seconds: int = 3, stop_key: str = "F9") -> None:
+        """Count down at the top of the screen, then stay out of sight."""
         with self._lock:
             self._quiet, self._tries = True, 0
             if self._stop.is_set() or (not self.box and not self._create()):
@@ -217,10 +217,10 @@ class Overlays:
                 box._open = box._pinned = False
                 box._counting = True
                 self._show(True)
-        for number in (3, 2, 1):
+        for number in range(seconds, 0, -1):
             if box:
                 try:
-                    box._window.evaluate_js(f"window.count && window.count({number})")
+                    box._window.evaluate_js(f"window.count && window.count({number}, {stop_key!r})")
                 except Exception:  # only the number is lost
                     log.debug("Could not show the countdown", exc_info=True)
             time.sleep(1)

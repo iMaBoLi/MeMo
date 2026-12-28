@@ -12,8 +12,8 @@ KEPT = 200  # the unnamed ones; a task given a name stays until it is deleted
 
 
 class Recordings:
-    def __init__(self, path: Path) -> None:
-        self._path = path
+    def __init__(self, path: Path, keep: int = KEPT) -> None:
+        self._path, self._keep = path, keep
 
     def all(self) -> list[dict[str, Any]]:
         """Newest first."""
@@ -39,7 +39,7 @@ class Recordings:
         kept, unnamed = [], 0
         for one in [entry, *self.all()]:
             unnamed += not one.get("named")
-            if one.get("named") or unnamed <= KEPT:
+            if one.get("named") or unnamed <= self._keep:
                 kept.append(one)
         self._write(kept)
         return entry["id"]

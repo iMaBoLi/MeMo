@@ -2,7 +2,7 @@
 
 The screen is watched like a video while recording, so every step has the picture
 the user was looking at when doing it. Only the monitor chosen in Settings is
-recorded. F9 ends the recording.
+recorded. The stop key (F9 unless changed in Settings) ends the recording.
 """
 
 import base64
@@ -37,7 +37,8 @@ _MODIFIERS = {
 
 
 class Recorder:
-    def __init__(self, finished: Callable[[], None]) -> None:
+    def __init__(self, finished: Callable[[], None], stop_key: str = STOP_KEY) -> None:
+        self._stop_key = stop_key
         self._finished = finished  # called when the user presses the stop key
         self._lock = threading.Lock()
         self._over = threading.Event()
@@ -167,7 +168,7 @@ class Recorder:
 
     def _on_press(self, key) -> None:
         name = getattr(key, "name", "")
-        if name == STOP_KEY:
+        if name == self._stop_key:
             if not self._over.is_set():
                 self._over.set()
                 # Not from here: stopping waits for this very listener.
