@@ -35,6 +35,7 @@ from memo.tools.screen import screenshot_tool
 from memo.voice import tts
 from memo.voice.audio import Microphone, Segmenter, chime, input_devices
 from memo.voice.speech import LocalTranscriber
+from memo.voice.tinyasr import TinyAsrTranscriber
 from memo.voice.wake import might_call, split_names
 
 __all__ = ["Controller", "missing", "wanted_models"]
@@ -480,7 +481,10 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
                 used=settings.data_dir / "data" / "vision_used",
             )
             path = str(speech.folder(settings.data_dir))
-            transcriber = LocalTranscriber(path, settings.stt_device, language=speech.language)
+            if speech.pack:
+                transcriber = TinyAsrTranscriber(path, speech.pack, speech.language)
+            else:
+                transcriber = LocalTranscriber(path, settings.stt_device, language=speech.language)
             if self._listening:  # with the microphone off it is loaded at first use
                 self.startup.enter("speech", speech.title, expected=8)
                 transcriber.load()  # while the engine loads its model
@@ -564,7 +568,8 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         self._gate = None
         tiny = CATALOG["whisper-tiny"]
         # It only hears English, so it cannot listen first for another language.
-        english = CATALOG[settings.stt_model].language == "en"
+        chosen = CATALOG[settings.stt_model]
+        english = chosen.language == "en" and not chosen.pack  # TinyASR is quick enough alone
         if not (settings.local and english) or settings.stt_model == tiny.id or tiny.missing(settings.data_dir):
             return None
         self._gate = LocalTranscriber(str(tiny.folder(settings.data_dir)), "cpu")

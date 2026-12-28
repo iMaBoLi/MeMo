@@ -112,7 +112,9 @@ class ModelsMixin:
         settings = load_settings()
         model = CATALOG.get(str(model_id))
         in_use = [m.id for m in wanted_models(settings)] if self._phase != "setup" else []
-        if not model or model.id in in_use or self._fetching(model.id) or self._import:
+        shared = model and model.folder(settings.data_dir) in [
+            CATALOG[key].folder(settings.data_dir) for key in in_use]
+        if not model or shared or self._fetching(model.id) or self._import:
             return
         shutil.rmtree(model.folder(settings.data_dir), ignore_errors=True)
         if model.custom:

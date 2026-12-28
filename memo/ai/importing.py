@@ -62,7 +62,7 @@ def find(paths: Iterable[Path], data_dir: Path, wanted: Iterable[str] = ()) -> l
         matches = {}
         for name, size in missing:
             same_size = [path for path, length in candidates if length == size]
-            same_name = [path for path in same_size if path.name == name]
+            same_name = [path for path in same_size if path.name == Path(name).name]
             if same_name or (same_size and size > LARGE):
                 matches[name] = (same_name or same_size)[0]
         # Small files are shared between models: the main file decides which one it is.
@@ -152,6 +152,7 @@ def install(found: Found, data_dir: Path, progress: Callable[[int], None]) -> No
         folder.mkdir(parents=True, exist_ok=True)
         for source, name in found.files:
             partial = folder / f"{name}.partial"
+            partial.parent.mkdir(parents=True, exist_ok=True)
             partial.unlink(missing_ok=True)
             try:
                 os.link(source, partial)  # same disk: instant and takes no extra space

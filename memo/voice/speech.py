@@ -150,6 +150,9 @@ class LocalTranscriber:
             hotwords=self.hotwords,
         )
         text = " ".join(segment.text.strip() for segment in segments).strip()
+        return self._spelled(text)
+
+    def _spelled(self, text: str) -> str:
         # Persian models sometimes write the Arabic forms of two letters.
         return text.translate(_PERSIAN_LETTERS) if self.language == "fa" else text
 

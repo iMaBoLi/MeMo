@@ -59,6 +59,9 @@ def options() -> list[str]:
         extra = ["--collect-all=_sounddevice_data", "--hidden-import=pystray._win32"]
         extra.append(f"--icon={HERE / 'memo' / 'ui' / 'icon.ico'}")
         extra += [f"--add-binary={dll}{os.pathsep}." for dll in cpp_runtime()]
+    library = "tinyasr.dll" if sys.platform == "win32" else "libtinyasr.so"
+    extra += [f"--add-binary={HERE / 'memo' / 'voice' / 'bin' / library}{os.pathsep}memo/voice/bin"]
+    extra += [f"--add-data=memo/voice/bin/LICENSE.tinyasr{os.pathsep}memo/voice/bin"]
     extra += [f"--exclude-module={name}" for name in UNUSED]
     return [*OPTIONS, *extra, f"--distpath={STAGE}", f"--paths={HERE}", "scripts/memo_app.py"]
 

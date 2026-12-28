@@ -3,6 +3,8 @@
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from memo.ai import tinyasr_models as tinyasr
+
 HUB = "https://huggingface.co"
 
 
@@ -27,7 +29,16 @@ class Model:
     def custom(self) -> bool:
         return self.id.startswith("custom:")
 
+    @property
+    def pack(self) -> str:
+        """The TinyASR language group; "" for every other model."""
+        if not self.id.startswith(tinyasr.PREFIX):
+            return ""
+        return self.files[0][0].removeprefix("models/").removesuffix(".tzf.gz")
+
     def folder(self, data_dir: Path) -> Path:
+        if self.pack:  # the languages of a group share its files; groups stay apart
+            return data_dir / "models" / f"{tinyasr.PREFIX}{self.pack}"
         # The user's own models keep the owner's name, so they never collide.
         if self.custom:  # from the id, so that adding one repository twice stays apart
             name = self.id.removeprefix("custom:").replace("/", "--").replace("#", "--")
@@ -552,4 +563,9 @@ CATALOG = {
     for key, model in CATALOG.items()
 }
 CATALOG.update({model.id: model for model in MORE})
+CATALOG.update({
+    key: Model(key, "stt", title, tinyasr.REPO, tinyasr.REVISION, files, 4,
+               "Very small and very fast on the processor", "TinyASR", language)
+    for key, title, _, files, language in tinyasr.entries()
+})
 BUILT_IN = frozenset(CATALOG)

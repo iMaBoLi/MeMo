@@ -54,5 +54,7 @@ Do something once and MeMo can [play it again](docs/recording.md), exactly or wi
 
 ## Licences
 
+TinyASR (the library in `memo/voice/bin` and its models) is under the GPL-3.0-or-later.
+
 MeMo has no licence file yet. The fonts Google Sans and Vazirmatn are under the SIL Open Font
 License (copies in `memo/ui/fonts`).

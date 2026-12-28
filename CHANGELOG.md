@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- TinyASR speech models: small and fast on the processor, for 75 languages.
 - Replays wait exactly as long as you did after each action ends.
 - Before a recorded click, MeMo waits for the screen to look as it did.
 - Play a recording several times; change the wait before a step or remove a step.
