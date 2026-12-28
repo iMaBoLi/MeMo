@@ -116,15 +116,29 @@
 .chat > * { width: min(100%, 820px); align-self: center; }
 .chat-head { display: flex; align-items: center; gap: var(--s2); }
 .chat-head h2 { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-/* The saved chats slide over the conversation from its side. */
-.chat > .chats { position: absolute; z-index: 5; left: var(--s3); top: 62px; bottom: var(--s3);
-  width: min(290px, calc(100% - 24px)); display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3);
-  border: 1px solid var(--line); border-radius: 20px; background: var(--solid); box-shadow: var(--shadow);
-  animation: drawer-in .35s var(--ease); }
+/* The saved chats: a drawer that slides in from the side, under the chat's header.
+   align-self: stretch keeps it from floating in the middle of the conversation. */
+.chat { overflow: hidden; }
+.chat > .chats { position: absolute; z-index: 5; left: 0; top: 62px; bottom: 0; align-self: stretch;
+  width: min(300px, 86%); display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3);
+  border: 1px solid var(--line); border-left: 0; border-radius: 0 22px 22px 0; background: var(--solid);
+  box-shadow: 0 0 0 100vmax #0006, var(--shadow);
+  transition: transform .42s var(--ease), box-shadow .42s, visibility .42s; }
+/* Closed it stays in the page, out of sight, so that leaving is animated too. */
+.chat > .chats[hidden] { display: flex !important; visibility: hidden; transform: translateX(-105%);
+  box-shadow: 0 0 0 100vmax #0000, 0 0 0 #0000; }
+.chats:not([hidden]) > input { animation: chat-row .45s .08s var(--ease) backwards; }
+.bars { display: inline-flex; flex-direction: column; justify-content: center; gap: 3px; width: 14px; height: 14px; }
+.bars i { height: 2px; border-radius: 2px; background: currentColor;
+  transition: transform .35s var(--spring), opacity .2s; }
+[aria-expanded="true"] > .bars i:nth-child(1) { transform: translateY(5px) rotate(45deg); }
+[aria-expanded="true"] > .bars i:nth-child(2) { opacity: 0; transform: scaleX(0); }
+[aria-expanded="true"] > .bars i:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
 #chat-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto;
   display: flex; flex-direction: column; gap: var(--s1); }
 #chat-list li { display: flex; align-items: center; gap: var(--s1); flex: none; padding: var(--s1);
-  border: 1px solid transparent; border-radius: var(--radius-s); animation: drawer-in .3s var(--ease) both; }
+  border: 1px solid transparent; border-radius: var(--radius-s);
+  animation: chat-row .4s var(--ease) backwards; animation-delay: calc(min(var(--row, 0), 10) * 35ms + .1s); }
 #chat-list li:hover { background: var(--raised); }
 #chat-list li.current { border-color: var(--accent); background: var(--raised); }
 #chat-list li.none { justify-content: center; padding: var(--s4); }
@@ -135,6 +149,7 @@
 #chat-list .icon { flex: none; border: 0; background: none; opacity: 0; }
 #chat-list li:hover .icon, #chat-list li:focus-within .icon { opacity: .8; }
 #chat-list .icon svg { width: 15px; height: 15px; }
+@keyframes chat-row { from { opacity: 0; transform: translateX(-28px); } }
 @keyframes drawer-in { from { opacity: 0; transform: translateX(-24px); } }
 #log { list-style: none; margin: 0; padding: 0 var(--s1) 0 0; flex: 1; min-height: 0; overflow-y: auto;
   display: flex; flex-direction: column; gap: var(--s3); }
@@ -164,34 +179,19 @@
   box-shadow: 0 14px 30px -20px #000a; }
 #log li.reply::before { color: var(--accent); font-weight: 700; }
 #log li.reply .body { position: relative; }
-#log li.reply .body::before, #log li.action.running::before { content: ""; position: absolute; }
+#log li.reply .body::before { content: ""; position: absolute; }
 #log li.reply .body::before { left: calc(-1 * var(--s3)); top: 2px; bottom: 2px; width: 3px; border-radius: 3px;
   background: linear-gradient(var(--accent), var(--accent-2)); animation: grow-down .6s var(--ease) both;
   transform-origin: top; }
-#log li.action { overflow: hidden; min-width: min(280px, 85%); color: var(--muted); font-size: var(--small);
+#log li.action { color: var(--muted); font-size: var(--small);
   border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
 #log li.action > div:empty { display: none; }
-#log li.action .step { color: var(--text); }
-#log li.action .step::before { content: "\2022"; display: inline-block; width: 1.4em; color: var(--accent); }
-#log li.action.running { border-color: var(--accent);
-  box-shadow: 0 0 22px -8px var(--accent); }
-/* A light running along the top of the card while the work goes on. */
-#log li.action.running::before { left: 0; top: 0; width: 45%; height: 2px;
-  background: linear-gradient(90deg, transparent, var(--accent-2), var(--accent), transparent);
-  animation: sweep 1.3s ease-in-out infinite; }
-#log li.action.running .step::before { content: ""; width: .7em; height: .7em; margin-inline-end: .7em;
-  border: 2px solid var(--accent); border-top-color: transparent; border-radius: 50%;
-  animation: turn .8s linear infinite; }
-#log li.action.finished { border-color: color-mix(in srgb, var(--ok) 55%, var(--line)); }
-#log li.action.finished .step::before { content: "\2713"; color: var(--ok); }
-#log li.action.failed .step::before { content: "\2715"; color: var(--danger); }
 #log li.error { color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
   background: color-mix(in srgb, var(--danger) 10%, var(--solid)); border-bottom-left-radius: 6px; }
 #log li.reminder { max-width: 100%; border: 1px solid var(--accent); font-weight: 600;
   background: color-mix(in srgb, var(--accent) 14%, var(--solid)); }
 @keyframes glint { from { opacity: 1; transform: translateX(-100%); } to { opacity: 1; transform: translateX(100%); } }
 @keyframes grow-down { from { transform: scaleY(0); } }
-@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(240%); } }
 #log pre { margin: var(--s2) 0; color: var(--text); }
 #log .tools { display: flex; justify-content: flex-end; gap: var(--s1); height: 0; overflow: hidden;
   opacity: 0; user-select: none; }
@@ -232,4 +232,3 @@
   .home { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(360px, 72vh) auto; }
   .side { overflow: visible; }
 }
-#log li.action .replay { margin-block: var(--s1); }

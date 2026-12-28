@@ -10,12 +10,14 @@ function restore(message) {
   const time = Date.parse(message.time) || Date.now();
   if (message.kind === "action") {
     const line = progressMessage();
-    const [asked, , now] = line.children;
-    asked.textContent = message.rewritten || "";
-    now.textContent = message.step || "";
-    line.classList.remove("running");
-    if (message.state) line.classList.add(message.state);
-    line.raw = [message.rewritten, message.step].filter(Boolean).join("\n");
+    part(line, "rewritten").textContent = message.rewritten || "";
+    // Saved steps look like "3. click Start"; older chats kept only the last one.
+    const saved = message.steps || (message.step ? [message.step] : []);
+    for (const step of saved) addTrail(line, step.replace(/^\d+\. /, ""));
+    line.count = parseInt(message.step, 10) || saved.length;
+    settle(line, message.state);
+    remember(line);
+    if (message.state !== "failed") fold(line, true);
     if (message.replay) line.append(replayButton(message.replay));
     line.classList.add("restored");
     return;
@@ -84,15 +86,19 @@ function chatRow(chat) {
 function renderChats() {
   const wanted = $("chat-search").value.trim().toLowerCase();
   const rows = chatList.filter((chat) => chat.title.toLowerCase().includes(wanted)).map(chatRow);
+  rows.forEach((row, index) => row.style.setProperty("--row", index)); // they arrive one by one
   $("chat-list").replaceChildren(...(rows.length ? rows : [element("li", "No saved chats yet.", "muted none")]));
 }
 
 function toggleChats(open = $("chats").hidden) {
+  if (open) {
+    // Filled before it slides in, so that the rows arrive with it.
+    $("chat-search").value = "";
+    renderChats();
+  }
   $("chats").hidden = !open;
   $("chats-toggle").setAttribute("aria-expanded", String(open));
-  if (!open) return;
-  $("chat-search").value = "";
-  showChats();
+  if (open) showChats();
 }
 
 async function newChat() {
@@ -104,6 +110,11 @@ async function newChat() {
 $("chats-toggle").onclick = () => toggleChats();
 $("chat-search").oninput = renderChats;
 $("clear").onclick = newChat;
+// A press anywhere else closes the drawer.
+document.addEventListener("pointerdown", (event) => {
+  if ($("chats").hidden || event.target.closest("#chats, #chats-toggle, dialog, #menu")) return;
+  toggleChats(false);
+});
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !$("chats").hidden && !document.querySelector("dialog[open]")) toggleChats(false);
 });

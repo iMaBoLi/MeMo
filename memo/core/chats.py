@@ -109,6 +109,7 @@ class Chats:
                 )
                 name = str(data.get("tool", "")).replace("_", " ")
                 working["step"] = f"{self._steps}. {name} {detail[:80]}"
+                working["steps"] = [*working.get("steps", []), working["step"]][-50:]
             elif kind == "recorded" and self._progress:
                 self._progress["replay"] = data.get("id")
             elif kind in ("reply", "done"):

@@ -1,0 +1,85 @@
+/* The card of one task in the conversation: what it is doing now, the steps behind it,
+   and how it ended. */
+#log li.task-card { width: min(440px, 92%); max-width: 92%; padding: var(--s3); }
+#log li.task-card:hover { transform: none; }
+.task-head { display: flex; align-items: center; justify-content: flex-start; gap: var(--s3); width: 100%;
+  padding: 0; border: 0; background: none; color: var(--text); text-align: left; }
+.task-head:disabled { opacity: 1; cursor: auto; }
+.task-head:hover:not(:disabled) { background: none; transform: none; }
+.task-label { flex: 1; min-width: 0; font-weight: 700; }
+.task-meta { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.task-chevron { width: 7px; height: 7px; flex: none; margin: 0 3px; border: solid var(--muted);
+  border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .35s var(--spring); }
+.task-head:disabled .task-chevron { display: none; }
+.task-head[aria-expanded="true"] .task-chevron { transform: rotate(225deg); }
+
+/* The badge: two arcs turning around a beating core, then a tick or a cross drawn in. */
+.task-badge { position: relative; width: 28px; height: 28px; flex: none; border-radius: 50%; }
+.task-badge::before, .task-badge::after { content: ""; position: absolute; border-radius: 50%; }
+.task-badge svg { position: absolute; inset: 6px; width: 16px; height: 16px; fill: none; stroke: #fff;
+  stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.task-badge path { stroke-dasharray: 30; stroke-dashoffset: 30; }
+.running .task-badge::before { inset: 0; border: 2px solid transparent; border-top-color: var(--accent);
+  border-bottom-color: var(--accent-2); animation: turn 1.1s cubic-bezier(.5, .15, .5, .85) infinite; }
+.running .task-badge::after { inset: 9px; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  animation: beat 1.1s ease-in-out infinite; }
+.finished .task-badge { background: var(--ok); animation: badge-pop .5s var(--spring); }
+.failed .task-badge { background: var(--danger); animation: badge-pop .5s var(--spring); }
+.finished .task-badge .tick, .failed .task-badge .cross { animation: draw .45s .2s var(--ease) forwards; }
+.finished .task-badge::after { inset: 0; border: 2px solid var(--ok); animation: burst .7s .1s var(--ease) both; }
+
+/* While it works: a light going round the edge and across the words. */
+#log li.task-card.running { border-color: transparent; box-shadow: 0 10px 34px -14px var(--accent);
+  background:
+    linear-gradient(var(--solid), var(--solid)) padding-box,
+    conic-gradient(from var(--turn), var(--line) 55%, var(--accent), var(--accent-2), var(--line)) border-box;
+  animation: receive-in .55s cubic-bezier(.2, 1.35, .4, 1) backwards, edge 2.2s linear infinite; }
+@property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.running .task-label { color: transparent; background-clip: text; background-size: 220% 100%;
+  background-image: linear-gradient(100deg, var(--text) 35%, var(--accent) 50%, var(--text) 65%);
+  animation: flow 1.8s linear infinite; }
+#log li.task-card.finished { border-color: color-mix(in srgb, var(--ok) 55%, var(--line)); }
+#log li.task-card.failed { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); }
+.task-card .rewritten, .task-card .said { margin-top: var(--s2); }
+.task-card .rewritten:empty, .task-card .said:empty { display: none; }
+
+/* The steps, joined by a line. Folded away once the task is done. */
+.trail-wrap { display: grid; grid-template-rows: 0fr; visibility: hidden;
+  transition: grid-template-rows .45s var(--ease), visibility .45s; }
+.task-card.unfolded .trail-wrap { grid-template-rows: 1fr; visibility: visible; }
+.trail { min-height: 0; max-height: 220px; overflow: hidden auto; }
+.trail-step { position: relative; display: flex; align-items: flex-start; gap: var(--s3); padding: 5px 0 5px 6px;
+  animation: trail-in .45s var(--spring) backwards; }
+.trail-step:first-child { margin-top: var(--s2); }
+.trail-step i { position: relative; z-index: 1; width: 16px; height: 16px; flex: none; border-radius: 50%;
+  border: 2px solid var(--ok); background: var(--ok); transition: background .3s, border-color .3s; }
+.trail-step i::after { content: ""; position: absolute; left: 4px; top: 1px; width: 3px; height: 7px;
+  border: solid var(--solid); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.trail-step + .trail-step::before { content: ""; position: absolute; left: 13px; top: -7px; height: 14px; width: 2px;
+  background: color-mix(in srgb, var(--ok) 60%, var(--line)); transform-origin: top;
+  animation: grow-down .3s var(--ease) both; }
+.trail-step span { min-width: 0; overflow-wrap: anywhere; }
+.running .trail-step:last-child { color: var(--text); font-weight: 600; }
+.running .trail-step:last-child i { border-color: var(--accent); border-top-color: transparent; background: var(--solid);
+  animation: turn .8s linear infinite; }
+.running .trail-step:last-child i::after { display: none; }
+.failed .trail-step:last-child i { border-color: var(--danger); background: var(--danger); }
+.failed .trail-step:last-child i::after { content: "\00d7"; inset: 0; width: auto; height: auto; border: 0; transform: none;
+  color: var(--solid); font: 700 12px/12px sans-serif; text-align: center; }
+.task-card .replay { margin-top: var(--s2); animation: rise .35s var(--ease) backwards; }
+
+@keyframes edge { to { --turn: 360deg; } }
+@keyframes beat { 50% { transform: scale(.6); opacity: .6; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes badge-pop { from { transform: scale(.3); } }
+@keyframes burst { from { opacity: 1; } to { opacity: 0; transform: scale(1.9); } }
+@keyframes trail-in { from { opacity: 0; transform: translateX(-18px) scale(.92); filter: blur(4px); } }
+
+/* Without motion the tick and the cross are simply there. */
+body[data-motion="off"] .finished .tick, body[data-motion="off"] .failed .cross,
+body[data-motion="off"] .running .task-label { stroke-dashoffset: 0; }
+body[data-motion="off"] .running .task-label { color: var(--text); background: none; }
+@media (prefers-reduced-motion: reduce) {
+  .finished .task-badge .tick, .failed .task-badge .cross { stroke-dashoffset: 0; }
+  .running .task-label { color: var(--text); background: none; }
+}

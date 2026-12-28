@@ -55,16 +55,67 @@ function say(text, kind, time) {
   return line;
 }
 
-// One message for each command, rewritten in place while MeMo works on it.
+// One card for each command, filled in while MeMo works on it.
 let progress = null;
 
+const STEPS_SHOWN = 50; // the card keeps the latest ones
+
 function progressMessage() {
-  const line = item($("log"), "", "action running");
-  const dots = element("div", "", "dots"); // shown until there is something to say
-  dots.append(element("i"), element("i"), element("i"));
-  line.append(words("div", "", "rewritten"), words("div", "", "said"), words("div", "", "step"), dots);
+  const line = item($("log"), "", "action task-card running unfolded");
+  const head = element("button", "", "task-head");
+  head.type = "button";
+  head.disabled = true; // nothing to fold before there are steps
+  head.setAttribute("aria-expanded", "true");
+  const badge = element("span", "", "task-badge");
+  badge.innerHTML = '<svg viewBox="0 0 24 24"><path class="tick" d="M5 12.5l4.5 4.5L19 7.5"/>' +
+    '<path class="cross" d="M7 7l10 10M17 7L7 17"/></svg>'; // our own fixed drawing
+  head.append(badge, element("span", "Thinking…", "task-label"), element("span", "", "task-meta"),
+    element("i", "", "task-chevron"));
+  head.onclick = () => fold(line, line.classList.contains("unfolded"));
+  const wrap = element("div", "", "trail-wrap");
+  wrap.append(element("div", "", "trail"));
+  line.append(head, words("div", "", "rewritten"), words("div", "", "said"), wrap);
   line.count = 0;
   return line;
+}
+
+const part = (line, name) => line.querySelector(`.${name}`);
+
+function fold(line, folded) {
+  line.classList.toggle("unfolded", !folded);
+  part(line, "task-head").setAttribute("aria-expanded", String(!folded));
+}
+
+function addTrail(line, text) {
+  const trail = part(line, "trail");
+  const step = element("div", "", "trail-step");
+  step.append(element("i"), words("span", text));
+  trail.append(step);
+  if (trail.children.length > STEPS_SHOWN) trail.firstChild.remove();
+  part(line, "task-head").disabled = false;
+  trail.scrollTop = trail.scrollHeight;
+}
+
+// The count of steps and how long the task has been going.
+function describe(line) {
+  const facts = [];
+  if (line.count) facts.push(line.count === 1 ? "1 step" : `${line.count} steps`);
+  if (line.started) facts.push(seconds(Math.round((Date.now() - line.started) / 1000)));
+  setText(part(line, "task-meta"), facts.join(" · "));
+}
+
+function remember(line) {
+  line.raw = [part(line, "rewritten").textContent, part(line, "said").textContent,
+    ...[...line.querySelectorAll(".trail-step span")].map((step) => step.textContent)].filter(Boolean).join("\n");
+}
+
+// How the task ended: "finished", "failed", or neither.
+function settle(line, kind) {
+  clearInterval(line.timer);
+  line.classList.remove("running");
+  if (kind) line.classList.add(kind);
+  setText(part(line, "task-label"), kind === "failed" ? "Not finished" : "Done");
+  describe(line);
 }
 
 function replayButton(id) {
@@ -75,20 +126,20 @@ function replayButton(id) {
 
 function report({ rewritten, said, step }) {
   const follow = atEnd();
-  progress ||= progressMessage();
-  const [asked, note, now] = progress.children;
-  if (rewritten) asked.textContent = rewritten;
-  if (said) note.textContent = said.trim();
+  if (!progress) {
+    const line = (progress = progressMessage());
+    line.started = Date.now();
+    line.timer = setInterval(() => (line.isConnected ? describe(line) : clearInterval(line.timer)), 1000);
+  }
+  if (rewritten) part(progress, "rewritten").textContent = rewritten;
+  if (said) part(progress, "said").textContent = said.trim();
   if (step) {
     progress.count += 1;
-    now.textContent = `${progress.count}. ${step}`;
-    // Start the entrance of the new step again.
-    now.classList.remove("changed");
-    void now.offsetWidth;
-    now.classList.add("changed");
+    addTrail(progress, step);
+    setText(part(progress, "task-label"), "Working…");
   }
-  progress.raw = [...progress.children].filter((part) => part.tagName !== "BUTTON").map((part) => part.textContent).filter(Boolean).join("\n");
-  progress.classList.toggle("thinking", !progress.raw);
+  describe(progress);
+  remember(progress);
   if (follow) progress.scrollIntoView({ block: "nearest" });
 }
 
@@ -98,11 +149,14 @@ function offerReplay(id) {
 }
 
 function endProgress(kind = "") {
-  if (!progress) return;
-  if (!progress.raw) progress.remove(); // nothing was done: only the waiting dots
-  progress.classList.remove("running");
-  if (kind) progress.classList.add(kind);
+  const line = progress;
+  if (!line) return;
   progress = null;
+  clearInterval(line.timer);
+  if (!line.raw) return line.remove(); // nothing was done: only the waiting card
+  settle(line, kind);
+  // The ticks are seen for a moment, then the steps fold away. A failure stays open.
+  if (kind !== "failed") setTimeout(() => fold(line, true), 1400);
 }
 
 // The answer while it is still being written.
