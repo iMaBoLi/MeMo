@@ -76,8 +76,8 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         self.visible = True  # whether the window is on screen; it updates less when not
         self.on_attention = lambda: None  # set by the window, to come to the front
         self.on_control = lambda: None  # set by the window, to get out of the way
-        # Set by the window: hide the panel after counting down (seconds, stop key).
-        self.countdown: Callable[[int, str], None] = lambda seconds, key: None
+        # Set by the window: hide the panel after counting down (seconds, "record" or "replay", key).
+        self.countdown: Callable[[int, str, str], None] = lambda seconds, purpose, key: None
         self.end_quiet = lambda: None
         self._quiet = ""  # "record" or "replay" while all of MeMo stays out of sight
         self.on_mini = lambda: None  # set by the window, to open or close the small one

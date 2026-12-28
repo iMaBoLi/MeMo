@@ -103,7 +103,8 @@ section { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-directio
 .count { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column;
   align-items: center; justify-content: center; }
 .count[hidden] { display: none; }
-.count b { font-size: 72px; line-height: 1.1; color: var(--accent); }
+.count strong { font-size: 14px; }
+.count b { font-size: 64px; line-height: 1.15; color: var(--accent); }
 .count b.tick { animation: tick .9s var(--ease); }
 .count small { color: var(--muted); }
 @keyframes tick { from { opacity: 0; transform: scale(2); } }

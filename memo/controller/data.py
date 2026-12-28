@@ -108,7 +108,8 @@ class DataMixin:
         def run() -> None:
             try:
                 self.on_control()
-                self.countdown(int(self._prefs["COUNTDOWN"]), self._prefs["RECORD_KEY"].upper())
+                self.countdown(
+                    int(self._prefs["COUNTDOWN"]), purpose, self._prefs["RECORD_KEY"].upper())
                 if self._quiet == purpose:  # not stopped during the countdown
                     then()
             except Exception as error:  # no display, or the desktop does not allow it
