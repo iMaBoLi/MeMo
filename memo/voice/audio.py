@@ -10,7 +10,8 @@ import numpy as np
 
 RATE = 16000
 BLOCK = 480  # 30 ms
-SILENCE_SECONDS = 0.65
+SILENCE_SECONDS = 0.5
+DRAFT_SECONDS = 0.2  # a pause this long: start recognizing while waiting for the rest of it
 MIN_SPEECH_SECONDS = 0.25
 MAX_SECONDS = 20
 MAX_HELD_SECONDS = 60  # one press of the push-to-talk key
@@ -36,6 +37,15 @@ class Segmenter:
         self._speech = 0.0
         self._silence = 0.0
         self._shown = 0.0
+        self._draft: np.ndarray | None = None  # the sentence, if the pause goes on
+        self._draft_taken = False
+
+    def take_draft(self) -> np.ndarray | None:
+        """The sentence as it will be if nothing more is said; given once per pause."""
+        if self._draft is None or self._draft_taken:
+            return None
+        self._draft_taken = True
+        return self._draft
 
     @property
     def speech(self) -> float:
@@ -60,6 +70,7 @@ class Segmenter:
         if self.level > threshold:
             self._speech += seconds
             self._silence = 0.0
+            self._draft = None  # the pause was only between two words
         elif self._speech:
             self._silence += seconds
         else:
@@ -68,9 +79,14 @@ class Segmenter:
                 self._blocks.popleft()
             return None
         total = sum(len(item) for item in self._blocks) / RATE
+        if self._draft is None and self._silence >= DRAFT_SECONDS and self._speech >= MIN_SPEECH_SECONDS:
+            self._draft, self._draft_taken = np.concatenate(self._blocks), False
         if self._silence < self.silence and total < MAX_SECONDS:
             return None
-        sentence = np.concatenate(self._blocks) if self._speech >= MIN_SPEECH_SECONDS else None
+        sentence = None
+        if self._speech >= MIN_SPEECH_SECONDS:
+            # The draft holds every spoken sample, and it may already be recognized.
+            sentence = self._draft if self._draft is not None else np.concatenate(self._blocks)
         self.reset()
         return sentence
 
@@ -121,6 +137,7 @@ class Microphone:
         self.segmenter = self._segmenter = segmenter
         self.device = ""  # part of a device name; empty means the system default
         self.on_block: Callable[[Segmenter], None] | None = None
+        self.on_draft: Callable[[str], None] | None = None  # a sentence that seems over
         self._stream = None
         self._held: list[np.ndarray] | None = None  # filled while the talk key is down
         self._opened_to_hold = False
@@ -168,6 +185,8 @@ class Microphone:
                 self.on_block(self._segmenter)
             if sentence is not None:
                 self._on_sentence(to_wav(sentence))
+            elif self.on_draft and (draft := self._segmenter.take_draft()) is not None:
+                self.on_draft(to_wav(draft))
             elif self.live and self._on_partial:
                 if (so_far := self._segmenter.live()) is not None:
                     self._on_partial(to_wav(so_far))

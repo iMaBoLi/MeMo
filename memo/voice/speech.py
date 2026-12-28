@@ -8,6 +8,7 @@ import os
 import sys
 import threading
 import time
+from concurrent.futures import Future, ThreadPoolExecutor
 
 from memo.ai.client import LLMError
 
@@ -59,6 +60,9 @@ class LocalTranscriber:
         self._device = device
         self.hotwords = hotwords  # words to expect, such as the assistant's name
         self.beam_size = 1  # more is more accurate and slower
+        # One sentence at a time; a draft started early waits here for its final sentence.
+        self._pool = ThreadPoolExecutor(1, thread_name_prefix="speech")
+        self._ahead: tuple[str, Future] | None = None
         self._model = None
         self._lock = threading.Lock()
         self.seconds = 0.0  # how long the last sentence took
@@ -89,7 +93,31 @@ class LocalTranscriber:
                     self._model = WhisperModel(
                         self._folder, device="cpu", compute_type="int8", cpu_threads=threads
                     )
+                self._first_run(self._model)
             return self._model
+
+    def _first_run(self, model) -> None:
+        """The first decoding is the slowest: spend it on silence, not on the user."""
+        try:
+            import numpy as np
+
+            segments, _ = model.transcribe(
+                np.zeros(16000, dtype="float32"), language=self.language, beam_size=1,
+                without_timestamps=True, temperature=0.0,
+            )
+            list(segments)
+        except Exception:  # a real sentence will report what is wrong
+            log.debug("Could not warm up speech recognition", exc_info=True)
+
+    def warm_up(self) -> None:
+        """Load the model in the background."""
+        self._pool.submit(self.load)
+
+    def prefetch(self, wav_base64: str) -> None:
+        """Start on a sentence that seems to have ended, before the pause is over."""
+        if self._ahead:
+            self._ahead[1].cancel()  # an older draft that has not started
+        self._ahead = (wav_base64, self._pool.submit(self._run, base64.b64decode(wav_base64)))
 
     def _run(self, wav: bytes) -> str:
         from faster_whisper.audio import decode_audio
@@ -117,7 +145,7 @@ class LocalTranscriber:
             vad_filter=True,
             # A short command needs no timestamps, and retrying six times is very slow.
             without_timestamps=True,
-            temperature=[0.0, 0.4],
+            temperature=[0.0, 0.4] if self.beam_size > 1 else [0.0, 0.6],
             condition_on_previous_text=False,
             hotwords=self.hotwords,
         )
@@ -127,7 +155,12 @@ class LocalTranscriber:
 
     async def transcribe(self, wav_base64: str) -> str:
         try:
-            return await asyncio.to_thread(self._run, base64.b64decode(wav_base64))
+            ahead = self._ahead
+            if ahead and ahead[0] == wav_base64 and not ahead[1].cancelled():
+                work, self._ahead = ahead[1], None  # already started, maybe already done
+            else:
+                work = self._pool.submit(self._run, base64.b64decode(wav_base64))
+            return await asyncio.wrap_future(work)
         except Exception as error:  # the model libraries raise many types
             log.exception("Speech recognition failed")
             raise LLMError(

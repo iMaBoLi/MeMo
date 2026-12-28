@@ -17,6 +17,9 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
     "WAKE_WORD": ("on", ON_OFF),
     "WAKE_NAME": (config.DEFAULT_NAMES, None),
     "FOLLOW_UP": ("15", ("0", "5", "15", "30", "60")),
+    "STT_MODE": ("fast", ("fast", "balanced", "accurate")),  # speed against accuracy
+    "SPEECH_PAUSE": ("0.5", ("0.3", "0.5", "0.65", "1")),  # seconds of silence that end a sentence
+    "STT_WORDS": ("", None),  # names and words the speech model should expect
     "SPEAK": ("off", ON_OFF),  # read replies aloud
     "WAKE_SOUND": ("on", ON_OFF),  # a chime when the name is heard
     # Desktop
@@ -42,6 +45,10 @@ PREFERENCES: dict[str, tuple[str, tuple[str, ...] | None]] = {
 }
 MAX_TEXT = 200
 SENSITIVITY = {"low": 0.025, "normal": 0.012, "high": 0.006}  # quietest speech level
+
+
+# speech mode -> guesses kept while decoding
+BEAMS = {"fast": 1, "balanced": 3, "accurate": 5}
 
 
 def valid(name: str, value: object) -> bool:

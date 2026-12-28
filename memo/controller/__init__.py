@@ -41,7 +41,6 @@ __all__ = ["Controller", "missing", "wanted_models"]
 
 log = logging.getLogger(__name__)
 
-BEAM_SIZE = 3  # guesses speech recognition keeps: a good balance of speed and accuracy
 
 
 def _model_name(settings: Settings) -> str:
@@ -352,12 +351,16 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
             self._assistant.confirm_seconds = int(prefs["APPROVAL_SECONDS"])
             self._assistant.set_limits(int(prefs["MAX_STEPS"]), float(prefs["REPLAY_SPEED"]))
         if self._transcriber:
-            self._transcriber.hotwords = prefs["WAKE_NAME"] if names else None
-            self._transcriber.beam_size = BEAM_SIZE
+            expected = [prefs["WAKE_NAME"] if names else "", prefs["STT_WORDS"].strip()]
+            self._transcriber.hotwords = ", ".join(word for word in expected if word) or None
+            self._transcriber.beam_size = preferences.BEAMS[prefs["STT_MODE"]]
         if self._microphone:
             self._microphone.device = prefs["MIC_DEVICE"]
             segmenter = self._microphone.segmenter
             segmenter.min_level = preferences.SENSITIVITY[prefs["MIC_SENSITIVITY"]]
+            segmenter.silence = float(prefs["SPEECH_PAUSE"])
+            # Live text takes the model's time from the answer.
+            self._microphone.live = prefs["STT_MODE"] != "fast"
         if self._gate:
             self._gate.hotwords = prefs["WAKE_NAME"]
         if self._assistant:
@@ -538,20 +541,31 @@ class Controller(ModelsMixin, VoiceMixin, DataMixin):
         partial = self._assistant.partial if llm.transcribes_locally else None
         self._microphone = Microphone(self._assistant.recording, Segmenter(), partial)
         self._transcriber = transcriber
+        if transcriber:
+            self._microphone.on_draft = self._recognize_early
         if settings.local:
             self._assistant.warm_up()
         self.startup.enter("microphone", self._prefs["MIC_DEVICE"] or "System default")
         self._apply_preferences()
         self.listen(self._listening)
 
+    def _recognize_early(self, wav: str) -> None:
+        """Called at the start of a pause, with the model that will hear the sentence first."""
+        assistant, gate = self._assistant, self._gate
+        model = self._transcriber if (not gate or (assistant and assistant.awake)) else gate
+        if model:
+            model.prefetch(wav)
+
     def _name_gate(self, settings: Settings) -> Callable[[str], Any] | None:
         """With Whisper tiny downloaded, it alone listens until the name is heard."""
+        self._gate = None
         tiny = CATALOG["whisper-tiny"]
         # It only hears English, so it cannot listen first for another language.
         english = CATALOG[settings.stt_model].language == "en"
         if not (settings.local and english) or settings.stt_model == tiny.id or tiny.missing(settings.data_dir):
             return None
         self._gate = LocalTranscriber(str(tiny.folder(settings.data_dir)), "cpu")
+        self._gate.warm_up()
 
         async def might_be_called(wav: str) -> bool:
             names = split_names(self._prefs["WAKE_NAME"])
