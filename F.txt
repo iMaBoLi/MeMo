@@ -1,5 +1,0 @@
-https://huggingface.co/mradermacher/Holo-3.1-9B-GGUF/resolve/main/Holo-3.1-9B.Q4_K_M.gguf?utm_source=chatgpt.com
-https://huggingface.co/mradermacher/Holo-3.1-9B-GGUF/resolve/main/Holo-3.1-9B.mmproj-Q8_0.gguf?utm_source=chatgpt.com
-https://huggingface.co/givia/whisper-large-v3-turbo-persian/resolve/main/ggml-persian-v3-turbo.bin?utm_source=chatgpt.com
-https://huggingface.co/mradermacher/Holo-3.1-4B-GGUF/resolve/main/Holo-3.1-4B.Q4_K_M.gguf?utm_source=chatgpt.com
-https://huggingface.co/mradermacher/Holo-3.1-4B-GGUF/resolve/main/Holo-3.1-4B.mmproj-Q8_0.gguf?utm_source=chatgpt.com
