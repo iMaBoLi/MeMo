@@ -63,7 +63,7 @@ def valid(name: str, value: object) -> bool:
 
 def load() -> dict[str, str]:
     saved = config.read_saved()
-    if "ASK" not in saved:  # before 2.0 this was two switches
+    if "ASK" not in saved:  # earlier versions had two switches
         if saved.get("NO_ASK") == "on":
             saved["ASK"] = "critical"
         elif saved.get("AUTOPILOT") == "off":

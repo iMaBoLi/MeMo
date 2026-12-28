@@ -1,14 +1,24 @@
-# MeMo 1.5.0
+<div align="center">
 
-MeMo is a voice assistant for your computer. It speaks and understands English only. Call its name and say what you want: it opens
-programs, finds files, sets reminders and, when needed, uses the mouse and keyboard. The models
-run on your computer; online mode (Gemini) is optional, and then what you say and pictures of
-the screen go to Google.
+<img src="docs/img/hero.svg" width="840" alt="MeMo, a voice assistant for your computer">
 
-## Run from the source
+**Version 1.0.0** · Windows 10/11 and Ubuntu 22.04+ · Python 3.12
 
-Needs Windows 10/11 or Ubuntu 22.04+, 4 GB of memory, [Git](https://git-scm.com/) and
-[uv](https://docs.astral.sh/uv/).
+[Using MeMo](docs/guide.md) · [Commands](docs/commands.md) · [Recording](docs/recording.md) ·
+[Settings](docs/settings.md) · [Models](docs/models.md) · [Build and develop](docs/development.md)
+
+</div>
+
+MeMo is a voice assistant for your computer. Call its name and say what you want: it opens
+programs, finds files, sets reminders and, when needed, uses the mouse and keyboard. It speaks
+and understands English.
+
+The models run on your computer. Online mode (Gemini) is optional, and then what you say and
+pictures of the screen go to Google.
+
+## Start
+
+<img src="docs/img/install.svg" width="840" alt="git clone, cd MeMo, uv sync, uv run memo">
 
 ```bash
 git clone https://github.com/iMaBoLi/MeMo.git
@@ -17,57 +27,32 @@ uv sync
 uv run memo
 ```
 
-On Ubuntu, `./build-linux.sh` installs the system packages. Screen control needs an X11 session.
+You need 4 GB of memory, [Git](https://git-scm.com/) and [uv](https://docs.astral.sh/uv/). On the
+first start MeMo recommends models for your computer and downloads them.
 
-## Build
+## How it works
 
-Windows:
+<img src="docs/img/flow.svg" width="840" alt="A request: speech to text, ready-made command or the AI, permission, done">
 
-```bat
-powershell -ExecutionPolicy Bypass -File build.ps1 -Terminal
-```
+Simple sentences such as "open YouTube" run at once, without the AI model. Everything else goes
+to the model, which works step by step. Your [Access](docs/guide.md#access) choices decide when
+MeMo asks before acting.
 
-For a window with a button: `powershell -ExecutionPolicy Bypass -STA -File build.ps1`.
+## The floating panel
 
-Ubuntu: `./build-linux.sh`
+<img src="docs/img/panel.svg" width="840" alt="The floating panel widens when something happens">
 
-The app is `dist/MeMo/MeMo.exe` (same name on Linux). Building again keeps `config`, `data`,
-`models`, `engine` and `logs` next to it.
+A drop hanging from the top of the screen shows what MeMo is doing while the window is away.
 
-## Files
+## Record a task
 
-A built app keeps everything next to itself; from the source it is in `portable/`, or in
-`MEMO_DATA_DIR`. Settings are in `config/settings.json`, your own commands in
-`config/commands.json`:
+<img src="docs/img/record.svg" width="840" alt="A recorded task: click, type, press Enter">
 
-```json
-[{"say": ["work mode"], "open": ["https://mail.google.com", "notepad"]}]
-```
+Do something once and MeMo can [play it again](docs/recording.md), exactly or with the AI.
 
-## Models
-
-The **Models** page lists speech-to-text models and command models on separate tabs. MeMo
-recommends a pair for the computer and downloads it on first start.
-
-- **Made for one language:** speech models tuned for Persian, Arabic, Turkish, Russian, Chinese,
-  Japanese, Korean, French, Hindi or Urdu. The window and the replies stay English. With one of
-  these, keep "Always answer" on, or add the name in that language under Settings → Voice.
-- **Speech to text:** standard Whisper (tiny to large-v3 and turbo), English only, Distil-Whisper
-  and compact int8 builds.
-- **Command models:** Holo and EvoCUA (made for operating a computer), Qwen 3.5 and 3.6, Gemma 4,
-  Ministral 3, gpt-oss, GLM 4.6V, and small specialized ones such as FunctionGemma, LFM 2.5,
-  Phi-4 mini and Granite 4.0.
-
-**Add any model** on either tab: paste a Hugging Face address or `owner/name` (for one file,
-`owner/name:file.gguf`), or choose a folder or files you already have.
-
-- A command model must be GGUF with tool calling. An `mmproj` file beside it lets it see the screen.
-- A speech model must be in the faster-whisper (CTranslate2) format. When its name says a
-  language (such as "persian"), it is used for that language.
-
-**Memory** is the computer's RAM. A graphics card is optional.
+> **To stop MeMo at any time, push the mouse into the top left corner of a screen.**
 
 ## Licences
 
-MeMo has no licence file yet. The fonts Google Sans and Vazirmatn (used for Persian text) are under the SIL Open
-Font License (copies in `memo/ui/fonts`).
+MeMo has no licence file yet. The fonts Google Sans and Vazirmatn are under the SIL Open Font
+License (copies in `memo/ui/fonts`).

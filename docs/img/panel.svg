@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="165" viewBox="0 0 840 165" role="img" aria-label="The floating panel widens when something happens">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c6cff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+<style>
+text{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;fill:#edf0fb}
+.m{fill:#8e97b6}.c{fill:#121627;stroke:#262c45}.mono{font-family:ui-monospace,Consolas,Menlo,monospace}
+.b{transform-box:fill-box;transform-origin:center}
+.drop{animation:wide 3s cubic-bezier(.34,1.56,.64,1) infinite}@keyframes wide{0%,100%{x:390px;width:60px}20%,80%{x:270px;width:300px}}.dot{animation:beat 1s ease-in-out infinite}@keyframes beat{50%{transform:scale(1.6)}}.say{animation:say 9s infinite}@keyframes say{0%{opacity:0}5%,27%{opacity:1}33%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect width="840" height="165" rx="18" fill="#080a12"/>
+<path d="M0 30H840" stroke="#262c45"/><text x="90" y="20" font-size="11" text-anchor="middle" class="m">top of your screen</text><rect class="drop" x="370" y="14" width="100" height="44" rx="22" fill="#121627" stroke="url(#g)" stroke-width="2"/><circle class="dot b" cx="420" cy="36" r="7" fill="url(#g)"/><text x="420" y="100" font-size="17" text-anchor="middle" class="say" style="animation-delay:0s;opacity:1">Listening…</text><text x="420" y="100" font-size="17" text-anchor="middle" class="say" style="animation-delay:3s;opacity:0">Opening YouTube</text><text x="420" y="100" font-size="17" text-anchor="middle" class="say" style="animation-delay:6s;opacity:0">Done.</text><text x="420" y="140" font-size="13" text-anchor="middle" class="m">The floating panel widens when something happens</text>
+</svg>

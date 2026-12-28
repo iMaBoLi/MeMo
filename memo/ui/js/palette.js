@@ -28,7 +28,7 @@ function store(name, list) {
 
 // What was sent since MeMo opened, for the arrow keys only: never saved, never suggested.
 let sent = [];
-localStorage.removeItem("recent-commands"); // versions up to 1.5.0 kept them
+localStorage.removeItem("recent-commands"); // earlier versions kept them
 
 async function send(text) {
   if ((await api.command(text)) === false) return false;
